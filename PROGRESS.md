@@ -16,10 +16,13 @@
 - GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended.
 
 ### Next, to finish the phase
-1. Prove "Done when" live: sign in, create from the form, refresh midway, open the service.
-2. Measure the 10 timed creates and the Lighthouse score.
-3. Deploy the front page's title size on narrow screens (fixed, not deployed).
-4. `docs/interview-notes.md`.
+1. Deploy the fixes since the first deploy: title size on narrow screens, a readable message for a slow start, 30 instead of 15 minutes for "healthy".
+2. Launch once more without help, then the 10 timed creates and the Lighthouse score. They need a normal connection, or they measure the internet.
+3. `docs/interview-notes.md`.
+
+### First real launch from the form (2026-12-23, raw output in `docs/evidence/phase3/`)
+- Signed in with GitHub, created `payments` in the form, refreshed about 17 times during the build and again later: the page always picked the run up. It answers at http://payments.localhost.
+- **It took 12 min 26 s, and needed help.** Everything up to the deploy took 2 min 8 s. Then the image download stalled at 13.6 of 14.9 MB of one layer. The missing bytes were fetched by hand and their checksum compared. Without that, it could have been undone after 15 minutes.
 
 ### Deployed (2026-12-23)
 - Image `sha256:c9154201…`, signed by `ci.yml` for commit `8863646`, checked before the deploy. Migration `0002` ran on the live database. All 19 apps healthy, `orders` kept its visit counter, 5.0 GB RAM available.
@@ -34,7 +37,7 @@
 - **Steps that worked at the first try showed 0.0 s.** Postgres' `now()` is when the transaction began, before the attempt. The end now uses `clock_timestamp()`, so the last attempt counts.
 - **Live updates could stop for good** when the API restarts: the browser gives up after a 502 or 503. The page now opens a new connection itself.
 - **A new API pod counted as ready before the migration.** Its check read an old column only. Now it reads all of them.
-- **The deploy hung for 32 minutes.** One image layer stopped halfway on a dead connection, and the kubelet waited for it. The missing part was downloaded in pieces, its checksum compared, and added to the cluster's image store; then the waiting pods were recreated. In that time the website's address gave a 404, because the old page was removed in the same commit. The API and all services kept running. Next time: remove the old thing only after the new one runs.
+- **The deploy hung for 32 minutes.** One image layer stopped halfway on a dead connection, and the kubelet waited for it. The missing part was downloaded in pieces, its checksum compared, and added to the cluster's image store; then the waiting pods were recreated. In that time the website's address gave a 404, because the old page was removed in the same commit. The API and all services kept running. The same happened to `payments` later that day: one connection to GitHub's image host gave about 50 KB/s. Not fixed: containerd uses one connection per layer and counts a trickle as progress. Next time: remove the old thing only after the new one runs.
 - **On a phone** there was no way to sign out, and the service page was too wide.
 
 ## Phase 2: create-service engine (finished 2026-12-23)

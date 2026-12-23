@@ -1,0 +1,131 @@
+{
+ "id": "c7b965e48831",
+ "service": "payments",
+ "kind": "create",
+ "status": "succeeded",
+ "actor": "siddanthosalli99",
+ "error": null,
+ "leftovers": [],
+ "data": {
+  "commit": "ee92f12e8384a29774560c6ccb8c0784798309ba",
+  "digest": "sha256:42c261233e0673d16075b371595e96a4667434dcb69f25b64e24ca0141d01d3f",
+  "repo_id": 1508938440,
+  "build_id": 51383324872,
+  "repo_url": "https://github.com/siddant-launchpad/payments",
+  "build_url": "https://github.com/siddant-launchpad/payments/actions/runs/51383324872"
+ },
+ "parts": [
+  {
+   "job": "test",
+   "name": "Test",
+   "status": "done",
+   "started_at": "2026-12-23T16:34:58Z",
+   "finished_at": "2026-12-23T16:35:18Z"
+  },
+  {
+   "job": "image",
+   "name": "Build",
+   "status": "done",
+   "started_at": "2026-12-23T16:35:26Z",
+   "finished_at": "2026-12-23T16:35:39Z"
+  },
+  {
+   "job": "image",
+   "name": "Scan",
+   "status": "done",
+   "started_at": "2026-12-23T16:35:39Z",
+   "finished_at": "2026-12-23T16:36:02Z"
+  },
+  {
+   "job": "image",
+   "name": "Push",
+   "status": "done",
+   "started_at": "2026-12-23T16:36:02Z",
+   "finished_at": "2026-12-23T16:36:11Z"
+  },
+  {
+   "job": "image",
+   "name": "Sign",
+   "status": "done",
+   "started_at": "2026-12-23T16:36:14Z",
+   "finished_at": "2026-12-23T16:36:20Z"
+  }
+ ],
+ "created_at": "2026-12-23T16:34:39.106428+00:00",
+ "finished_at": "2026-12-23T16:47:05.293061+00:00",
+ "steps": [
+  {
+   "name": "check",
+   "status": "done",
+   "attempts": 1,
+   "message": null,
+   "result": {},
+   "started_at": "2026-12-23T16:34:39.570317+00:00",
+   "finished_at": "2026-12-23T16:34:40.971419+00:00"
+  },
+  {
+   "name": "repo",
+   "status": "done",
+   "attempts": 1,
+   "message": null,
+   "result": {
+    "repo_id": 1508938440,
+    "repo_url": "https://github.com/siddant-launchpad/payments"
+   },
+   "started_at": "2026-12-23T16:34:40.981272+00:00",
+   "finished_at": "2026-12-23T16:34:46.286095+00:00"
+  },
+  {
+   "name": "code",
+   "status": "done",
+   "attempts": 1,
+   "message": null,
+   "result": {
+    "commit": "ee92f12e8384a29774560c6ccb8c0784798309ba"
+   },
+   "started_at": "2026-12-23T16:34:46.359273+00:00",
+   "finished_at": "2026-12-23T16:34:51.307182+00:00"
+  },
+  {
+   "name": "build",
+   "status": "done",
+   "attempts": 11,
+   "message": null,
+   "result": {
+    "build_id": 51383324872,
+    "build_url": "https://github.com/siddant-launchpad/payments/actions/runs/51383324872"
+   },
+   "started_at": "2026-12-23T16:34:52.348161+00:00",
+   "finished_at": "2026-12-23T16:36:29.919914+00:00"
+  },
+  {
+   "name": "image",
+   "status": "done",
+   "attempts": 1,
+   "message": null,
+   "result": {
+    "digest": "sha256:42c261233e0673d16075b371595e96a4667434dcb69f25b64e24ca0141d01d3f"
+   },
+   "started_at": "2026-12-23T16:36:33.255698+00:00",
+   "finished_at": "2026-12-23T16:36:41.903611+00:00"
+  },
+  {
+   "name": "gitops",
+   "status": "done",
+   "attempts": 1,
+   "message": null,
+   "result": {},
+   "started_at": "2026-12-23T16:36:41.911360+00:00",
+   "finished_at": "2026-12-23T16:36:47.428106+00:00"
+  },
+  {
+   "name": "healthy",
+   "status": "done",
+   "attempts": 120,
+   "message": null,
+   "result": {},
+   "started_at": "2026-12-23T16:36:47.491035+00:00",
+   "finished_at": "2026-12-23T16:47:05.278190+00:00"
+  }
+ ]
+}

@@ -171,6 +171,9 @@ def healthy(job):
     # A first version has nothing to fall back to and may only be waiting for its database, so there only time decides
     if status.get("abort") and job.kind == "release":
         raise Permanent(f"The new version was stopped: {status.get('message')}")
+    if "ProgressDeadlineExceeded" in status.get("message", ""):   # only a first version gets here
+        raise NotYet("The first pod takes longer than usual to start. On a slow connection, its image may still be "
+                     "downloading. Launchpad keeps waiting")
     if status.get("phase") != "Healthy":
         raise NotYet(f"{status.get('phase', 'Starting')}: {status.get('message', 'waiting for the first pod')}")
     app = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/svc-{name}") or {}

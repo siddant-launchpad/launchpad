@@ -101,3 +101,21 @@ def test_the_website_is_served_and_nothing_else(tmp_path, monkeypatch):
     assert client.get("/assets/old.js").status_code == client.get("/api/nothing").status_code == 404
     for path in ("/../secret", "/%2e%2e/secret", "/assets/..%2f..%2fsecret", "//etc/passwd"):
         assert "secret" not in client.get(path).text and "root:" not in client.get(path).text
+
+
+def test_a_slow_first_start_is_explained_and_waited_for(world, monkeypatch):
+    real = world.cluster
+
+    def slow(path):
+        found = real(path)
+        if found and "rollouts" in path:
+            found["status"] |= {"phase": "Degraded", "message": "ProgressDeadlineExceeded: ReplicaSet has timed out."}
+        return found
+    monkeypatch.setattr("core.outside.cluster", slow)
+    run_id = create()
+    with pytest.raises(AssertionError, match="never ended"):
+        work(limit=60)
+    with Session() as s:
+        run = s.get(Run, run_id)
+        step = next(step for step in run.steps if step.name == "healthy")
+        assert run.status == "running" and "may still be downloading" in step.error

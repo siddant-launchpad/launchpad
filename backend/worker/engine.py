@@ -23,7 +23,7 @@ FLOWS = {"create": ["check", "repo", "code", "build", "image", "gitops", "health
 UNDO = {"create": [("gitops", "remove_gitops"), ("gitops", "wait_gone"), ("repo", "remove_repo")],
         "release": [("gitops", "restore")]}
 CLEANUPS = {"remove_gitops", "wait_gone", "remove_repo", "restore"}
-MINUTES = {"build": 30, "healthy": 15}   # how long a step may take
+MINUTES = {"build": 30, "healthy": 30}   # how long a step may take. Both depend on the internet connection
 DEFAULT_MINUTES, CLEANUP_MINUTES = 10, 30
 
 
