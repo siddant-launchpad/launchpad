@@ -22,7 +22,7 @@
 - The router itself: it answers nobody on the ports tried, so "blocked" proves nothing there.
 
 ### Next
-Phase 2. It needs one change in Self-Heal first (see "To decide later").
+Phase 2: the create-service engine. The change it needed in Self-Heal is live since 2026-12-23 (commit `21c9dc3`): Argo CD's ApplicationSet controller now runs. It uses 30 MiB just after starting (limit 128 MiB), no other Argo CD pod restarted, and all 19 apps stayed Synced and Healthy.
 
 ### Decisions
 - **One namespace per service, `svc-<name>`,** with a network fence: no access to the rest of the cluster, the Kubernetes API or the home network.
@@ -86,5 +86,4 @@ Phase 1: golden templates.
 - Two Self-Heal budget alerts were firing after the install. Not caused by it: they started at 13:50, before anything was deployed, after that morning's fault tests (`slo-alerts.txt`).
 
 ### To decide later
-- **Phase 2 needs one change in Self-Heal:** its `platform/argocd/values.yaml` sets `applicationSet: { replicas: 0 }`. Launchpad's design needs 1. Ask first.
 - **RAM is the main risk.** About 1.8 GB is left above the 3 GB floor for Postgres, the API, the worker, Kyverno and three demo services.
