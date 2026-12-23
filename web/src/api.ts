@@ -4,18 +4,26 @@ import { useEffect, useState } from "react";
 export type Step = { name: string; status: "waiting" | "running" | "done" | "failed" | "skipped"; attempts: number; message: string | null; started_at: string | null; finished_at: string | null };
 export type Part = { name: string; job: string; status: Step["status"]; started_at: string | null; finished_at: string | null };
 export type Run = {
-  id: string; service: string; kind: "create" | "release" | "rollback" | "settings" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
-  actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string; depends_on?: string[] };
+  id: string; service: string; kind: "create" | "release" | "rollback" | "settings" | "drill" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
+  actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string; depends_on?: string[]; healing?: Level | null; tests?: boolean; outcome?: string };
   created_at: string; finished_at: string | null; parts: Part[]; steps: Step[];
 };
-export type Health = "healthy" | "alerting" | "launching" | "releasing" | "rolling back" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+export type Health = "healthy" | "alerting" | "launching" | "releasing" | "rolling back" | "being tested" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+export type Level = "watch" | "ask" | "auto";
+/** `confirmed`: the healer itself says so. Per readiness check: true, false, or null while it is not checked yet. */
+export type Protection = { level: Level | null; confirmed: boolean; problem: string | null; readiness: Record<"rollout" | "probes" | "limits" | "metrics" | "tests", boolean | null> };
+export type IncidentEvent = { ts: number; event: string; runbook?: string; cause?: string; by?: string; reason?: string; why?: string; error?: string; jobs?: number };
+export type Incident = {
+  id: string; started: number; alert: string; service: string; state: "looking" | "waiting" | "repairing" | "healed" | "asking" | "needs_human" | "rejected";
+  approval: { id: string; runbook: string; expires: number } | null; may_answer: boolean; events: IncidentEvent[];
+};
 export type Alert = { name: string; severity: string; since: string; summary: string; store: string | null };
 /** Per check: true, false, or null while it is not checked yet. */
 export type Security = { signed: boolean | null; scanned: boolean | null; sbom: boolean | null; packages: number | null; limits: boolean | null; probes: boolean | null; locked: boolean | null };
 export type Service = {
   name: string; template: "python-api" | "python-worker"; postgres: boolean; valkey: boolean; owner: string; status: string; health: Health;
   health_message: string | null; may_manage: boolean; commit: string | null; digest: string | null; created_at: string; url: string | null; repo: string;
-  security: Security; depends_on: string[]; alerts: Alert[] | null; latest_run: Run | null;
+  security: Security; protection: Protection; depends_on: string[]; alerts: Alert[] | null; latest_run: Run | null;
 };
 /** One chart. `line` is where trouble starts. A null means that nothing was measured then. */
 export type Chart = { title: string; unit: "per second" | "share" | "seconds" | "count" | "bytes"; values: (number | null)[]; line: { name: string; value: number | null } | null };
@@ -52,6 +60,7 @@ export const service = (name: string) => queryOptions({ queryKey: ["services", n
 export const runs = (name: string) => queryOptions({ queryKey: ["runs", name], queryFn: () => call<Run[]>(`/services/${encodeURIComponent(name)}/runs`), ...often });
 export const metrics = (name: string, hours: number) => queryOptions({ queryKey: ["metrics", name, hours], queryFn: () => call<Metrics>(`/services/${encodeURIComponent(name)}/metrics?hours=${hours}`), refetchInterval: 15_000 });
 export const logs = (name: string, ask: { search: string; problems: boolean; hours: number }) => queryOptions({ queryKey: ["logs", name, ask], queryFn: () => call<Line[]>(`/services/${encodeURIComponent(name)}/logs?${new URLSearchParams({ search: ask.search, problems: String(ask.problems), hours: String(ask.hours) })}`), ...often });
+export const incidents = (service?: string) => queryOptions({ queryKey: ["incidents", service], queryFn: () => call<Incident[]>(service ? `/incidents?service=${encodeURIComponent(service)}` : "/incidents"), ...often });
 export const jobLog = (id: string, job: string) => queryOptions({ queryKey: ["log", id, job], queryFn: () => call<string>(`/runs/${id}/log/${job}`) });
 
 /** A run that keeps itself up to date over Server-Sent Events. It reconnects when the connection drops. */

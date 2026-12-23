@@ -4,8 +4,9 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Me, Run, Service } from "./api";
+import type { Incident, Me, Run, Service } from "./api";
 import { Create } from "./pages/create";
+import { IncidentsPage } from "./pages/incidents";
 import { Launch } from "./pages/launch";
 import { draw, MapPage } from "./pages/map";
 import { SecurityPage } from "./pages/security";
@@ -21,13 +22,13 @@ const RUN: Run = {
 };
 const ORDERS: Service = {
   name: "orders", template: "python-api", postgres: true, valkey: false, owner: "riya", status: "live", health: "healthy", health_message: null, may_manage: true,
-  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, depends_on: [], alerts: [], latest_run: RUN,
+  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, depends_on: [], alerts: [], protection: { level: null, confirmed: false, problem: null, readiness: { rollout: true, probes: true, limits: true, metrics: true, tests: true } }, latest_run: RUN,
 };
 type Reply = [number, unknown] | "offline";
 let replies: Record<string, Reply>, sent: [string, string][];
 
 beforeEach(() => {
-  replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
+  replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/incidents": [200, []], "/api/incidents?service=orders": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
   sent = [];
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -47,7 +48,7 @@ afterEach(cleanup);
 function open(path: string) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
-  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/security", SecurityPage), page("/map", MapPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/incidents", IncidentsPage), page("/security", SecurityPage), page("/map", MapPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router as never} /></QueryClientProvider>);
   return { user: userEvent.setup(), router };
 }
@@ -222,10 +223,72 @@ test("live updates come back after the API refused them, as it does while it res
   expect(await screen.findByText("orders is live")).toBeTruthy();
 }, 10_000);
 
+const story = (id: string, state: Incident["state"], events: Incident["events"], more: Partial<Incident> = {}): Incident =>
+  ({ id, started: 1_798_000_000, alert: "ServiceHighErrorRate", service: "svc-orders/orders", state, approval: null, may_answer: false, events: [{ ts: 1_798_000_000, event: "alert_received" }, ...events], ...more });
+const HEALED = story("i1", "healed", [{ ts: 1_798_000_001, event: "requeued", jobs: 41 }, { ts: 1_798_000_095, event: "verified" }]);
+const ASKS = story("i2", "asking", [{ ts: 1_798_000_001, event: "approval_requested", runbook: "restart-service" }], { approval: { id: "a1", runbook: "restart-service", expires: 1_798_000_720 }, may_answer: true });
+const with_ = (protection: Partial<Service["protection"]>, more: Partial<Service> = {}): Service => ({ ...ORDERS, ...more, protection: { ...ORDERS.protection, ...protection } });
+
+test("a level is saved as chosen, and the badge waits for the healer", async () => {
+  replies["/api/services/orders"] = [200, with_({ level: "watch", confirmed: false, problem: "The healer doesn't answer." })];
+  replies["PUT /api/services/orders/healing"] = [202, { ...RUN, kind: "settings" }];
+  const { user } = open("/services/orders/protection");
+  expect(await screen.findByText("Watch, not confirmed")).toBeTruthy();
+  expect(screen.getByText("The healer doesn't answer.")).toBeTruthy();
+  expect(screen.queryByText(/^Protected/)).toBeNull();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+  await user.click(screen.getByLabelText(/Auto-heal/));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toEqual([["PUT /api/services/orders/healing", '{"level":"auto"}']]));
+});
+
+test("protection can be switched off", async () => {
+  replies["/api/services/orders"] = [200, with_({ level: "auto", confirmed: true })];
+  replies["PUT /api/services/orders/healing"] = [202, { ...RUN, kind: "settings" }];
+  const { user } = open("/services/orders/protection");
+  expect(await screen.findByText("Protected: Auto-heal")).toBeTruthy();
+  await user.click(screen.getByLabelText(/^Off/));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toEqual([["PUT /api/services/orders/healing", '{"level":null}']]));
+});
+
+test("a protection test asks twice, and only where it is safe", async () => {
+  replies["/api/services/orders"] = [200, with_({ level: "auto", confirmed: true })];
+  replies["POST /api/services/orders/drill"] = [202, { ...RUN, kind: "drill" }];
+  const { user } = open("/services/orders/protection");
+  await user.click(await screen.findByRole("button", { name: "Every answer takes 2 seconds longer" }));
+  await user.click(screen.getByRole("button", { name: "Test protection" }));
+  expect(sent).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Break it now" }));
+  await waitFor(() => expect(sent).toEqual([["POST /api/services/orders/drill", '{"fault":"latency"}']]));
+  cleanup();
+  replies["/api/services/orders"] = [200, with_({ level: "auto", confirmed: true, readiness: { ...ORDERS.protection.readiness, tests: false } })];
+  open("/services/orders/protection");
+  expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Test protection" })).disabled).toBe(true);
+  expect(screen.getByText("First switch the test switches on.")).toBeTruthy();
+});
+
+test("the healer's question is answered on the website, by who may", async () => {
+  replies["/api/incidents"] = [200, [ASKS, HEALED]];
+  replies["POST /api/approvals/a1"] = [200, { result: "blocked: orders is on watch" }];
+  const { user } = open("/incidents");
+  expect(await screen.findByText(/May it restart it\?/)).toBeTruthy();
+  replies["/api/incidents"] = [200, [{ ...ASKS, state: "needs_human", approval: null }]];
+  await user.click(screen.getByRole("button", { name: "Yes, do it" }));
+  await waitFor(() => expect(sent).toEqual([["POST /api/approvals/a1", '{"approve":true}']]));
+  expect(await screen.findByText(/on watch/)).toBeTruthy();
+  cleanup();
+  replies["/api/incidents"] = [200, [{ ...ASKS, may_answer: false }]];
+  open("/incidents");
+  await screen.findByText(/Only the owner/);
+  expect(screen.queryByRole("button", { name: "Yes, do it" })).toBeNull();
+});
+
 // Contrast needs a real browser: docs/design.md has the measured values
-test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/services/orders/metrics", "The same as numbers"], ["/services/orders/logs", /No line|wrote nothing/], ["/map", "In words"], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/services/orders/metrics", "The same as numbers"], ["/services/orders/logs", /No line|wrote nothing/], ["/map", "In words"], ["/services/orders/protection", "None so far."], ["/incidents", /41 stuck/], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
   replies["/api/services/orders/metrics?hours=1"] = [200, METRICS];
   replies["/api/services/orders/logs?search=&problems=false&hours=1"] = [200, []];
+  replies["/api/incidents"] = [200, [ASKS, HEALED]];
   open(path);
   await screen.findByText(text);
   const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });

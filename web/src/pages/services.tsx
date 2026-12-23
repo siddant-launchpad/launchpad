@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import * as api from "../api";
+import { levelName } from "./protection";
 import { Ago, Go, HealthBadge, Icon, kindIcon, kindName, stores, Title, Trouble } from "../ui";
 
 const FILTERS: [string, (v: api.Service) => boolean][] = [
   ["All", () => true],
   ["Healthy", (v) => v.health === "healthy"],
-  ["In progress", (v) => ["launching", "releasing", "rolling back", "deleting", "recovering"].includes(v.health)],
+  ["In progress", (v) => ["launching", "releasing", "rolling back", "being tested", "deleting", "recovering"].includes(v.health)],
   ["Needs attention", (v) => ["unhealthy", "alerting", "unknown", "stuck"].includes(v.health)],
 ];
 const Head = () => <div className="row row-head py-3 text-sm text-muted"><div>Service</div><div>Health</div><div>Version</div><div>Owner</div><div>Last change</div><div /></div>;
@@ -19,7 +20,7 @@ function Row({ of: v }: { of: api.Service }) {
         <span className="grid size-11 flex-none place-items-center rounded-xl border border-line"><Icon name={kindIcon(v)} /></span>
         <div><Go to={`/services/${v.name}`} className="text-lg font-medium hover:underline">{v.name}</Go><div className="text-sm text-muted">{[kindName(v), stores(v)].filter(Boolean).join(", ")}</div></div>
       </div>
-      <div>{run && !run.finished_at ? <Go to={`/runs/${run.id}`} className="hover:underline"><HealthBadge of={v} /></Go> : <HealthBadge of={v} />}</div>
+      <div>{run && !run.finished_at ? <Go to={`/runs/${run.id}`} className="hover:underline"><HealthBadge of={v} /></Go> : <HealthBadge of={v} />}<div className="mt-1 pl-7 text-sm text-muted">{v.protection.level ? `${levelName(v.protection.level)}${v.protection.confirmed ? "" : ", not confirmed"}` : "Not protected"}</div></div>
       <div>{v.commit ? <code>{v.commit.slice(0, 7)}</code> : <span className="text-muted">{v.status === "creating" ? "None yet" : "Not known"}</span>}</div>
       <div className="text-sm">{v.owner}</div>
       <div className="text-sm">{run ? <Ago at={run.finished_at ?? run.created_at} /> : "Before Launchpad"}</div>

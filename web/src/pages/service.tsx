@@ -4,16 +4,18 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as api from "../api";
 import { Logs } from "./logs";
 import { Metrics } from "./metrics";
+import { levelName, Protection, ProtectionBadge } from "./protection";
 import { ServiceSecurity } from "./security";
 import { Ago, duration, Go, HealthBadge, Icon, kindName, Status, stores, Title, type Tone, Trouble } from "../ui";
 
 export function outcome(run: api.Run): [Tone, string, string] {
   const took = run.finished_at ? duration(Date.parse(run.finished_at) - Date.parse(run.created_at)) : "";
-  const what = { create: "First launch", release: "Release", rollback: "Rollback", settings: "Settings change", delete: "Delete" }[run.kind];
+  const what = { create: "First launch", release: "Release", rollback: "Rollback", settings: "Settings change", drill: "Protection test", delete: "Delete" }[run.kind];
   if (!run.finished_at) return ["live", `${what} running`, run.status === "undoing" ? "Something failed. Cleaning up." : ""];
   if (run.status === "succeeded") return ["good", what, `Done after ${took}.`];
   if (run.kind === "release") return ["bad", "Release stopped", `The old version kept running. ${run.error ?? ""}`];
   if (run.kind === "rollback") return ["bad", "Rollback stopped", run.error ?? ""];
+  if (run.kind === "drill") return ["bad", "Test failed", run.error ?? ""];
   return ["bad", `${what} failed`, run.error ?? run.leftovers.map((l) => l.message).join(" ")];
 }
 
@@ -26,6 +28,7 @@ function Overview({ of: v }: { of: api.Service }) {
         <dt>Signature</dt><dd>{v.security.signed === null ? (v.digest ? "Being checked" : "Checked before it is deployed") : v.security.signed ? <Status tone="good">Signed by the pipeline</Status> : <Status tone="bad">Not signed by the pipeline</Status>}</dd>
         <dt>Data</dt><dd>{stores(v) ? `${stores(v)}, reachable only by ${v.name}` : "None"}</dd>
         <dt>Needs</dt><dd>{v.depends_on.length ? v.depends_on.map((name, i) => <span key={name}>{i > 0 && ", "}<Go to={`/services/${name}`} className="underline underline-offset-4">{name}</Go></span>) : "No other service"}</dd>
+        <dt>Protection</dt><dd><ProtectionBadge of={v} /></dd>
         <dt>Owner</dt><dd>{v.owner}</dd>
       </dl></div>
       <div className="glimpse">{v.url ? <><h2>Call it</h2><div className="term">curl {v.url}</div></> : <><h2>Give it work</h2><p>It takes jobs from its own queue, in the Valkey beside it. The README in its repo shows how.</p></>}
@@ -62,17 +65,17 @@ function Deployments({ of: v }: { of: api.Service }) {
     {query.data?.length === 0 && <p className="text-muted">Nothing yet. This service was here before Launchpad. The next push to main shows up here.</p>}
     <ul>{query.data?.map((run) => { const [tone, word, text] = outcome(run); return (
       <li key={run.id} className="event"><div><Status tone={tone}>{word}</Status></div>
-        <div className="min-w-0"><Go to={`/runs/${run.id}`} className="mono underline underline-offset-4">{run.data.commit?.slice(0, 7) ?? (run.data.depends_on ? `Needs ${run.data.depends_on.join(", ") || "nothing"}` : "Details")}</Go><p className="text-muted [overflow-wrap:anywhere]">{text}</p></div>
+        <div className="min-w-0"><Go to={`/runs/${run.id}`} className="mono underline underline-offset-4">{run.data.commit?.slice(0, 7) ?? (run.data.depends_on ? `Needs ${run.data.depends_on.join(", ") || "nothing"}` : run.data.healing !== undefined ? `Protection: ${levelName(run.data.healing)}` : run.data.tests !== undefined ? `Test switches ${run.data.tests ? "on" : "off"}` : "Details")}</Go><p className="text-muted [overflow-wrap:anywhere]">{text}</p></div>
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted"><span><Ago at={run.created_at} />, {run.actor}</span>
           {back(run) && <button className="btn text-text" aria-label={`Roll back to ${run.data.commit?.slice(0, 7)}`} onClick={() => setTo(run.id)}><Icon name="back" />Roll back</button>}{live(run) && run.data.digest === v.digest && query.data?.find((r) => live(r) && r.data.digest === v.digest) === run && <Status tone="good">Live</Status>}</div></li>); })}</ul></>;
 }
 
 /** Start a run and go and watch it. */
-function useStart(mutationFn: () => Promise<api.Run>) {
+export function useStart(mutationFn: () => Promise<api.Run>) {
   const client = useQueryClient(), { history } = useRouter();
   return useMutation({ mutationFn, onSuccess: (run) => { client.setQueryData(["run", run.id], run); for (const key of ["services", "runs"]) client.invalidateQueries({ queryKey: [key] }); history.push(`/runs/${run.id}`); } });
 }
-const Refused = ({ by }: { by: Error | null }) => by && <p role="alert" className="mt-4"><Status tone="bad"><span className="whitespace-normal">{by.message}</span></Status></p>;
+export const Refused = ({ by }: { by: Error | null }) => by && <p role="alert" className="mt-4"><Status tone="bad"><span className="whitespace-normal">{by.message}</span></Status></p>;
 
 function Dependencies({ of: v }: { of: api.Service }) {
   const query = useQuery(api.services), others = query.data?.filter((o) => o.name !== v.name) ?? [];
@@ -113,7 +116,7 @@ export function ServicePage() {
   if (query.error instanceof api.ApiError && query.error.status === 404) return <><Title text="It may have been deleted. Activity shows what happened.">There is no service named {name}</Title><Go to="/services" className="btn">See my services</Go></>;
   if (!v) return query.isPending ? <div aria-busy="true" aria-label="Loading"><span className="skeleton h-10 w-60" /><span className="skeleton mt-9 h-60" /></div> : <Trouble query={query} />;
   const run = v.latest_run;
-  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments of={v} />, metrics: <Metrics of={v} />, logs: <Logs name={name} />, security: <ServiceSecurity of={v} />, settings: <Settings of={v} /> };
+  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments of={v} />, metrics: <Metrics of={v} />, logs: <Logs name={name} />, protection: <Protection of={v} />, security: <ServiceSecurity of={v} />, settings: <Settings of={v} /> };
   const names = Object.keys(tabs), current = names.includes(tab) ? tab : "overview";
   const path = (t: string) => `/services/${name}${t === "overview" ? "" : `/${t}`}`;
   return (

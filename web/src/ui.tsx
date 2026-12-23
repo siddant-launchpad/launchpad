@@ -45,7 +45,7 @@ export const Status = ({ tone, children }: { tone: Tone; children: ReactNode }) 
   <span className={`status ${TONES[tone][0]}`}><Icon name={TONES[tone][1]} />{children}</span>
 );
 const HEALTH: Record<Health, [Tone, string]> = {
-  healthy: ["good", "Healthy"], alerting: ["bad", "Alert firing"], "rolling back": ["live", "Rolling back"], launching: ["live", "Launching"], releasing: ["live", "Releasing"], deleting: ["warn", "Deleting"],
+  healthy: ["good", "Healthy"], alerting: ["bad", "Alert firing"], "rolling back": ["live", "Rolling back"], "being tested": ["live", "Being tested"], launching: ["live", "Launching"], releasing: ["live", "Releasing"], deleting: ["warn", "Deleting"],
   recovering: ["warn", "Recovering"], unhealthy: ["bad", "Unhealthy"], unknown: ["warn", "Unknown"], stuck: ["bad", "Cleanup needed"],
 };
 export const HealthBadge = ({ of }: { of: Service }) => <Status tone={HEALTH[of.health][0]}>{HEALTH[of.health][1]}</Status>;

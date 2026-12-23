@@ -3,12 +3,14 @@ import { useRouter, useSearch } from "@tanstack/react-router";
 import * as api from "../api";
 import { Ago, Go, Status, Title, type Tone, Trouble } from "../ui";
 
-const KINDS = [["", "All"], ["create", "Launches"], ["release", "Releases"], ["rollback", "Rollbacks"], ["settings", "Settings"], ["delete", "Deletions"]] as const;
+const KINDS = [["", "All"], ["create", "Launches"], ["release", "Releases"], ["rollback", "Rollbacks"], ["settings", "Settings"], ["drill", "Tests"], ["delete", "Deletions"]] as const;
 const WORDS: Record<string, [Tone, string]> = {
   create: ["calm", "Launch started"], "create succeeded": ["good", "Launched"], "create undone": ["bad", "Launch failed"], "create failed": ["bad", "Launch failed"],
   release: ["calm", "Release started"], "release succeeded": ["good", "Released"], "release undone": ["bad", "Release stopped"], "release failed": ["bad", "Release failed"],
   rollback: ["calm", "Rollback started"], "rollback succeeded": ["good", "Rolled back"], "rollback undone": ["bad", "Rollback stopped"], "rollback failed": ["bad", "Rollback failed"],
   settings: ["calm", "Settings change"], "settings succeeded": ["good", "Settings changed"], "settings undone": ["bad", "Settings put back"], "settings failed": ["bad", "Settings change failed"],
+  drill: ["calm", "Protection test"], "drill succeeded": ["good", "Test passed"], "drill undone": ["bad", "Test failed"], "drill failed": ["bad", "Test failed"],
+  "approve fix": ["good", "Fix approved"], "reject fix": ["calm", "Fix turned down"],
   delete: ["calm", "Delete started"], "delete succeeded": ["good", "Deleted"], "delete failed": ["bad", "Delete incomplete"],
 };
 

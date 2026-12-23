@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { AllServices, Needs, OneService, Recent, WHAT } from "./glimpses";
 import { Front } from "./pages/front";
+import { IncidentsGlimpse } from "./pages/incidents";
 import { SecurityGlimpse } from "./pages/security";
 import { Glimpse, Go, Icon, type IconName, kindIcon, kindName, Trouble, useExplain } from "./ui";
 
@@ -38,6 +39,7 @@ function useMenus(me: api.Me | undefined): Menus {
       { id: "security", icon: "shield", title: "Security", text: "What is proven, and what is missing", to: "/security", glimpse: <SecurityGlimpse services={services} /> },
     ],
     Activity: [
+      { id: "incidents", icon: "warn", title: "Incidents", text: "What broke, and what the healer did", to: "/incidents", glimpse: <IncidentsGlimpse /> },
       { id: "launches", icon: "up", title: "Launches", text: "New services and how they went", to: "/activity?show=create", glimpse: <Recent title="Every service that was started" foot="With the person, the time and the result." entries={recent("create")} /> },
       { id: "releases", icon: "back", title: "Releases", text: "New versions, live or stopped", to: "/activity?show=release", glimpse: <Recent title="Every new version" foot="A push to main starts one. Nobody has to press a button." entries={recent("release")} /> },
       { id: "deletions", icon: "bin", title: "Deletions", text: "What was removed, and by whom", to: "/activity?show=delete", glimpse: <Recent title="Every service that was removed" foot="Also says what was left over, if anything." entries={recent("delete")} /> },
