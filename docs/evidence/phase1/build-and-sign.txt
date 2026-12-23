@@ -1,0 +1,42 @@
+# Signature checks from the laptop, signed out of GHCR, 2026-12-23T17:49:43+05:30
+## orders: right workflow, right repo
+
+Verification for ghcr.io/siddant-launchpad/orders@sha256:9acc2096ac891c3d8217760954f388cce87024ff7a14090f1db4ab4346328df4 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+exit 0
+## orders: wrong workflow (must be refused)
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/orders/.github/workflows/build.yml@refs/heads/main", got "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main"
+error during command execution: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/orders/.github/workflows/build.yml@refs/heads/main", got "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main"
+exit 1
+## orders: wrong calling repo (must be refused)
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRepository to be "someone-else/repo", got "siddant-launchpad/orders"
+error during command execution: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRepository to be "someone-else/repo", got "siddant-launchpad/orders"
+exit 1
+## orders: readable signed out: HTTP 200
+## emails: right workflow, right repo
+
+Verification for ghcr.io/siddant-launchpad/emails@sha256:8174f31fd6f55740dbcf9f9f8065c4b14896dd8dc21eed5e3751b0b08d8c13da --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+exit 0
+## emails: wrong workflow (must be refused)
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/emails/.github/workflows/build.yml@refs/heads/main", got "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main"
+error during command execution: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/emails/.github/workflows/build.yml@refs/heads/main", got "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main"
+exit 1
+## emails: wrong calling repo (must be refused)
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRepository to be "someone-else/repo", got "siddant-launchpad/emails"
+error during command execution: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRepository to be "someone-else/repo", got "siddant-launchpad/emails"
+exit 1
+## emails: readable signed out: HTTP 200
+
+# Build logs
+orders run https://github.com/siddant-launchpad/orders/actions/runs/51329862372: 11 tests passed, test 16 s, image 2 min 7 s
+emails run https://github.com/siddant-launchpad/emails/actions/runs/51329880016: 12 tests passed, test 16 s, image 1 min 4 s
+Trivy, critical with a fix: 0 in both images (87 Debian packages plus the Python packages)
+
+# Deploy: commit pushed 17:49:59, both apps Synced and Healthy at 17:50:37 (38 s, one run, Argo CD refreshed by hand)

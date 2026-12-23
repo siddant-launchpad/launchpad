@@ -1,25 +1,41 @@
 # Progress
 
-## Phase 1: golden templates (in progress, started 2026-12-23)
+## Phase 1: golden templates (finished 2026-12-23)
 
-### Done, tested on the laptop only
+### Done
 - `templates/`: Python API and worker. `templates/render.sh` turns one into a service.
-- `charts/service`: one chart for both kinds. Strict server-side dry run passes. The canary queries were run against live Prometheus: no traffic counts as healthy.
-- `.github/workflows/service.yml`: the shared build. Not run yet.
-- Both images tested with real Postgres and Valkey containers, as non-root with a read-only disk: visits are stored, jobs run, a job held by a killed worker runs again after the restart, a memory leak is killed after 29 s, and the worker answers 503 quickly while Valkey is down. About 51-55 MiB each when idle.
+- `charts/service`: one chart for both kinds. `.github/workflows/service.yml`: the shared build.
+- Two real services made by hand from the templates: [`orders`](https://github.com/siddant-launchpad/orders) (API with Postgres, http://orders.localhost) and [`emails`](https://github.com/siddant-launchpad/emails) (worker with Valkey). Both keep running as demo services.
 
-### Not done
-Phase 1's "Done when": copy each template into a real repo, then build, scan, sign and run it in the cluster. Also test a bad release and count failed requests during a release.
+### Proof (raw output in `docs/evidence/phase1/`, one run each)
+- **Build:** both images tested, scanned (0 critical vulnerabilities with a fix) and signed. They were public at once. The signature check refuses a wrong workflow and a wrong calling repo.
+- **Deploy:** 38 s from the GitOps commit to both healthy, with Argo CD refreshed by hand.
+- **Good release under traffic:** 1638 requests, 0 failed. Fully live after 152 s, 120 s of which is the canary pause. The `preStop` wait does its job.
+- **Release that returns errors:** stopped by the canary 78 s after the push. 150 of 970 requests failed, over about a minute. Then 60 of 60 were fine.
+- **Release that crashes on start:** given up after 188 s. The old version kept working.
+- **Fault switches:** refused without the token, end by themselves, leave no trace in the logs. A memory leak was killed after 29 s.
+- **Network fence:** other services' databases, Self-Heal, Prometheus, Argo CD, the Kubernetes API and the home network are blocked. The same targets answer a pod without a fence.
+- All 13 Self-Heal apps are still Synced and Healthy.
+
+### Not tested
+- The scan has never had a vulnerable image to refuse, and no pull request build has run yet.
+- The router itself: it answers nobody on the ports tried, so "blocked" proves nothing there.
+
+### Next
+Phase 2. It needs one change in Self-Heal first (see "To decide later").
 
 ### Decisions
 - **One namespace per service, `svc-<name>`,** with a network fence: no access to the rest of the cluster, the Kubernetes API or the home network.
 - **Shared files are stored once** (`templates/shared`) and copied into every service.
 - **Faults need a token, end by themselves (10 minutes at most) and are not logged,** so the healing AI can't read the answer.
 - **Jobs run at least once.** Unfinished jobs go back in the queue when a worker starts, so `handle()` must be safe to repeat.
+- **Each service's Application pins the chart to a commit,** so a chart change never releases every service at once.
+- **After a stopped release, Argo CD shows Degraded until Git is changed back.** Phase 2 must commit the old digest again.
 - **The canary only sees real traffic.** A broken version that gets no requests passes. A version that never becomes ready is rolled back after 3 minutes.
 
 ### Problems and how they were solved
 - **The scanner trusted the service's own files.** Trivy and its action read `.trivyignore` and other files from the folder they run in, so a service repo could have hidden findings or run code in the signing job. The code is now checked out into a subfolder.
+- **A test script committed an empty digest.** The chart refused it and the service kept running. Phase 2 must check the digest before it commits.
 - The memory leak test did not kill the container at first. Docker allowed swap on top of the limit, and Kubernetes doesn't. Repeated without swap.
 
 ## Session 1: 2026-12-23 (Phase 0: finished)

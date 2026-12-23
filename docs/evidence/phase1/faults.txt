@@ -1,0 +1,21 @@
+# Fault switches on the running orders service, 2026-12-23T17:52:42+05:30
+switch without token: 403 | wrong token: 403 | 601 s: 422
+before: {200: 40}
+errors on: {200: 14, 500: 26}
+6.5 s later, ended by itself: {200: 40}
+latency on: (200, 2.09)
+probe during latency: (200, 0.02)
+latency ended by itself: (200, 0.02)
+crash: 200
+answering again 8 s after the crash
+restarts=1 last exit=1
+log lines that mention a fault: 0
+
+# Fault switches on the running emails worker, 2026-12-23T17:53:12+05:30
+before: [('', '', '5.0'), ('jobs', '0.0', ''), ('processing', '0.0', ''), ('failed', '0.0', '')]
+stuck, 3 jobs added: [('', '', '5.0'), ('jobs', '2.0', ''), ('processing', '1.0', ''), ('failed', '0.0', '')]
+ended by itself: [('', '', '8.0'), ('jobs', '0.0', ''), ('processing', '0.0', ''), ('failed', '0.0', '')]
+memory leak on: 200
+container killed after 29 s: OOMKilled
+pod/emails-5dc886b4db-nmzvn condition met
+restarts=1

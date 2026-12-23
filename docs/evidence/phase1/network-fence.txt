@@ -1,0 +1,29 @@
+# Network fence, 2026-12-23T17:52:28+05:30. 'blocked' = no connection within 4 s
+## From the orders pod
+OK   emails service: open
+OK   emails' Valkey: blocked (TimeoutError)
+OK   Self-Heal demo frontend: blocked (TimeoutError)
+OK   Self-Heal demo Postgres: blocked (TimeoutError)
+OK   Prometheus: blocked (TimeoutError)
+OK   Argo CD: blocked (TimeoutError)
+OK   Kubernetes API (service): blocked (TimeoutError)
+OK   Kubernetes API (node): blocked (TimeoutError)
+OK   internet (github.com): open
+OK   orders' Postgres: open
+## Control: the same targets from a pod with no fence of its own (namespace launchpad)
+## The three svc-* targets must still be blocked here: their own fence refuses outsiders
+OK   emails service: blocked (TimeoutError)
+OK   emails' Valkey: blocked (TimeoutError)
+OK   Self-Heal demo frontend: open
+OK   Self-Heal demo Postgres: open
+OK   Prometheus: open
+OK   Argo CD: open
+OK   Kubernetes API (service): open
+OK   Kubernetes API (node): open
+OK   internet (github.com): open
+OK   orders' Postgres: blocked (TimeoutError)
+## Home network (separate run). A test web server listened on the laptop's own Wi-Fi address
+from the orders pod: blocked (TimeoutError)
+from a pod with no fence: open
+Not proven: the router itself. It answered on no tried port (53, 80, 443), even without a fence, so its "blocked" says nothing.
+Correction: the first run probed the Self-Heal demo frontend on port 80, where nothing listens. This run uses its real port, 8000.

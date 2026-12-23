@@ -1,0 +1,36 @@
+# A release that crashes on start (emails, pushed 2026-12-23 17:54:36)
+emails: aborted after 188 s: true RolloutAborted: Rollout aborted update to revision 2: ReplicaSet "emails-dfd86d99c" has timed out progressing.
+the old version still took a job afterwards: HTTP 202. Argo CD showed the app as Degraded until the change was undone in Git
+
+# Void run: the first good release
+The test script committed an empty digest. The chart refused to render, Argo CD showed Unknown, and the running service was not touched.
+
+
+# Valid run on orders, 2026-12-23 (canary pause at its default of 120 s, one replica, one run each)
+signature ok: sha256:be020cc4bcbb86f1cbefb6768da2376b9ffd2fc578550ee8523eb62e7aa47655
+## 1. Good release: a new image, 10 requests/s
+pushed 17:58:37
+fully live and old pod gone: 1 after 152 s
+requests: 1638 {200: 1638} slowest 0.10 s
+first and last failure: [] []
+["orders-599c9c4fbd-2","Successful",["p95-latency","Successful",[["Successful","[0]"],["Successful","[0.02486197983127872]"],["Successful","[0.03565777963594254]"],["Successful","[0.04140624999999999]"],["Successful","[0.041874999999999996]"]]],["error-rate","Successful",[["Successful","[0]"],["Successful","[0]"],["Successful","[0]"],["Successful","[0]"],["Successful","[0]"]]]]
+emails: Healthy
+## 2. Bad release: answers about half of its requests with a 500
+pushed 18:01:22
+stopped by the canary: 1 after 78 s: RolloutAborted: Rollout aborted update to revision 3: Background analysis phase error/failed: Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+requests: 970 {200: 820, 500: 150} slowest 0.10 s
+first and last failure: [('18:01:41', 500)] [('18:02:39', 500)]
+["orders-599c9c4fbd-2","Successful",["p95-latency","Successful",[["Successful","[0]"],["Successful","[0.02486197983127872]"],["Successful","[0.03565777963594254]"],["Successful","[0.04140624999999999]"],["Successful","[0.041874999999999996]"]]],["error-rate","Successful",[["Successful","[0]"],["Successful","[0]"],["Successful","[0]"],["Successful","[0]"],["Successful","[0]"]]]]
+["orders-d48579b7-3","Failed",["p95-latency","Successful",[["Successful","[0]"],["Successful","[0.043125]"],["Successful","[0.0448713231601072]"]]],["error-rate","Failed",[["Successful","[0]"],["Failed","[0.52]"],["Failed","[0.5052047170113293]"]]]]
+after the abort, 60 requests: {200: 60}
+NAME                         DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
+rollout.argoproj.io/orders   1         1                      1           12m
+
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/orders-599c9c4fbd-tqgjb   1/1     Running   0          4m11s
+pod/postgres-0                1/1     Running   0          12m
+orders   Synced   Degraded
+## 3. Undo in Git
+pushed 18:02:58
+orders=Synced/Healthy emails=Synced/Healthy  after 7 s
+

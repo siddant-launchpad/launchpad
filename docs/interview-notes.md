@@ -26,3 +26,34 @@
 - One node, one Traefik: nothing here is highly available.
 - HTTP only. Browsers treat `*.localhost` as secure, so login will still work, but a real deployment needs HTTPS.
 - Terraform state is on my laptop. Fine for one person, wrong for a team.
+
+## Phase 1: Golden templates
+
+**In plain words:** I made two starter kits, an API and a background worker. Copy one, push it, and GitHub tests, builds, scans and signs it. The cluster then runs it with health checks, metrics, a network fence and careful releases, and the developer writes none of that.
+
+**Main ideas**
+- **Golden path:** the easy way is also the safe way. The developer edits `main.py`; everything else is provided.
+- **One shared workflow:** service repos only *call* it. The signature names that workflow, so the cluster can later ask "did this image go through our steps?"
+- **Digest, not tag:** a tag can be moved to another image. A digest is the fingerprint of the exact image that was tested.
+- **Canary release:** the new version starts next to the old one. Prometheus is asked for errors and slowness every 30 s, and two failed checks bring the old version back.
+- **Liveness and readiness:** `/healthz` asks "should I be restarted?", `/readyz` asks "should I get traffic?". The database is checked only in `/readyz`, because restarting an API doesn't repair its database.
+- **At-least-once jobs:** a job moves to a `processing` list while it runs. If the worker dies, the job is still there and runs again, so work must be safe to repeat.
+
+**Likely questions**
+- Q: Why does the test job have fewer rights than the image job?
+  A: Tests run the service's own code, which we don't control. That job can only read. Only the image job can push and sign, and it never runs the service's tests.
+- Q: How could a service cheat your scanner?
+  A: Trivy reads ignore files from the folder it runs in, so a repo could have hidden its own findings. The code is checked out into a subfolder, so those files are never picked up.
+- Q: Anyone can call your public workflow. Is the signature worth anything?
+  A: Not by itself. The certificate also names the calling repository, so both are checked. I tested the right pair and both wrong ones: the wrong ones are refused.
+- Q: How do you know the network fence works, and that the target wasn't just down?
+  A: I ran the same probes from a pod without a fence. That caught two bad tests of mine: a wrong port, and a router that never answers anyone.
+- Q: Does the canary work? Show me numbers.
+  A: I shipped a version that failed half its requests, with 10 requests a second running. It was stopped 78 s after the push. 150 of 970 requests failed before that. A good release under the same traffic lost none of 1638. One run each.
+- Q: What does the canary miss?
+  A: A broken version that gets no traffic. No requests means nothing to measure, and that has to count as healthy, or quiet services could never release.
+
+**Trade-offs and limits**
+- With one replica, "50%" means one old and one new pod, so a bad release reaches about half the users until it is stopped.
+- Each Postgres and Valkey is a single pod without backups. Fine for a laptop, not for production.
+- The scan fails only on *critical* vulnerabilities that have a fix. Others pass.
