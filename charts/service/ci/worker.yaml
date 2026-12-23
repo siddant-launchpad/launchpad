@@ -2,3 +2,4 @@ kind: worker
 image: { repository: ghcr.io/siddant-launchpad/demo-worker, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
 valkey: { enabled: true }
 faults: { enabled: true, onStart: errors }
+healing: { enabled: true }

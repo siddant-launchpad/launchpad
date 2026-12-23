@@ -37,3 +37,9 @@ canary:
 faults:
   enabled: false          # the token-protected test switches (service_kit.py)
   onStart: ""             # ship a bad release on purpose: errors, latency or crash
+
+healing:                  # docs/healing-contract.md. Off: the healer has no rights here and hears nothing
+  enabled: false
+  level: watch            # watch: only explains | ask: waits for a click | auto: runs low-risk fixes itself
+  runbooks: []            # which fixes it may use. Empty: every fix that fits this kind of service
+  maxReplicas: 3

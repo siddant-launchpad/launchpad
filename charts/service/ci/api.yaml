@@ -3,3 +3,4 @@ image: { repository: ghcr.io/siddant-launchpad/demo-api, digest: "sha256:aaaaaaa
 postgres: { enabled: true }
 faults: { enabled: true }
 dependsOn: [emails, payments]
+healing: { enabled: true, level: auto, runbooks: [restart-service] }

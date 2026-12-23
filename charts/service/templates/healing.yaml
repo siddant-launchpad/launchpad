@@ -1,0 +1,58 @@
+{{- /* What the healer (Self-Heal) gets when this service opts in: rights in this namespace, and its alerts. Nothing of it
+   exists while healing is off, so switching it off also takes the rights away. */ -}}
+{{- if .Values.healing.enabled }}
+{{- if not (has .Values.healing.level (list "watch" "ask" "auto")) }}{{ fail "healing.level must be watch, ask or auto" }}{{ end }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: healer
+  labels: {{- include "labels" . | nindent 4 }}
+rules:
+  - { apiGroups: [argoproj.io], resources: [rollouts], resourceNames: [{{ .Release.Name }}], verbs: [get{{ if ne .Values.healing.level "watch" }}, patch{{ end }}] }
+  {{- if ne .Values.healing.level "watch" }}
+  - { apiGroups: [argoproj.io], resources: [rollouts/status], resourceNames: [{{ .Release.Name }}], verbs: [patch] }   # stop a bad release
+  - { apiGroups: [""], resources: [pods], verbs: [deletecollection] }   # restart when no pod is ready
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: healer
+  labels: {{- include "labels" . | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: healer }
+subjects: [{ kind: ServiceAccount, name: healer, namespace: healing }]
+---
+# Alertmanager only takes alerts of this namespace from here
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: healer
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  route:
+    receiver: healer
+    groupBy: [alertname, service]
+    groupWait: 10s
+    groupInterval: 1m
+    repeatInterval: 15m
+    # The error budget is about the last hours, not about now: never a reason to act
+    matchers: [{ name: alertname, matchType: "=~", value: Service.* }, { name: alertname, matchType: "!=", value: ServiceErrorBudgetBurn }]
+  receivers:
+    - name: healer
+      webhookConfigs: [{ url: "http://healer.healing:8080/alerts", sendResolved: true }]
+{{- if .Values.valkey.enabled }}
+---
+# To put a stuck job back in the queue
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: healer
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  podSelector: { matchLabels: { app: valkey } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: healing } }, podSelector: { matchLabels: { app: healer } } }]
+      ports: [{ port: 6379, protocol: TCP }]
+{{- end }}
+{{- end }}

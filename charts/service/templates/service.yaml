@@ -7,8 +7,25 @@ kind: Rollout
 metadata:
   name: {{ $name }}
   labels: {{- include "labels" . | nindent 4 }}
-  {{- with .Values.dependsOn }}
-  annotations: { selfheal.launchpad/depends-on: {{ join "," . | quote }} }
+    {{- if .Values.healing.enabled }}
+    selfheal.launchpad/enabled: "true"
+    selfheal.launchpad/service: {{ $name }}
+    selfheal.launchpad/kind: {{ .Values.kind }}
+    {{- end }}
+  {{- if or .Values.dependsOn .Values.healing.enabled }}
+  annotations:
+    {{- with .Values.dependsOn }}
+    selfheal.launchpad/depends-on: {{ join "," . | quote }}
+    {{- end }}
+    {{- with .Values.healing }}
+    {{- if .enabled }}
+    selfheal.launchpad/level: {{ .level }}
+    selfheal.launchpad/max-replicas: {{ .maxReplicas | quote }}
+    {{- with .runbooks }}
+    selfheal.launchpad/runbooks: {{ join "," . | quote }}
+    {{- end }}
+    {{- end }}
+    {{- end }}
   {{- end }}
 spec:
   replicas: {{ .Values.replicas }}
