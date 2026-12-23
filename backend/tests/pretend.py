@@ -9,9 +9,10 @@ import json
 import httpx
 import psycopg
 import pytest
+import yaml
 from sqlalchemy import text
 
-from core import config, outside
+from core import config, outside, watching
 from core.db import Base, Run, Session, engine
 from core.github import GitHub
 from worker import engine as workflows
@@ -27,6 +28,7 @@ class World:
         self.repos, self.files, self.log = {}, {}, []
         self.commits, self.trees, self.count = {}, {}, 0
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
+        self.alerts = {}
         self.unreachable, self.packages, self.denied, self.tried = set(), 106, None, "new"
         self.container = {"resources": {"limits": {"cpu": "1", "memory": "1Mi"}}, "livenessProbe": {}, "readinessProbe": {},
                           "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True}}
@@ -171,7 +173,9 @@ class World:
         if self.denied:
             return None
         container = {"image": "x@" + steps.DIGEST.search(values)[0]} | self.container
-        return {"metadata": {"generation": 2}, "status": {"observedGeneration": "2"} | self.rollout,
+        names = ",".join(yaml.safe_load(values).get("dependsOn", []))
+        notes = {"selfheal.launchpad/depends-on": names} if names else {}
+        return {"metadata": {"generation": 2, "annotations": notes}, "status": {"observedGeneration": "2"} | self.rollout,
                 "spec": {"template": {"spec": {"securityContext": {"runAsNonRoot": True}, "containers": [container]}}}}
 
 
@@ -185,6 +189,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(outside, "sbom_packages", wrap("sbom", lambda *a: w.packages))
     monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: f"sealed {sorted(values)}"))
     monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
+    monkeypatch.setattr(watching, "alerts", wrap("alerts", lambda: w.alerts))
     fresh = GitHub(transport=httpx.MockTransport(w.github))
     monkeypatch.setattr(GitHub, "_new_token", lambda self, **limits: self._check(self.http.post(
         "/app/installations/1/access_tokens", json=limits))["token"])

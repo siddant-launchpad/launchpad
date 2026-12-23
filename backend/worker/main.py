@@ -6,13 +6,13 @@ import time
 from pathlib import Path
 
 import yaml
-from sqlalchemy import func, update
+from sqlalchemy import func, null, update
 
-from core import config, outside
+from core import config, outside, watching
 from core.db import Service, Session
 from core.errors import Permanent
 from worker import engine
-from worker.steps import folder, gh
+from worker.steps import depends_on, folder, gh
 
 log = logging.getLogger("worker")
 ALIVE = Path("/tmp/worker-alive")   # the liveness probe checks its age
@@ -46,6 +46,11 @@ def watch_health():
     """Copy what the cluster says about each service into the database, for the website."""
     with Session() as s:
         running = engine.services(s, "creating", "live", "deleting", "stuck")
+    try:
+        firing = watching.alerts()
+    except Exception as exc:   # not knowing is not the same as no alerts
+        log.warning("can't read the alerts: %s", exc)
+        firing = None
     for v in running:
         try:
             rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{v.name}/rollouts/{v.name}")
@@ -57,7 +62,8 @@ def watch_health():
         with Session.begin() as s:
             s.execute(update(Service).where(Service.id == v.id).values(
                 phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now(),
-                security=Service.security.concat(security)))
+                security=Service.security.concat(security), depends_on=depends_on(rollout) if rollout else [],
+                alerts=null() if firing is None else firing.get(f"svc-{v.name}", [])))
 
 
 def settings(pod):

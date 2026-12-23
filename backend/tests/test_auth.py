@@ -103,11 +103,12 @@ def test_roles(world, github):
 def test_every_address_needs_a_sign_in(world):
     """Also the ones added later."""
     open_to_all = {"/healthz", "/readyz", "/api/auth/login", "/api/auth/callback", "/{path:path}"}
-    paths = {route.path for route in app.routes if hasattr(route, "dependant")} | {route.path for route in auth.router.routes}
-    assert len(paths - open_to_all) >= 11
-    for path in paths - open_to_all:
+    routes = {(method, route.path) for route in [*app.routes, *auth.router.routes] if hasattr(route, "dependant")
+              for method in route.methods if route.path not in open_to_all}
+    assert len(routes) >= 17
+    for method, path in routes:
         url = re.sub(r"{\w+}", "orders", path)
-        assert any(browser().request(m, url, headers=HERE).status_code == 401 for m in ("GET", "POST")), path
+        assert browser().request(method, url, headers=HERE).status_code == 401, (method, path)
         assert not any(browser().request(m, url, headers=HERE).is_success for m in ("GET", "POST", "DELETE")), path
 
 

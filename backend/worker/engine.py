@@ -18,10 +18,13 @@ ENDED = func.clock_timestamp()   # now() is when the transaction began, which is
 
 FLOWS = {"create": ["check", "repo", "code", "build", "image", "gitops", "healthy"],
          "release": ["image", "gitops", "healthy"],
+         "rollback": ["image", "gitops", "healthy"],
+         "settings": ["settings", "applied"],
          "delete": ["remove_gitops", "wait_gone", "remove_repo"]}
 # What undoes a step that was started. A step that never started has nothing to undo.
 UNDO = {"create": [("gitops", "remove_gitops"), ("gitops", "wait_gone"), ("repo", "remove_repo")],
-        "release": [("gitops", "restore")]}
+        "release": [("gitops", "restore")], "rollback": [("gitops", "restore")], "settings": [("settings", "restore")]}
+VERSIONED = {"create", "release", "rollback"}   # these change which version is live
 CLEANUPS = {"remove_gitops", "wait_gone", "remove_repo", "restore"}
 MINUTES = {"build": 30, "healthy": 30}   # how long a step may take. Both depend on the internet connection
 DEFAULT_MINUTES, CLEANUP_MINUTES = 10, 30
@@ -106,7 +109,7 @@ def attempt(s, run, step):
 
 def watch_build(s, run):
     """Save the build's parts and logs for the website. Only for show, so trouble here never touches the run itself."""
-    if run.kind == "delete" or "commit" not in run.data:
+    if run.kind not in ("create", "release") or "commit" not in run.data:
         return
     v = run.service
     job = Job(run.id, run.kind, v.name, v.template, v.postgres, v.valkey, None, None, run.data)
@@ -143,10 +146,10 @@ def finish(s, run):
         run.status = "succeeded"
     else:
         run.status = "failed" if run.leftovers else "undone"
-    if run.status == "succeeded" and run.kind != "delete":
+    if run.status == "succeeded" and run.kind in VERSIONED:
         v.status, v.commit, v.digest = "live", data["commit"], data["digest"]
         v.build_id = data["build_id"]
-    elif run.kind != "release":
+    elif run.kind in ("create", "delete"):
         in_cluster = any(left["step"] != "remove_repo" for left in run.leftovers)
         v.status = "stuck" if in_cluster else "gone"
     v.repo_id = data.get("repo_id") or v.repo_id

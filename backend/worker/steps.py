@@ -2,11 +2,14 @@
 
 Launchpad recognises its work by the run id: it is in the repo's description, in the commit messages and in values.yaml.
 """
+import json
 import re
 import subprocess
 import tempfile
 from pathlib import Path
 from secrets import token_urlsafe
+
+import yaml
 
 from core import config, outside
 from core.errors import NotYet, Permanent
@@ -14,6 +17,7 @@ from core.github import GitHub, GitHubError
 
 gh = GitHub()
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
+DEPENDS_ON = re.compile(r"^dependsOn:.*\n?", re.MULTILINE)
 KINDS = {"python-api": "api", "python-worker": "worker"}
 
 
@@ -114,10 +118,11 @@ def build_log(job, job_id):
     return text and NOISE.sub("", text)[-LOG_SIZE:]
 
 
-# ---- create and release ----
+# ---- create, release and rollback ----
 def image(job):
-    """The tag only finds the image. The signature proves that our workflow built it from this commit."""
-    digest = outside.image_digest(job.name, job.data["commit"])
+    """The tag only finds the image. The signature proves that our workflow built it from this commit.
+    A rollback already knows the exact image."""
+    digest = job.data.get("digest") or outside.image_digest(job.name, job.data["commit"])
     if digest is None:
         raise NotYet("The image isn't in the registry, or isn't public", 10)
     if not DIGEST.fullmatch(digest):   # an empty digest in GitOps stopped a release in Phase 1
@@ -180,7 +185,7 @@ def healthy(job):
             or status.get("observedGeneration") != str(rollout["metadata"]["generation"])):
         raise NotYet(refusal(app) or "Waiting for Argo CD to deploy this version")
     # A first version has nothing to fall back to and may only be waiting for its database, so there only time decides
-    if status.get("abort") and job.kind == "release":
+    if status.get("abort") and job.kind != "create":
         raise Permanent(f"The new version was stopped: {status.get('message')}")
     if "ProgressDeadlineExceeded" in status.get("message", ""):   # only a first version gets here
         raise NotYet("The first pod takes longer than usual to start. On a slow connection, its image may still be "
@@ -192,9 +197,46 @@ def healthy(job):
         raise NotYet(f"The new version runs. Argo CD says: {state[0]}, {state[1]}")
 
 
+# ---- settings ----
+def set_dependencies(job, names, message):
+    head = gh.head(config.GITOPS_REPO)
+    path = folder(job.name, "values.yaml")
+    values = gh.read(config.GITOPS_REPO, path, head)
+    if values is None:
+        raise Permanent(f"The GitOps repo has no service named {job.name}.")
+    rest = DEPENDS_ON.sub("", values)
+    changed = rest.rstrip("\n") + f"\ndependsOn: {json.dumps(names)}\n" if names else rest
+    try:
+        fits = yaml.safe_load(changed).get("dependsOn", []) == names
+    except yaml.YAMLError:
+        fits = False
+    if not fits:
+        raise Permanent(f"{path} in the GitOps repo was edited by hand, and Launchpad can't change dependsOn in there.")
+    if changed != values:
+        gh.commit(config.GITOPS_REPO, head, {path: changed}, f"{job.name}: {message}\n\n{signed_by(job)}")
+
+
+def settings(job):
+    names = job.data["depends_on"]
+    set_dependencies(job, names, f"depends on {', '.join(names) or 'nothing'}")
+
+
+def depends_on(rollout):
+    text = rollout["metadata"].get("annotations", {}).get("selfheal.launchpad/depends-on", "")
+    return [name for name in text.split(",") if name]
+
+
+def applied(job):
+    rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{job.name}/rollouts/{job.name}")
+    if rollout is None or depends_on(rollout) != job.data["depends_on"]:
+        raise NotYet("Waiting for Argo CD to apply the commit")
+
+
 # ---- undo and delete ----
 def restore(job):
-    """After a stopped release: Git must name the version that is really running."""
+    """After a stopped change: Git must name what is really running."""
+    if job.kind == "settings":
+        return set_dependencies(job, job.data["before"], "back to its dependencies from before")
     head = gh.head(config.GITOPS_REPO)
     path = folder(job.name, "values.yaml")
     values = gh.read(config.GITOPS_REPO, path, head)

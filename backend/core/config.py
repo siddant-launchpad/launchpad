@@ -29,3 +29,5 @@ CHART_COMMIT = os.getenv("CHART_COMMIT", "")   # the launchpad commit whose char
 TEMPLATES = Path(os.getenv("TEMPLATES", Path(__file__).parents[2] / "templates"))
 SEAL_CERT = os.getenv("SEAL_CERT", "http://sealed-secrets-controller.kube-system:8080/v1/cert.pem")
 KUBE_API = os.getenv("KUBE_API", "https://kubernetes.default.svc")
+PROMETHEUS = os.getenv("PROMETHEUS", "http://kube-prometheus-stack-prometheus.monitoring:9090")
+LOKI = os.getenv("LOKI", "http://loki.logging:3100")

@@ -38,6 +38,8 @@ class Service(Base):
     phase_at: Mapped[datetime | None]
     # The scorecard, also from the worker. `digest` says which version `signed` and `packages` are about
     security: Mapped[dict] = mapped_column(default=dict, server_default="{}")
+    depends_on: Mapped[list] = mapped_column(default=list, server_default="[]")   # the names of other services
+    alerts: Mapped[list | None] = mapped_column(server_default="[]")   # what fires now. NULL: Prometheus gave no answer
 
     # Two requests for one name can't both win, whatever the code does
     __table_args__ = (Index("one_service_per_name", "name", unique=True, postgresql_where=text("status <> 'gone'")),)
@@ -48,7 +50,7 @@ class Run(Base):
     # Also written into the repo and the GitOps folder, which is how a restarted worker recognises its own work
     id: Mapped[str] = mapped_column(primary_key=True, default=lambda: secrets.token_hex(6))
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
-    kind: Mapped[str]                # create, release, delete
+    kind: Mapped[str]                # create, release, rollback, settings, delete
     status: Mapped[str] = mapped_column(default="running")   # running, undoing, succeeded, undone, failed
     actor: Mapped[str]
     data: Mapped[dict] = mapped_column(default=dict)          # what the finished steps found out

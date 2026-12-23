@@ -2,9 +2,10 @@
 import asyncio
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
@@ -13,13 +14,15 @@ from sqlalchemy import func, select, text
 
 from api import auth
 from api.auth import Developer, Viewer
-from core import config, names
+from core import config, names, watching
 from core.db import Audit, Log, Run, Service, Session
 from worker import engine
 
 app = FastAPI(title="Launchpad", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
 app.include_router(auth.router)
 HEALTH = {"Healthy": "healthy", "Progressing": "recovering", "Paused": "recovering"}
+BUSY = {"create": "launching", "release": "releasing", "rollback": "rolling back", "delete": "deleting"}
+Hours = Annotated[int, Query(ge=1, le=48)]   # Prometheus and Loki keep two days
 
 
 class NewService(BaseModel):
@@ -41,6 +44,14 @@ class Confirmation(BaseModel):
     confirm: str
 
 
+class Target(BaseModel):
+    run: str   # the run that put this version live
+
+
+class Dependencies(BaseModel):
+    depends_on: list[str]
+
+
 def show_run(run):
     return {"id": run.id, "service": run.service.name, "kind": run.kind, "status": run.status, "actor": run.actor,
             "error": run.error, "leftovers": run.leftovers, "data": run.data, "parts": run.parts,
@@ -54,11 +65,18 @@ def health(v, active):
     """One word, for one badge. What Launchpad is doing right now explains more than what the cluster sees."""
     if v.status == "stuck":
         return "stuck", "A cleanup could not finish. Deleting it again retries."
-    if active:
-        return {"create": "launching", "release": "releasing", "delete": "deleting"}[active.kind], None
+    if active and active.kind in BUSY:
+        return BUSY[active.kind], None
     if v.phase_at is None or datetime.now(UTC) - v.phase_at > timedelta(minutes=1):
         return "unknown", "The worker hasn't reported for over a minute."
-    return HEALTH.get(v.phase, "unhealthy"), v.phase_message
+    word = HEALTH.get(v.phase, "unhealthy")
+    if word != "healthy":
+        return word, v.phase_message
+    if v.alerts is None:
+        return "unknown", "It runs, but Prometheus doesn't answer. So nobody knows whether an alert fires."
+    # The error budget is about the last hours, not about now
+    now = [a for a in v.alerts if a["name"] != "ServiceErrorBudgetBurn"]
+    return ("alerting", now[0]["summary"]) if now else (word, v.phase_message)
 
 
 def scorecard(v):
@@ -75,7 +93,7 @@ def show_service(s, v, user):
     return {"health": word, "health_message": message, "may_manage": user.may_manage(v),
             "name": v.name, "template": v.template, "postgres": v.postgres, "valkey": v.valkey, "owner": v.owner,
             "status": v.status, "commit": v.commit, "digest": v.digest, "created_at": v.created_at,
-            "security": scorecard(v),
+            "security": scorecard(v), "depends_on": v.depends_on, "alerts": v.alerts,
             "url": f"http://{v.name}.localhost" if v.template == "python-api" else None,
             "repo": f"https://github.com/{config.ORG}/{v.name}", "latest_run": latest and show_run(latest)}
 
@@ -203,8 +221,11 @@ def explain_deletion(name: str, _: Viewer):
     """What a delete would do, to show before asking for the confirmation."""
     with Session() as s:
         v = find(s, name)
+        callers = [other.name for other in s.scalars(select(Service).where(Service.status != "gone").order_by(Service.name))
+                   if name in other.depends_on]
     stores = " and ".join(label for label, has in (("Postgres", v.postgres), ("Valkey", v.valkey)) if has)
     return {"confirm": name, "will": [
+        *([f"Take {name} away from the services that need it: {', '.join(callers)}."] if callers else []),
         f"Stop {name} and remove its namespace svc-{name} from the cluster.",
         f"Permanently delete the data in its {stores}. There is no backup." if stores else "It has no stored data to lose.",
         f"Archive the GitHub repo {config.ORG}/{name}: read only, and you can unarchive it on GitHub.",
@@ -228,6 +249,85 @@ def delete_service(name: str, body: Confirmation, user: Developer):
         s.flush()
         s.refresh(run)
         return show_run(run)
+
+
+def watched(ask, *args):
+    try:
+        return ask(*args)
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "The cluster's monitoring doesn't answer. The service itself may be fine.") from exc
+
+
+@app.get("/api/services/{name}/metrics")
+def get_metrics(name: str, _: Viewer, hours: Hours = 1):
+    with Session() as s:
+        v = find(s, name)
+    return watched(watching.metrics, v.name, v.template, hours)
+
+
+@app.get("/api/services/{name}/logs")
+def get_logs(name: str, _: Viewer, hours: Hours = 1, search: Annotated[str, Query(max_length=200)] = "", problems: bool = False):
+    with Session() as s:
+        v = find(s, name)
+    return watched(watching.logs, v.name, hours, search, problems)
+
+
+def earlier_version(s, v, run_id):
+    """The run that put an earlier version live. Only a version that was healthy before is offered."""
+    run = s.get(Run, run_id)
+    if run is None or run.service_id != v.id or run.kind not in engine.VERSIONED or run.status != "succeeded":
+        raise HTTPException(404, f"{v.name} has no such earlier version.")
+    if run.data["digest"] == v.digest:
+        raise HTTPException(409, "This version is live already.")
+    return run
+
+
+@app.get("/api/services/{name}/rollback/{run_id}")
+def explain_rollback(name: str, run_id: str, _: Viewer):
+    """What a rollback would do, to show before asking for the confirmation."""
+    with Session() as s:
+        v = find(s, name)
+        to = earlier_version(s, v, run_id).data
+    return {"from": {"commit": v.commit, "digest": v.digest}, "to": {"commit": to["commit"], "digest": to["digest"]}, "will": [
+        f"Commit the earlier image to services/{name}/values.yaml in {config.GITOPS_REPO}. Nothing else in there changes.",
+        "Start that image and stop the one that runs now. The old one keeps answering until the new one is ready.",
+        "Leave the code alone. The next push to main releases again, so fix the fault there first.",
+        *(["Leave the data in Postgres as it is. The earlier version must be able to read it."] if v.postgres else [])]}
+
+
+def start_change(s, name, user, kind, data):
+    """Start a run that changes a live service, for its owner or an admin. `data` gets the service."""
+    v = find(s, name, lock=True)
+    if not user.may_manage(v):
+        raise HTTPException(403, f"{name} belongs to {v.owner}. Only its owner or an admin can change it.")
+    if active := engine.active_run(s, v):
+        raise HTTPException(409, f"Wait until the running {active.kind} of {name} has ended.")
+    if v.status != "live":
+        raise HTTPException(409, f"{name} is not live.")
+    run = engine.start(s, v, kind, user.login, data(v))
+    s.flush()
+    s.refresh(run)
+    return show_run(run)
+
+
+@app.post("/api/services/{name}/rollback", status_code=202)
+def roll_back(name: str, target: Target, user: Developer):
+    def data(v):
+        to = earlier_version(s, v, target.run).data
+        # build_id stays the newest one: otherwise the version we are leaving would be released again
+        return {"commit": to["commit"], "digest": to["digest"], "build_id": v.build_id}
+    with Session.begin() as s:
+        return start_change(s, name, user, "rollback", data)
+
+
+@app.put("/api/services/{name}/dependencies", status_code=202)
+def set_dependencies(name: str, body: Dependencies, user: Developer):
+    wanted = sorted(set(body.depends_on))
+    with Session.begin() as s:
+        known = set(s.scalars(select(Service.name).where(Service.status != "gone"))) - {name}
+        if unknown := set(wanted) - known:
+            raise HTTPException(422, f"There is no other service named {', '.join(sorted(unknown))}.")
+        return start_change(s, name, user, "settings", lambda v: {"depends_on": wanted, "before": v.depends_on})
 
 
 @app.middleware("http")
