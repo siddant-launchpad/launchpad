@@ -246,3 +246,9 @@ def test_an_alert_with_two_severities_shows_once(monkeypatch):
     assert [a["severity"] for a in watching.alerts()["svc-orders"]] == ["critical"]
     monkeypatch.setattr(watching, "ask", lambda *_: {"alerts": [alert("warning"), alert("critical", "pending")]})
     assert [a["severity"] for a in watching.alerts()["svc-orders"]] == ["warning"]
+
+
+@pytest.mark.parametrize("text", ['{"level": 30, "msg": {"a": 1}}', '{"level": null, "msg": null}', '[1]', '"x"', "7", "{", ""])
+def test_any_log_line_becomes_text(text):
+    shown = watching.line(1, "pod", text)
+    assert isinstance(shown["message"], str) and isinstance(shown["level"], str | None)

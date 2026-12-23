@@ -100,7 +100,8 @@ def logs(name, hours, search="", problems=False):
 def line(at, pod, text):
     try:
         entry = json.loads(text)
-        level, message = entry.pop("level"), entry.pop("msg")
+        # A service can log anything under these names, and the page expects text
+        level, message = (v if isinstance(v, str) else json.dumps(v) for v in (entry.pop("level"), entry.pop("msg")))
     except (ValueError, KeyError, TypeError, AttributeError):   # not from service_kit: show it as it is
         level, message, entry = None, text.rstrip("\n"), {}
     for known in ("ts", "service"):
