@@ -15,7 +15,7 @@
 - **Early undo, killed:** its build was cancelled on GitHub. Everything gone after 52 s, the repo deleted because it held only starter code.
 - **Late undo, killed in all 10 steps:** folder, namespace and volumes gone, repo archived, after 272 s. The time limit of "healthy" was reached by moving its clock forward in the database.
 - **Delete, killed in all 3 steps:** 63 s. Nothing left in the cluster, repo archived.
-- **8 identical requests at the same moment:** one run, one service.
+- **8 identical requests at the same moment, then killed in all 7 steps, on the final code:** one run, one repo, one starter commit, one GitOps commit, live after 192 s (`identical-and-killed.txt`). Added in a second check: the first test of 8 requests also gave one run, but that create failed (`undo-early`), and the first killed create ran before the last code fix.
 - **Good release:** 336 s from push to fully live, 120 s of it the canary pause. 0 of 611 requests failed.
 - **Release that crashes only in the cluster:** stopped, and Launchpad put the old digest back in Git by itself, 380 s after the push. 0 of 691 requests failed. Launchpad's own worker was upgraded in the middle of it.
 - **Other requests:** a clash, a fourth service, a bad name and a delete during a create are refused with a reason.
@@ -27,8 +27,7 @@
 - **Two live creates ended with a repo left behind** (`undo-early`, `undo-build`; output in `create-killed-no-access.txt` and `undo-build.txt`). See "Problems". Launchpad reported both as left over.
 
 ### Left over, to remove by hand
-- `undo-early` and `undo-build`: the App can't reach them.
-- `kill-test`, `undo-two` and `worker-test` are archived.
+- `final-check` is archived. The other test repos of this phase are gone from GitHub (checked 2026-12-23).
 
 ### Not measured
 - The 10 timed creates from Section 11 of `CLAUDE.md`. Better measured from the website's button, in Phase 3.

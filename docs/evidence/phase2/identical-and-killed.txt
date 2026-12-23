@@ -1,0 +1,51 @@
+# 8 identical create requests at the same moment, then the worker killed in every step. Final code (8645239), 2026-12-23T20:09:09+0530
+      7 run b5cbcfc64bef HTTP 200
+      1 run b5cbcfc64bef HTTP 202
+2026-12-23T20:09:10+0530 create final-check, run b5cbcfc64bef, kill=True
+   0.5s check: started
+   0.5s check: worker killed: True
+   6.3s repo: started
+   6.3s repo: worker killed: True
+  17.1s code: started
+  17.1s code: worker killed: True
+  26.4s build: started
+  26.4s build: worker killed: True
+  30.3s build: Waiting for GitHub to start the build
+  40.9s build: The build is in progress: https://github.com/siddant-launchpad/final-check/actions/runs/51358548768
+ 117.3s image: started
+ 117.3s image: worker killed: True
+ 129.8s gitops: started
+ 129.8s gitops: worker killed: True
+ 140.1s healthy: started
+ 140.1s healthy: worker killed: True
+ 140.2s healthy: Waiting for Argo CD to pick up the commit
+ 176.6s healthy: Progressing: updated replicas are still becoming available
+ 191.7s succeeded  error=None  leftovers=[]
+  check         done     attempts=2   {}
+  repo          done     attempts=2   {"repo_id": 1508790784, "repo_url": "https://github.com/siddant-launchpad/final-check"}
+  code          done     attempts=2   {"commit": "c2f5d284cb11212b2266092b8eb5e4e49fcb7233"}
+  build         done     attempts=11  {"build_id": 51358548768, "build_url": "https://github.com/siddant-launchpad/final-check/actions/runs/51358548768"}
+  image         done     attempts=2   {"digest": "sha256:9ccf08e7e62d5ce681d60167151e44cb4015ffcc3fae428583746a46b4e7f575"}
+  gitops        done     attempts=2   {}
+  healthy       done     attempts=11  {}
+# Afterwards, 2026-12-23T20:12:21+0530
+services and create runs in the database: 1|1
+repos with that name: 1
+commits in the repo: 2
+GitOps commits: 1
+Argo CD: Synced   Healthy
+its page: {"service":"final-check","visits":1} HTTP 200
+# The 2 commits: GitHub's own 'Initial commit' and one starter commit. One build.
+2026-12-23T20:12:43+0530 delete final-check, run c287c0de0339, kill=False
+   0.3s remove_gitops: started
+   4.2s wait_gone: Waiting for Argo CD to remove the namespace svc-final-check
+  70.2s remove_repo: started
+  72.7s succeeded  error=None  leftovers=[]
+  remove_gitops done     attempts=1   {}
+  wait_gone     done     attempts=14  {}
+  remove_repo   done     attempts=1   {"repo_note": "https://github.com/siddant-launchpad/final-check is archived"}
+# After the delete
+namespace: Error from server (NotFound): namespaces "svc-final-check" not found
+Argo CD app: Error from server (NotFound): applications.argoproj.io "svc-final-check" not found
+volumes: 0
+repo archived: true
