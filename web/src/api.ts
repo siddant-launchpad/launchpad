@@ -1,0 +1,73 @@
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+export type Step = { name: string; status: "waiting" | "running" | "done" | "failed" | "skipped"; attempts: number; message: string | null; started_at: string | null; finished_at: string | null };
+export type Part = { name: string; job: string; status: Step["status"]; started_at: string | null; finished_at: string | null };
+export type Run = {
+  id: string; service: string; kind: "create" | "release" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
+  actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string };
+  created_at: string; finished_at: string | null; parts: Part[]; steps: Step[];
+};
+export type Health = "healthy" | "launching" | "releasing" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+export type Service = {
+  name: string; template: "python-api" | "python-worker"; postgres: boolean; valkey: boolean; owner: string; status: string; health: Health;
+  health_message: string | null; may_manage: boolean; commit: string | null; digest: string | null; created_at: string; url: string | null; repo: string;
+  latest_run: Run | null;
+};
+export type Activity = { id: number; at: string; actor: string; action: string; service: string; detail: { error?: string | null; leftovers?: Run["leftovers"]; run?: string } };
+export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string };
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+/** Status 0 means that no answer came at all. */
+export async function call<T>(path: string, method = "GET", body?: object): Promise<T> {
+  let answer: Response;
+  try {
+    answer = await fetch(`/api${path}`, { method, headers: body && { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "No connection to Launchpad.");
+  }
+  const json = answer.headers.get("content-type")?.includes("json");
+  const content = json ? await answer.json() : await answer.text();
+  if (answer.ok) return content as T;
+  const detail = json && content.detail;
+  const text = Array.isArray(detail) ? detail.map((d: { msg: string }) => d.msg.replace(/^Value error, /, "")).join(" ") : detail;
+  throw new ApiError(answer.status, text || `Launchpad answered with error ${answer.status}.`);
+}
+
+const often = { refetchInterval: 5_000 };
+export const me = queryOptions({ queryKey: ["me"], queryFn: () => call<Me>("/auth/me") });
+export const services = queryOptions({ queryKey: ["services"], queryFn: () => call<Service[]>("/services"), ...often });
+export const activity = queryOptions({ queryKey: ["activity"], queryFn: () => call<Activity[]>("/activity"), ...often });
+export const service = (name: string) => queryOptions({ queryKey: ["services", name], queryFn: () => call<Service>(`/services/${encodeURIComponent(name)}`), ...often });
+export const runs = (name: string) => queryOptions({ queryKey: ["runs", name], queryFn: () => call<Run[]>(`/services/${encodeURIComponent(name)}/runs`), ...often });
+export const jobLog = (id: string, job: string) => queryOptions({ queryKey: ["log", id, job], queryFn: () => call<string>(`/runs/${id}/log/${job}`) });
+
+/** A run that keeps itself up to date over Server-Sent Events. The browser reconnects by itself. */
+export function useRun(id: string) {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ["run", id], queryFn: () => call<Run>(`/runs/${encodeURIComponent(id)}`) });
+  const [cut, setCut] = useState(false);
+  const follow = query.data !== undefined && !query.data.finished_at;
+  useEffect(() => {
+    if (!follow) return;
+    const events = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
+    events.onopen = () => setCut(false);
+    events.onerror = () => {
+      setCut(true);
+      if (events.readyState === EventSource.CLOSED) client.invalidateQueries({ queryKey: ["me"] }); // refused: maybe signed out
+    };
+    events.onmessage = (message) => {
+      const run = JSON.parse(message.data) as Run;
+      client.setQueryData(["run", id], run);
+      if (run.finished_at) {
+        events.close();
+        for (const key of ["services", "runs", "activity"]) client.invalidateQueries({ queryKey: [key] });
+      }
+    };
+    return () => events.close();
+  }, [id, follow, client]);
+  return { ...query, cut: cut && follow };
+}

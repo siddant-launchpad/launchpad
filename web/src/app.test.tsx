@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Me, Run, Service } from "./api";
+import { Create } from "./pages/create";
+import { Launch } from "./pages/launch";
+import { ServicePage } from "./pages/service";
+import { Services } from "./pages/services";
+import { Shell } from "./shell";
+
+const ME: Me = { login: "riya", role: "developer", max_services: 3, org: "org" };
+const RUN: Run = {
+  id: "r1", service: "orders", kind: "create", status: "succeeded", actor: "riya", error: null, leftovers: [], data: {}, parts: [],
+  created_at: "2026-12-23T10:00:00Z", finished_at: "2026-12-23T10:02:43Z",
+  steps: ["check", "repo"].map((name) => ({ name, status: "done", attempts: 1, message: null, started_at: "2026-12-23T10:00:00Z", finished_at: "2026-12-23T10:00:05Z" })),
+};
+const ORDERS: Service = {
+  name: "orders", template: "python-api", postgres: true, valkey: false, owner: "riya", status: "live", health: "healthy", health_message: null, may_manage: true,
+  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", latest_run: RUN,
+};
+type Reply = [number, unknown] | "offline";
+let replies: Record<string, Reply>, sent: [string, string][];
+
+beforeEach(() => {
+  replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
+  sent = [];
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (init.method !== "GET") sent.push([`${init.method} ${url}`, String(init.body)]);
+    const reply = replies[`${init.method} ${url}`] ?? replies[url] ?? [404, { detail: "nothing here" }];
+    if (reply === "offline") throw new TypeError("no network");
+    return new Response(JSON.stringify(reply[1]), { status: reply[0], headers: { "content-type": "application/json" } });
+  });
+});
+afterEach(cleanup);
+
+function open(path: string) {
+  const root = createRootRoute({ component: Shell });
+  const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
+  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch)]), history: createMemoryHistory({ initialEntries: [path] }) });
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router as never} /></QueryClientProvider>);
+  return { user: userEvent.setup(), router };
+}
+
+test("a stranger sees the front page, and comes back to the wanted page after signing in", async () => {
+  replies["/api/auth/me"] = [401, { detail: "Sign in first." }];
+  open("/services/orders");
+  const links = await screen.findAllByRole("link", { name: "Sign in with GitHub" });
+  expect(links[0]!.getAttribute("href")).toBe("/api/auth/login?next=%2Fservices%2Forders");
+});
+
+test("the menu works with the keyboard and explains each entry", async () => {
+  const { user } = open("/services");
+  const button = await screen.findByRole("button", { name: "Services" });
+  button.focus();
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(document.activeElement?.textContent).toContain("All services"));
+  await user.keyboard("{ArrowDown}");
+  expect(document.querySelector(".panel .glimpse")?.textContent).toContain("Owner: riya");
+  await user.keyboard("{Escape}");
+  expect(document.querySelector(".panel")).toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+test("the form shows the backend's reason, and creates only a good name", async () => {
+  replies["/api/names?name=postgres"] = [200, { problem: "'postgres' is reserved. Choose another name." }];
+  replies["/api/names?name=mailer"] = [200, { problem: null }];
+  replies["POST /api/services"] = [202, { ...RUN, service: "mailer" }];
+  const { user, router } = open("/create?template=python-worker");
+  const name = await screen.findByLabelText("Name");
+  await user.type(name, "postgres");
+  expect(await screen.findByText(/is reserved/)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Create service" }).disabled).toBe(true);
+  await user.clear(name);
+  await user.type(name, "mailer");
+  await user.click(await screen.findByRole("button", { name: "Create mailer" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/runs/r1"));
+  expect(sent).toEqual([["POST /api/services", JSON.stringify({ name: "mailer", template: "python-worker", postgres: false, valkey: true })]]);
+});
+
+test("a failed launch says why, and what is left over", async () => {
+  replies["/api/runs/r1"] = [200, { ...RUN, status: "failed", error: "repo: GitHub refused", leftovers: [{ step: "remove_repo", message: "org/orders is still there" }] }];
+  open("/runs/r1");
+  expect(await screen.findByText("The launch of orders failed")).toBeTruthy();
+  expect(screen.getByText("GitHub refused")).toBeTruthy();
+  expect(screen.getByText("org/orders is still there")).toBeTruthy();
+  expect(screen.queryByText(/was cleaned up/)).toBeNull();
+});
+
+test("delete needs the exact name", async () => {
+  replies["DELETE /api/services/orders"] = [202, { ...RUN, kind: "delete" }];
+  const { user } = open("/services/orders/settings");
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Delete orders" });
+  await screen.findByText(/Permanently delete/);
+  await user.type(screen.getByLabelText(/to confirm/), "Orders");
+  expect(button.disabled).toBe(true);
+  await user.clear(screen.getByLabelText(/to confirm/));
+  await user.type(screen.getByLabelText(/to confirm/), "orders");
+  await user.click(button);
+  await waitFor(() => expect(sent).toEqual([["DELETE /api/services/orders", '{"confirm":"orders"}']]));
+});
+
+test("a viewer sees no button that would be refused", async () => {
+  replies["/api/auth/me"] = [200, { ...ME, role: "viewer" }];
+  replies["/api/services"] = [200, [{ ...ORDERS, may_manage: false }]];
+  open("/services");
+  await screen.findByText("orders");
+  expect(screen.queryByText("Create a service")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Create" })).toBeNull();
+});
+
+test("without a connection the page says so", async () => {
+  replies["/api/services"] = "offline";
+  open("/services");
+  expect(await screen.findByText("No connection to Launchpad")).toBeTruthy();
+});

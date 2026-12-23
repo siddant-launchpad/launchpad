@@ -1,5 +1,5 @@
 # Launchpad's own checks: both templates must work as a real service would use them, the chart must render,
-# and the backend must survive being killed anywhere. Then main becomes a signed image.
+# the backend must survive being killed anywhere, and the website must build. Then main becomes a signed image.
 name: ci
 on:
   push: { branches: [main] }
@@ -32,9 +32,19 @@ jobs:
         with: { python-version: "3.14" }
       - run: make backend
 
-  # Launchpad's own image (API and worker), with the same care as a service's image
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24", package-manager-cache: false }
+      - run: make web
+
+  # Launchpad's own image (website, API and worker), with the same care as a service's image
   image:
-    needs: [templates, chart, backend]
+    needs: [templates, chart, backend, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

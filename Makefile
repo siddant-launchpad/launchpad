@@ -4,7 +4,7 @@ NODE  := self-heal-control-plane
 K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 
-.PHONY: up status test templates chart backend stop
+.PHONY: up status test templates chart backend web stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -24,7 +24,7 @@ status: ## Apps (Self-Heal's too), pods that are not running, free RAM and the w
 	@awk '/MemAvailable/ {printf "RAM available: %.1f GB%s\n", $$2/1048576, ($$2 < 3145728 ? "  <- below the 3 GB floor" : "")}' /proc/meminfo
 	@curl -sS -m 5 -o /dev/null -w '$(URL): HTTP %{http_code}\n' $(URL) || true
 
-test: templates chart backend ## All offline checks
+test: templates chart backend web ## All offline checks
 	terraform fmt -check -recursive infra
 	terraform -chdir=infra/github init -backend=false -input=false >/dev/null
 	terraform -chdir=infra/github validate
@@ -54,7 +54,14 @@ backend: backend/.venv/ready ## Lint and test the backend. Starts a small Postgr
 	  -e POSTGRES_USER=launchpad -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql \
 	  $$(awk '/image: postgres/ {print $$2}' charts/service/values.yaml) -c fsync=off >/dev/null
 	@for i in {1..30}; do docker exec launchpad-test-db pg_isready -q -h 127.0.0.1 -U launchpad && break; sleep 1; done
-	cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q -n 4
+	cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q -n auto
+
+web/node_modules/.ready: web/package-lock.json
+	cd web && npm ci --no-fund --no-audit
+	@touch $@
+
+web: web/node_modules/.ready ## Type-check, test and build the website
+	cd web && npm test && npm run build
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)

@@ -1,0 +1,43 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { ApiError } from "./api";
+import { ActivityPage } from "./pages/activity";
+import { Create } from "./pages/create";
+import { Launch } from "./pages/launch";
+import { ServicePage } from "./pages/service";
+import { Services } from "./pages/services";
+import { Shell } from "./shell";
+import "./style.css";
+import { Go, Title } from "./ui";
+
+const root = createRootRoute({
+  component: Shell,
+  notFoundComponent: () => <><Title text="The address may be old, or have a typing mistake.">There is no such page</Title><Go to="/services" className="btn">See my services</Go></>,
+});
+const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
+const routeTree = root.addChildren([
+  page("/", Services), page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage),
+  page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage),
+]);
+const router = createRouter({ routeTree, scrollRestoration: true });
+
+const client: QueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      networkMode: "always", // Launchpad runs on this laptop, so it works without internet
+      retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+    },
+    mutations: { networkMode: "always" },
+  },
+});
+// A session that has ended shows the front page at once, wherever that was noticed
+client.getQueryCache().subscribe(({ query }) => {
+  if (query.queryKey[0] !== "me" && query.state.error instanceof ApiError && query.state.error.status === 401 && client.getQueryState(["me"])?.status === "success")
+    client.invalidateQueries({ queryKey: ["me"] });
+});
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode><QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider></StrictMode>,
+);
