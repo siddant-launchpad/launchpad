@@ -16,10 +16,13 @@
 - GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended.
 
 ### Next, to finish the phase
-1. You: `make login-secret` with the GitHub App's client secret.
-2. Push `launchpad`, let its CI build and sign the image, then push `launchpad-gitops` with the new digest (its changes are ready, not committed).
-3. Prove "Done when" live, and measure the 10 timed creates and the Lighthouse score.
+1. Prove "Done when" live: sign in, create from the form, refresh midway, open the service.
+2. Measure the 10 timed creates and the Lighthouse score.
+3. Deploy the front page's title size on narrow screens (fixed, not deployed).
 4. `docs/interview-notes.md`.
+
+### Deployed (2026-12-23)
+- Image `sha256:c9154201…`, signed by `ci.yml` for commit `8863646`, checked before the deploy. Migration `0002` ran on the live database. All 19 apps healthy, `orders` kept its visit counter, 5.0 GB RAM available.
 
 ### Decisions
 - **The API serves the website,** instead of a separate web server as drawn in the brief: one image, one signature, one address, so no cross-site rules. The nginx test page goes away.
@@ -31,6 +34,7 @@
 - **Steps that worked at the first try showed 0.0 s.** Postgres' `now()` is when the transaction began, before the attempt. The end now uses `clock_timestamp()`, so the last attempt counts.
 - **Live updates could stop for good** when the API restarts: the browser gives up after a 502 or 503. The page now opens a new connection itself.
 - **A new API pod counted as ready before the migration.** Its check read an old column only. Now it reads all of them.
+- **The deploy hung for 32 minutes.** One image layer stopped halfway on a dead connection, and the kubelet waited for it. The missing part was downloaded in pieces, its checksum compared, and added to the cluster's image store; then the waiting pods were recreated. In that time the website's address gave a 404, because the old page was removed in the same commit. The API and all services kept running. Next time: remove the old thing only after the new one runs.
 - **On a phone** there was no way to sign out, and the service page was too wide.
 
 ## Phase 2: create-service engine (finished 2026-12-23)

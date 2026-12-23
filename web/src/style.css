@@ -138,7 +138,7 @@
 @keyframes halo { from { r: 9px; opacity: .9; } to { r: 26px; opacity: 0; } }
 
 @media (max-width: 860px) {
-  h1 { font-size: 32px; }
+  @layer base { h1 { font-size: 32px; } }   /* in the layer, or it also shrinks the front page's big title */
   .wrap { padding-inline: 20px; }
   .panel { grid-template-columns: 1fr; max-height: calc(100vh - 90px); overflow: auto; }
   .panel .glimpse { display: none; }
