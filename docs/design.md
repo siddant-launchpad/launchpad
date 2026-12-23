@@ -58,7 +58,7 @@ A status is always a shape, a word and a colour, never colour alone.
 - **Mouse:** opens on hover, and stays open while the pointer moves from the item to the panel.
 - **Keyboard:** Enter or Down opens it, arrows move, Esc closes it and returns the focus.
 - **Phone:** one Menu button with the same items, each with its explanation.
-- A menu item appears only when its page works. Security came in Phase 4, under Services. Map arrives in Phase 5, Incidents in Phase 6, Previews in Phase 7.
+- A menu item appears only when its page works. Security came in Phase 4, the service map in Phase 5, both under Services. Incidents come in Phase 6, Previews in Phase 7.
 
 ## Screens
 
@@ -68,7 +68,11 @@ A status is always a shape, a word and a colour, never colour alone.
 | **Create service** | Template, name, extras. Beside it, a list of exactly what will be created, updated while typing |
 | **Launch** | The curve, the seven steps with their durations, the log |
 | **My services** | One row per service: health, version, owner, last deploy. Shows how many of the 3 places are used |
-| **Service page** | Overview, Deployments, Security, Settings. Logs, metrics and rollback join in Phase 5 |
+| **Service page** | Overview, Deployments (with Roll back), Metrics, Logs, Security, Settings |
+| **Roll back** | A panel above the list: runs now, goes back to, and each thing that will happen. It starts only after a second click |
+| **Metrics** | Firing alerts first, then the goal, then four charts. Each chart shows one thing in one line, so it needs no legend. A dashed line is the alert or memory limit. The same numbers are in a table |
+| **Logs** | Newest first, with a search, a time range and "only problems" |
+| **Service map** | Boxes and arrows, "an arrow means: needs". Below it the same in words, for a screen reader and for a phone. Left to right on a desktop, top to bottom on a phone |
 | **Security** | One row per service: six checks, and for each gap how to close it |
 | **Activity** | Who did what |
 
@@ -80,7 +84,13 @@ A status is always a shape, a word and a colour, never colour alone.
 | Empty | What belongs here, and the button that makes the first one |
 | Error | What happened, what still works, and "Try again" |
 | Offline | The last known data, its age, and that it reconnects by itself |
+| Alert firing | Red, like a failure, with the alert's own sentence. A used-up error budget alone is only a warning and doesn't change the health word |
+| No answer from Prometheus or Loki | It says so. The health is "unknown", never "healthy" |
 | Failed launch | The step that failed, why, what was cleaned up and what is left over |
+
+## Charts
+
+Drawn by our own small SVG component, not a chart library. Every chart is one line over time, so a library would bring much more code than it saves. This way it uses the theme's colours and the browser's own text. For a keyboard or a screen reader the same numbers are in a table.
 
 ## How the live parts work
 

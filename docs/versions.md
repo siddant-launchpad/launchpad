@@ -14,7 +14,7 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | Python packages | fastapi 0.168.4, uvicorn 0.58.0, psycopg 3.3.10, redis 8.2.1 and the packages they need | `templates/*/requirements*.txt` |
 | Backend packages | fastapi 0.168.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, httpx 0.29.0, PyJWT 2.15.1 and the packages they need | `backend/requirements.txt` |
 | Backend test packages | pytest 9.2.0, pytest-xdist 3.9.0 (runs tests side by side), ruff 0.17.8 | `backend/requirements-dev.txt` |
-| Website | React 19.3.1, TanStack Query 5.108.9 and Router 1.172.0, cmdk 1.1.1, Tailwind CSS 4.3.5, Vite 8.4.5, TypeScript 7.1.2, Vitest 5.1.2 | `web/package.json`, everything else in `web/package-lock.json` |
+| Website | React 19.3.1, TanStack Query 5.108.9 and Router 1.172.0, React Flow (`@xyflow/react`) 13.1.0, cmdk 1.1.1, Tailwind CSS 4.3.5, Vite 8.4.5, TypeScript 7.1.2, Vitest 5.1.2 | `web/package.json`, everything else in `web/package-lock.json` |
 | Fonts | Instrument Sans and JetBrains Mono, Fontsource 5.3.1 (SIL Open Font License) | `web/package.json` |
 | Node (only builds the website) | 24-alpine `sha256:deb5d667…` | `backend/Dockerfile` |
 | Cosign / kubeseal inside the backend image | v3.1.7 `sha256:14c59b6b…` / 0.41.2 `sha256:6697225a…` (the Sealed Secrets project's own image) | `backend/Dockerfile` |

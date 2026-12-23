@@ -1,12 +1,12 @@
 # Architecture
 
-How Launchpad works today (Phases 0 to 4). Why it is built this way is in [adr/](adr/), one short file per decision.
+How Launchpad works today (Phases 0 to 5). Why it is built this way is in [adr/](adr/), one short file per decision.
 
 ## The parts
 
 | Part | Job | What it may do |
 |---|---|---|
-| Website and API (`web/`, `backend/api`) | Shows everything, checks who may do what, saves requests | Its own database. No access to the cluster, none to GitHub's repos |
+| Website and API (`web/`, `backend/api`) | Shows everything, checks who may do what, saves requests | Its own database, and reading Prometheus and Loki. No access to the cluster, none to GitHub's repos |
 | Worker (`backend/worker`) | Does the work: repos, commits, checks, health | GitHub through the GitHub App. In the cluster only `get`, and only namespaces, Applications and Rollouts |
 | Postgres | State of every service and run, the job queue, sessions, the activity log | Reached only by the API and the worker |
 | Shared workflow (`.github/workflows/service.yml`) | Tests, builds, scans, pushes, lists the packages, signs | Runs on GitHub, called by each service's repo |
@@ -50,7 +50,29 @@ The steps are `check`, `repo`, `code`, `build`, `image`, `gitops` and `healthy`.
 
 Every 30 seconds the worker asks GitHub for new successful builds on `main`. A new one becomes a release: `image`, `gitops`, `healthy`. Half of the traffic goes to the new version for two minutes. If it returns errors, gets slow or doesn't start, Argo Rollouts goes back to the old version, and Launchpad puts the old digest back in Git.
 
-The limit of this: a broken version that gets no traffic isn't noticed.
+The limit of this: a fault that gets no traffic in those two minutes isn't noticed. That is what alerts and Roll back are for.
+
+## Alerts, logs and metrics
+
+The shared chart gives every service its alerts, one goal (SLO) and a Grafana dashboard. Nobody sets them up. The names are fixed in [healing-contract.md](healing-contract.md), because the healer will act on them.
+
+- Prometheus decides if an alert fires. The worker asks for firing alerts together with its health check and stores them, so the list of services costs one database query.
+- For charts and logs the API asks Prometheus and Loki when a page is open. It builds every query itself and puts the service's namespace in it. The browser sends only a time range and a search text, and the text is quoted.
+- Alerts are shown on the website only. Nobody gets a message yet.
+
+## Rolling back
+
+The API accepts only a version of this service that ran before and was healthy. The run has three steps:
+
+1. `image`: is it still there, and is it signed by our workflow?
+2. `gitops`: commit the earlier digest. Nothing else in the file changes.
+3. `healthy`: wait until Argo CD has deployed exactly that version.
+
+If it fails, the version from before the rollback comes back. The version you left isn't released again: only a new push is. The code in the service's repo stays as it is.
+
+## Which service needs which
+
+A developer ticks this in a service's settings. It becomes a commit (`dependsOn` in its `values.yaml`) and then the annotation `selfheal.launchpad/depends-on` on the Rollout. The worker reads it back from the cluster, so the map shows what is really deployed. It is what the developer declares, not measured traffic.
 
 ## One service in the cluster
 
