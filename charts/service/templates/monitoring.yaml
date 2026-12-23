@@ -69,6 +69,7 @@ spec:
 ---
 # Sloth (Self-Heal's) turns this into recording rules and the alert. Its service name is the namespace, because Self-Heal
 # has services of its own there, like `frontend`. The period is Sloth's 7 days, but Prometheus here keeps only 2.
+# `> 0`: a window without traffic records nothing. As 0/0 = NaN it would turn the average over all windows into NaN.
 apiVersion: sloth.slok.dev/v1
 kind: PrometheusServiceLevel
 metadata:
@@ -78,21 +79,21 @@ spec:
   service: {{ .Release.Namespace }}
   slos:
     {{- if $api }}
-    - name: availability
+    - name: success
       objective: 99.5
       description: Requests that don't fail (5xx)
       sli:
         events:
           errorQuery: {{ printf `sum(rate(http_requests_total{%s,status=~"5.."}[{{.window}}])) or 0 * sum(rate(http_requests_total{%s}[{{.window}}]))` $real $real | quote }}
-          totalQuery: {{ printf `sum(rate(http_requests_total{%s}[{{.window}}]))` $real | quote }}
+          totalQuery: {{ printf `sum(rate(http_requests_total{%s}[{{.window}}])) > 0` $real | quote }}
     {{- else }}
-    - name: job-success
+    - name: success
       objective: 99
       description: Jobs that finish without an error
       sli:
         events:
           errorQuery: {{ printf `sum(rate(worker_jobs_processed_total{%s,result="error"}[{{.window}}])) or 0 * sum(rate(worker_jobs_processed_total{%s}[{{.window}}]))` $ns $ns | quote }}
-          totalQuery: {{ printf `sum(rate(worker_jobs_processed_total{%s}[{{.window}}]))` $ns | quote }}
+          totalQuery: {{ printf `sum(rate(worker_jobs_processed_total{%s}[{{.window}}])) > 0` $ns | quote }}
     {{- end }}
       alerting:
         name: ServiceErrorBudgetBurn
