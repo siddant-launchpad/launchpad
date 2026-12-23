@@ -1,21 +1,31 @@
 # Progress
 
-## Session 1: 2026-12-23 (Phase 0, in progress)
+## Session 1: 2026-12-23 (Phase 0: "Done when" met, early checks 1-4 still open)
 
 ### Done
 - Section 3 of `CLAUDE.md` checked against the Self-Heal code and the live cluster: still true. All 13 Self-Heal apps Synced and Healthy.
 - Resting use recorded in `docs/evidence/phase0/baseline.txt`: the cluster node uses about 4.3 GiB of RAM and 53-86% of one CPU core. The laptop had 4.8 GB available.
 - Early checks: answered from the docs, 1 to 4 not proven live yet (`docs/evidence/phase0/early-checks.md`).
 - The `siddant-launchpad` organisation exists (free plan).
-- Written and checked locally: Terraform for the two repos (plan: 6 to add), Argo CD project and root Application, Gateway API, Traefik, test page, Makefile.
+- Both repos created with Terraform (6 resources, no drift afterwards) and pushed. `main` can't be deleted or force-pushed. Actions are off in `launchpad-gitops`, and `launchpad` accepts only actions pinned by SHA.
+- Argo CD runs Gateway API, Traefik and the test page.
+
+### Proof (raw output in `docs/evidence/phase0/`)
+- **A commit changed the page on http://launchpad.localhost after 62 s** (one run). Argo CD checks Git about once a minute.
+- **All 13 Self-Heal apps are still Synced and Healthy**, and its demo app serves traffic with no errors.
+- First `make up`: 56 s. Second: under 1 s, nothing changed.
+- The page opens from the laptop (`curl` and browser). It is blocked through the laptop's Wi-Fi address and from other pods.
+- RAM: Traefik 31 MiB, test page 13 MiB. 5.0 GB still available.
 
 ### Not done
-- Nothing is on GitHub or in the cluster yet. Phase 0's "Done when" is not met.
+- Early checks 1 to 4 live: they need the GitHub App and a first image.
+- `make stop` was not run, because it pauses Self-Heal.
+- The Wi-Fi block was not tried from a second device.
 
 ### Next
-1. Create the two repos with Terraform, push, `make up`.
-2. Prove: a commit changes the page, Self-Heal is still healthy, and the page can't be opened from another device on the Wi-Fi.
-3. GitHub App, then early checks 1 to 4 live.
+1. GitHub App (by hand), installed on `launchpad-gitops` only.
+2. Early checks 1 to 4 live, with one throwaway repo (ask first).
+3. Phase 1.
 
 ### Decisions
 - **An Argo CD project fences Launchpad in:** its Applications can't deploy into Self-Heal's namespaces by accident.
@@ -25,9 +35,12 @@
 - **`make stop` pauses Self-Heal too,** because both share one node.
 
 ### Problems and how they were solved
-- kind publishes ports 80 and 443 on every network interface, so anyone on the same Wi-Fi could have opened Launchpad. A NetworkPolicy accepts only the kind network (172.18.0.0/16). Still to be proven live.
+- kind publishes ports 80 and 443 on every network interface, so anyone on the same Wi-Fi could have opened Launchpad. A NetworkPolicy accepts only the kind network (172.18.0.0/16). Tested from the laptop's own Wi-Fi address and from another pod: both time out.
 - Traefik's CRD chart is behind Traefik itself (Gateway API 1.5.1, needs 1.7.0): the official file is used.
 - Terraform's provider download timed out twice (flaky network). Retrying worked.
+
+- **One request failed while the test page's pod was replaced.** Likely cause: the old pod stops before Traefik has dropped its address. Not fixed here, because this page is temporary. The shared chart in Phase 1 needs a short wait before shutdown (`preStop`), measured the same way.
+- Two Self-Heal budget alerts were firing after the install. Not caused by it: they started at 13:50, before anything was deployed, after that morning's fault tests (`slo-alerts.txt`).
 
 ### To decide later
 - **Phase 2 needs one change in Self-Heal:** its `platform/argocd/values.yaml` sets `applicationSet: { replicas: 0 }`. Launchpad's design needs 1. Ask first.

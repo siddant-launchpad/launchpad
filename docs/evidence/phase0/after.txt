@@ -1,0 +1,34 @@
+# After Phase 0. 2026-12-23T14:13:47+05:30
+APP                 PROJECT     SYNC     HEALTH
+alloy               default     Synced   Healthy
+argo-rollouts       default     Synced   Healthy
+argocd              default     Synced   Healthy
+demo-app            default     Synced   Healthy
+gateway-api         launchpad   Synced   Healthy
+launchpad           launchpad   Synced   Healthy
+launchpad-root      launchpad   Synced   Healthy
+loki                default     Synced   Healthy
+monitoring          default     Synced   Healthy
+monitoring-config   default     Synced   Healthy
+root                default     Synced   Healthy
+runbook-engine      default     Synced   Healthy
+sealed-secrets      default     Synced   Healthy
+slos                default     Synced   Healthy
+sloth               default     Synced   Healthy
+traefik             launchpad   Synced   Healthy
+triage-agent        default     Synced   Healthy
+
+RAM available: 5.0 GB
+http://launchpad.localhost: HTTP 200
+
+# Self-Heal checks
+firing alerts: ['ApiAvailabilityBudgetBurn', 'FrontendAvailabilityBudgetBurn', 'Watchdog']
+demo requests/s: [('api', 2.24), ('frontend', 2.24), ('worker', 0.37)]
+demo 5xx/s: [('api', '0'), ('frontend', '0'), ('worker', '0')]
+
+# Who can open the page
+laptop, launchpad.localhost: HTTP 200
+laptop's Wi-Fi address: blocked (timeout)
+
+self-heal-control-plane cpu=41.76% mem=4.445GiB / 14.8GiB
+traefik: traefik-54bf9cf9f4-jm78b 31 MiB web-9dccf77d4-dk8kl 13 MiB

@@ -8,7 +8,7 @@
 | 2 | Are new GHCR packages public? | No, private by default | **Not yet**, needs a first image |
 | 3 | Which identity does Cosign record for a reusable workflow? | The reusable workflow's | **Not yet**, needs a first signature |
 | 4 | Does GitHub login work with our localhost address? | Must match exactly | **Not yet**, needs the App |
-| 5 | Does `*.localhost` resolve? | - | `curl` and the system resolver: yes. Browser: **not yet**, needs the page |
+| 5 | Does `*.localhost` resolve? | - | Yes: `curl`, the system resolver and the browser (Chromium-based) |
 
 **1. Permissions.** Creating repos needs only "Repository creation" (write), not the much wider "Administration". Pushing code needs "Contents" (write), and files in `.github/workflows` also need "Workflows" (write). The App automatically gets access to repos it creates.
 Open point for Phase 2: archiving a repo, or deleting one during an undo, needs "Administration". Decide then.
