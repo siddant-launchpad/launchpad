@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write   # push the image and its signature
+      packages: write   # push the image, its SBOM and its signature
       id-token: write   # prove to Sigstore which workflow is signing
     env: { IMAGE: "ghcr.io/${{ github.repository }}" }
     steps:
@@ -84,6 +84,11 @@ jobs:
           echo "REF=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_ENV"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with: { cosign-release: v3.1.7 }
+      - name: SBOM (every package in the image, signed and attached to it)
+        env: { SYFT: "ghcr.io/anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03" }
+        run: |
+          docker run --rm -e SYFT_FILE_METADATA_SELECTION=none "$SYFT" "$REF" -q -o cyclonedx-json > "$RUNNER_TEMP/sbom.json"
+          cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom.json" "$REF"
       - name: Sign
         run: |
           cosign sign --yes "$REF"

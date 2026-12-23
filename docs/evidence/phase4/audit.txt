@@ -1,0 +1,10 @@
+# Audit mode, 2026-12-24T00:18:20+05:30: what was already running, judged by both rules
+NAMESPACE      NAME                                   KIND      NAME                        PASS   FAIL   WARN   ERROR   SKIP   AGE
+svc-emails     2f310c20-a121-4f1b-afef-1a65201b2776   Pod       emails-5dc886b4db-nmzvn     2      0      0      0       0      2m35s
+svc-emails     3be93f85-39dc-4370-8768-7e853ef418a0   Rollout   emails                      2      0      0      0       0      2m34s
+svc-emails     f432b87b-8c41-4526-b792-e2f8a600e727   Pod       valkey-0                    2      0      0      0       0      2m42s
+svc-orders     ab1c3957-7163-4615-beb0-295061468f56   Rollout   orders                      2      0      0      0       0      2m30s
+svc-orders     ed3caf6b-ecd7-4b7e-93b5-e9f4e0cc213c   Pod       postgres-0                  2      0      0      0       0      2m42s
+svc-orders     fa297cf5-8f4e-475d-90fc-b20e25fc7b99   Pod       orders-599c9c4fbd-tqgjb     2      0      0      0       0      2m42s
+svc-security   0a7488c4-4938-4d9f-8d09-ead2d3eba2b3   Rollout   security                    2      0      0      0       0      2m28s
+svc-security   11c64618-91ab-43f5-920d-00191bd3b64c   Pod       security-75d7c8cb56-mhbvb   2      0      0      0       0      2m40s

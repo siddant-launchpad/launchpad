@@ -5,7 +5,7 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web login-secret prefetch stop
+.PHONY: up status test templates chart backend web policies login-secret prefetch stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -63,6 +63,9 @@ web/node_modules/.ready: web/package-lock.json
 
 web: web/node_modules/.ready ## Type-check, test and build the website
 	cd web && npm test && npm run build
+
+policies: ## Ask the running cluster to accept 16 good and bad pods. Nothing is created
+	python3 infra/check-policies.py
 
 login-secret: ## Seal the GitHub App's client secret into launchpad-gitops. Asks for it, never shows or stores it
 	@read -rsp "Paste the client secret (it stays hidden), then Enter: " secret; echo; \
