@@ -10,6 +10,7 @@ const WORDS: Record<string, [Tone, string]> = {
   rollback: ["calm", "Rollback started"], "rollback succeeded": ["good", "Rolled back"], "rollback undone": ["bad", "Rollback stopped"], "rollback failed": ["bad", "Rollback failed"],
   settings: ["calm", "Settings change"], "settings succeeded": ["good", "Settings changed"], "settings undone": ["bad", "Settings put back"], "settings failed": ["bad", "Settings change failed"],
   drill: ["calm", "Protection test"], "drill succeeded": ["good", "Test passed"], "drill undone": ["bad", "Test failed"], "drill failed": ["bad", "Test failed"],
+  "end preview": ["calm", "Preview ended"],
   "approve fix": ["good", "Fix approved"], "reject fix": ["calm", "Fix turned down"],
   delete: ["calm", "Delete started"], "delete succeeded": ["good", "Deleted"], "delete failed": ["bad", "Delete incomplete"],
 };

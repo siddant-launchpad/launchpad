@@ -37,20 +37,20 @@ def image_exists(name):
     return r.status_code == 200
 
 
-def cosign(command, name, digest, *more):
-    """Accepts only what the shared workflow signed, called by this service's repo, on main."""
+def cosign(command, name, digest, *more, ref=config.MAIN):
+    """Accepts only what the shared workflow signed, called by this service's repo, on main (or for a pull request)."""
     return subprocess.run(
         ["cosign", command, f"ghcr.io/{config.ORG}/{name}@{digest}",
          "--certificate-identity", config.SIGNER,
          "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
          "--certificate-github-workflow-repository", f"{config.ORG}/{name}",
-         "--certificate-github-workflow-ref", config.MAIN, *more],
+         "--certificate-github-workflow-ref", ref, *more],
         capture_output=True, text=True, timeout=90)
 
 
-def verify_signature(name, digest, commit):
+def verify_signature(name, digest, commit, ref=config.MAIN):
     """Signed by our pipeline, for exactly this commit. No commit: a service from before Launchpad, whose commit isn't known."""
-    done = cosign("verify", name, digest, *(["--certificate-github-workflow-sha", commit] if commit else []))
+    done = cosign("verify", name, digest, *(["--certificate-github-workflow-sha", commit] if commit else []), ref=ref)
     if done.returncode == 0:
         return
     if "no matching" in done.stderr or "no signatures" in done.stderr:
@@ -69,10 +69,10 @@ def sbom_packages(name, digest):
     raise RuntimeError(f"cosign: {done.stderr.strip()[-300:]}")
 
 
-def seal(name, values):
+def seal(name, values, namespace=None):
     """A SealedSecret: only the cluster can open it, and only in this service's namespace."""
-    secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": f"{name}-secrets", "namespace": f"svc-{name}"},
-              "stringData": values}
+    secret = {"apiVersion": "v1", "kind": "Secret", "stringData": values,
+              "metadata": {"name": f"{name}-secrets", "namespace": namespace or f"svc-{name}"}}
     done = subprocess.run(["kubeseal", "--cert", config.SEAL_CERT, "-o", "yaml"], input=json.dumps(secret),
                           capture_output=True, text=True, timeout=60)
     if done.returncode:

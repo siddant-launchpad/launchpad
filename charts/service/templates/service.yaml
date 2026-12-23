@@ -1,4 +1,5 @@
 {{- $name := .Release.Name }}
+{{- $healing := and .Values.healing.enabled (not .Values.preview) }}
 {{- if not (has .Values.kind (list "api" "worker")) }}{{ fail "kind must be api or worker" }}{{ end }}
 {{- if not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.image.digest) }}{{ fail "image.digest must be sha256:<64 hex characters>" }}{{ end }}
 {{- if and (eq .Values.kind "worker") (not .Values.valkey.enabled) }}{{ fail "a worker needs valkey.enabled: true" }}{{ end }}
@@ -7,18 +8,18 @@ kind: Rollout
 metadata:
   name: {{ $name }}
   labels: {{- include "labels" . | nindent 4 }}
-    {{- if .Values.healing.enabled }}
+    {{- if $healing }}
     selfheal.launchpad/enabled: "true"
     selfheal.launchpad/service: {{ $name }}
     selfheal.launchpad/kind: {{ .Values.kind }}
     {{- end }}
-  {{- if or .Values.dependsOn .Values.healing.enabled }}
+  {{- if or .Values.dependsOn $healing }}
   annotations:
     {{- with .Values.dependsOn }}
     selfheal.launchpad/depends-on: {{ join "," . | quote }}
     {{- end }}
     {{- with .Values.healing }}
-    {{- if .enabled }}
+    {{- if $healing }}
     selfheal.launchpad/level: {{ .level }}
     selfheal.launchpad/max-replicas: {{ .maxReplicas | quote }}
     {{- if .ai }}
@@ -44,6 +45,7 @@ spec:
     canary:
       maxSurge: 1
       maxUnavailable: 0
+      {{- if not .Values.preview }}
       analysis:
         templates: [{ templateName: canary-health }]
         startingStep: 1
@@ -51,6 +53,7 @@ spec:
       steps:
         - setWeight: 50
         - pause: { duration: {{ .Values.canary.pauseSeconds }}s }
+      {{- end }}
   template:
     metadata:
       labels: {{- include "labels" . | nindent 8 }}
@@ -64,6 +67,9 @@ spec:
           ports: [{ name: http, containerPort: 8000, protocol: TCP }]
           env:
             - { name: SERVICE_NAME, value: {{ $name }} }
+            {{- if .Values.preview }}
+            - { name: PREVIEW, value: "true" }   # the app can fill its empty stores with test data
+            {{- end }}
             {{- with .Values.faults.onStart }}
             - { name: FAULTS_ON_START, value: {{ . | quote }} }
             {{- end }}
@@ -120,11 +126,12 @@ metadata:
   labels: {{- include "labels" . | nindent 4 }}
 spec:
   parentRefs: [{ group: gateway.networking.k8s.io, kind: Gateway, name: traefik-gateway, namespace: traefik }]
-  hostnames: [{{ $name }}.localhost]
+  hostnames: [{{ $name }}{{ with .Values.preview }}-pr-{{ . }}{{ end }}.localhost]
   rules:
     - matches: [{ path: { type: PathPrefix, value: / } }]
       backendRefs: [{ group: "", kind: Service, name: {{ $name }}, port: 8000, weight: 1 }]
 {{- end }}
+{{- if not .Values.preview }}
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
@@ -134,3 +141,4 @@ metadata:
 spec:
   selector: { matchLabels: { app: {{ $name }} } }
   podMetricsEndpoints: [{ port: http, path: /metrics }]
+{{- end }}

@@ -15,7 +15,7 @@ from sqlalchemy import func, select, text
 from api import auth
 from api.auth import Admin, Developer, Viewer
 from core import config, healer, names, watching
-from core.db import App, Audit, Log, Run, Service, Session
+from core.db import App, Audit, Log, Preview, Run, Service, Session
 from worker import engine
 
 app = FastAPI(title="Launchpad", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
@@ -354,6 +354,34 @@ def set_dependencies(name: str, body: Dependencies, user: Developer):
         if unknown := set(wanted) - known:
             raise HTTPException(422, f"There is no other service named {', '.join(sorted(unknown))}.")
         return start_change(s, name, user, "settings", lambda v: {"depends_on": wanted, "before": {"depends_on": v.depends_on}})
+
+
+# ---- previews ----
+@app.get("/api/previews")
+def list_previews(user: Viewer):
+    with Session() as s:
+        found = s.scalars(select(Preview).join(Service).order_by(Service.name, Preview.number)).all()
+        return [{"service": p.service.name, "number": p.number, "title": p.title, "author": p.author, "commit": p.commit,
+                 "state": p.state, "message": p.message, "created_at": p.created_at, "ready_at": p.ready_at,
+                 "ends_at": p.created_at + timedelta(hours=config.PREVIEW_HOURS) if p.digest else None,
+                 "url": f"http://{p.service.name}-pr-{p.number}.localhost" if p.service.template == "python-api" else None,
+                 "pull_request": f"https://github.com/{config.ORG}/{p.service.name}/pull/{p.number}",
+                 "may_end": user.may_manage(p.service) and p.state != "ended"} for p in found]
+
+
+@app.delete("/api/previews/{name}/{number}", status_code=202)
+def end_preview(name: str, number: int, user: Developer):
+    """Stop the copy now, to free its place. The pull request stays open, and a new commit starts the copy again."""
+    with Session.begin() as s:
+        v = find(s, name)
+        if not user.may_manage(v):
+            raise HTTPException(403, f"{name} belongs to {v.owner}. Only its owner or an admin can change it.")
+        p = s.get(Preview, (v.id, number), with_for_update=True)
+        if p is None:
+            raise HTTPException(404, f"{name} has no preview of pull request {number}.")
+        p.ended, p.message = p.commit, f"{user.login} ended it. A new commit starts it again."
+        s.add(Audit(actor=user.login, action="end preview", service=name, detail={"pull_request": number}))
+    return {"ended": True}
 
 
 # ---- healing ----

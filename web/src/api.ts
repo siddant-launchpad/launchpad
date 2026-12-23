@@ -14,6 +14,10 @@ export type Level = "watch" | "ask" | "auto";
 export type Protection = { level: Level | null; confirmed: boolean; problem: string | null; readiness: Record<"rollout" | "probes" | "limits" | "metrics" | "tests", boolean | null> };
 /** Something in the cluster that Launchpad didn't create. `only_watch` says why it can have no higher level. */
 export type App = { namespace: string; name: string; kind: string; wanted: string | null; level: Level | null; confirmed: boolean; problem: string | null; only_watch: string | null; readiness: Record<"rollout" | "probes" | "limits" | "metrics", boolean> };
+export type Preview = {
+  service: string; number: number; title: string; author: string; commit: string; state: "waiting" | "building" | "failed" | "starting" | "ready" | "broken" | "ended"; message: string | null;
+  created_at: string; ready_at: string | null; ends_at: string | null; url: string | null; pull_request: string; may_end: boolean;
+};
 export type IncidentEvent = { ts: number; event: string; on?: string; runbook?: string; cause?: string; by?: string; reason?: string; why?: string; error?: string; jobs?: number };
 export type Incident = {
   id: string; started: number; alert: string; service: string; state: "looking" | "waiting" | "repairing" | "healed" | "asking" | "needs_human" | "over" | "rejected";
@@ -64,6 +68,7 @@ export const metrics = (name: string, hours: number) => queryOptions({ queryKey:
 export const logs = (name: string, ask: { search: string; problems: boolean; hours: number }) => queryOptions({ queryKey: ["logs", name, ask], queryFn: () => call<Line[]>(`/services/${encodeURIComponent(name)}/logs?${new URLSearchParams({ search: ask.search, problems: String(ask.problems), hours: String(ask.hours) })}`), ...often });
 export const incidents = (service?: string) => queryOptions({ queryKey: ["incidents", service], queryFn: () => call<Incident[]>(service ? `/incidents?service=${encodeURIComponent(service)}` : "/incidents"), ...often });
 export const apps = queryOptions({ queryKey: ["apps"], queryFn: () => call<App[]>("/apps"), ...often });
+export const previews = queryOptions({ queryKey: ["previews"], queryFn: () => call<Preview[]>("/previews"), ...often });
 export const jobLog = (id: string, job: string) => queryOptions({ queryKey: ["log", id, job], queryFn: () => call<string>(`/runs/${id}/log/${job}`) });
 
 /** A run that keeps itself up to date over Server-Sent Events. It reconnects when the connection drops. */

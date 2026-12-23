@@ -30,13 +30,17 @@ spec:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: traefik } }
         {{- end }}
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+        {{- if not .Values.preview }}   # a preview and the real services never talk to each other
         - namespaceSelector: { matchLabels: { launchpad/service: "true" } }
+        {{- end }}
         {{- if .Values.faults.enabled }}
         # Launchpad's worker, for "Test protection"
         - { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: launchpad } }, podSelector: { matchLabels: { app: worker } } }
         {{- end }}
       ports: [{ port: 8000, protocol: TCP }]
   egress:
+    {{- if not .Values.preview }}
     - to: [{ namespaceSelector: { matchLabels: { launchpad/service: "true" } } }]
       ports: [{ port: 8000, protocol: TCP }]
+    {{- end }}
     - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16] } }]

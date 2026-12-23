@@ -5,6 +5,9 @@ image:
   repository: ""          # ghcr.io/siddant-launchpad/<name>
   digest: ""              # sha256:... Always a digest, never a tag: a tag can be moved to another image
 
+preview: 0                # the number of a pull request: a temporary copy with its own address and its own empty stores.
+                          # No alerts, no healing, no canary, and other services can't be reached
+
 dependsOn: []             # names of other services this one calls, for the service map and the healer
 
 replicas: 1

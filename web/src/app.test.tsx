@@ -4,12 +4,13 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { App, Incident, Me, Run, Service } from "./api";
+import type { App, Incident, Me, Preview, Run, Service } from "./api";
 import { AppsPage } from "./pages/apps";
 import { Create } from "./pages/create";
 import { IncidentsPage } from "./pages/incidents";
 import { Launch } from "./pages/launch";
 import { draw, MapPage } from "./pages/map";
+import { PreviewsPage } from "./pages/previews";
 import { SecurityPage } from "./pages/security";
 import { ServicePage } from "./pages/service";
 import { Services } from "./pages/services";
@@ -25,12 +26,13 @@ const ORDERS: Service = {
   name: "orders", template: "python-api", postgres: true, valkey: false, owner: "riya", status: "live", health: "healthy", health_message: null, may_manage: true,
   commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, depends_on: [], alerts: [], protection: { level: null, confirmed: false, problem: null, readiness: { rollout: true, probes: true, limits: true, metrics: true, tests: true } }, latest_run: RUN,
 };
+const PREVIEW: Preview = { service: "orders", number: 7, title: "Add a page", author: "riya", commit: "abcdef0123", state: "ready", message: null, created_at: RUN.created_at, ready_at: RUN.created_at, ends_at: new Date(Date.now() + 5 * 3_600_000 + 60_000).toISOString(), url: "http://orders-pr-7.localhost", pull_request: "https://github.com/org/orders/pull/7", may_end: true };
 const CART: App = { namespace: "shop", name: "cart", kind: "Rollout", wanted: null, level: null, confirmed: false, problem: null, only_watch: null, readiness: { rollout: true, probes: true, limits: false, metrics: true } };
 type Reply = [number, unknown] | "offline";
 let replies: Record<string, Reply>, sent: [string, string][];
 
 beforeEach(() => {
-  replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/incidents": [200, []], "/api/apps": [200, [CART]], "/api/incidents?service=orders": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
+  replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/incidents": [200, []], "/api/apps": [200, [CART]], "/api/previews": [200, [PREVIEW]], "/api/incidents?service=orders": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
   sent = [];
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -50,7 +52,7 @@ afterEach(cleanup);
 function open(path: string) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
-  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/incidents", IncidentsPage), page("/apps", AppsPage), page("/security", SecurityPage), page("/map", MapPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/incidents", IncidentsPage), page("/apps", AppsPage), page("/previews", PreviewsPage), page("/security", SecurityPage), page("/map", MapPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router as never} /></QueryClientProvider>);
   return { user: userEvent.setup(), router };
 }
@@ -302,8 +304,22 @@ test("another app is protected by an admin, and only as far as it can be", async
   expect(screen.queryByRole("button", { name: /for cart/ })).toBeNull();
 });
 
+test("a preview shows its address and its time, and can be ended", async () => {
+  replies["DELETE /api/previews/orders/7"] = [202, {}];
+  const { user } = open("/previews");
+  expect((await screen.findByRole("link", { name: /Open the preview/ })).getAttribute("href")).toBe("http://orders-pr-7.localhost");
+  expect(screen.getByText(/ends in 5 h/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /End the preview/ }));
+  await waitFor(() => expect(sent).toEqual([["DELETE /api/previews/orders/7", "undefined"]]));
+  cleanup();
+  replies["/api/previews"] = [200, [{ ...PREVIEW, state: "waiting", url: null, ends_at: null, message: "All 2 places for previews are taken." }]];
+  open("/previews");
+  await screen.findByText(/places for previews are taken/);
+  expect(screen.queryByRole("link", { name: /Open the preview/ })).toBeNull();
+});
+
 // Contrast needs a real browser: docs/design.md has the measured values
-test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/services/orders/metrics", "The same as numbers"], ["/services/orders/logs", /No line|wrote nothing/], ["/map", "In words"], ["/apps", "cart"], ["/services/orders/protection", "None so far."], ["/incidents", /41 stuck/], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/services/orders/metrics", "The same as numbers"], ["/services/orders/logs", /No line|wrote nothing/], ["/map", "In words"], ["/apps", "cart"], ["/previews", /Add a page/], ["/services/orders/protection", "None so far."], ["/incidents", /41 stuck/], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
   replies["/api/services/orders/metrics?hours=1"] = [200, METRICS];
   replies["/api/services/orders/logs?search=&problems=false&hours=1"] = [200, []];
   replies["/api/incidents"] = [200, [ASKS, HEALED]];

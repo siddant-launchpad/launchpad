@@ -1,6 +1,6 @@
 {{- /* What the healer (Self-Heal) gets when this service opts in: rights in this namespace, and its alerts. Nothing of it
    exists while healing is off, so switching it off also takes the rights away. */ -}}
-{{- if .Values.healing.enabled }}
+{{- if and .Values.healing.enabled (not .Values.preview) }}
 {{- if not (has .Values.healing.level (list "watch" "ask" "auto")) }}{{ fail "healing.level must be watch, ask or auto" }}{{ end }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role

@@ -11,6 +11,8 @@ SIGNER = f"https://github.com/{ORG}/launchpad/.github/workflows/service.yml@{MAI
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://launchpad@postgres/launchpad")
 MAX_SERVICES = int(os.getenv("MAX_SERVICES", "3"))   # RAM on the laptop is the limit
 API_TOKEN = os.getenv("API_TOKEN", "")
+MAX_PREVIEWS = int(os.getenv("MAX_PREVIEWS", "2"))   # RAM again
+PREVIEW_HOURS = 24
 
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://launchpad.localhost")
 WEB = Path(os.getenv("WEB", Path(__file__).parents[2] / "web/dist"))   # the built website

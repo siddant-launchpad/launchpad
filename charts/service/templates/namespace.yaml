@@ -5,4 +5,5 @@ kind: Namespace
 metadata:
   name: {{ .Release.Namespace }}
   annotations: { argocd.argoproj.io/sync-options: Prune=false }
-  labels: { launchpad/service: "true" }   # the network fence looks for this label
+  # The network fence and the cluster's rules look for this label. "preview": this is not one of the real services
+  labels: { launchpad/service: "{{ if .Values.preview }}preview{{ else }}true{{ end }}", launchpad/name: {{ .Release.Name }} }

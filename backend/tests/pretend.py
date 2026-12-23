@@ -5,6 +5,7 @@ or just after it took effect but before Launchpad could save that. The second is
 """
 import base64
 import json
+import re
 from datetime import timedelta
 
 import httpx
@@ -82,6 +83,7 @@ class World:
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
         self.alerts = {}
         self.healer = Healer(self)
+        self.pulls = {}
         self.apps = {"rollouts": [("shop", "cart"), ("demo", "api"), ("svc-orders", "orders")],
                      "deployments": [("shop", "mail"), ("kube-system", "coredns")]}
         self.unreachable, self.packages, self.denied, self.tried = set(), 106, None, "new"
@@ -187,12 +189,16 @@ class World:
             repo["head"] = body["sha"]
             self.log.append(f"commit {name}")
             return reply(200)
+        if rest == "pulls":
+            return reply(200, self.pulls.get(name, []))
         if rest.startswith("contents/"):
             files, wanted = self.content(name), rest.removeprefix("contents/")
             if wanted in files:
                 return reply(200, {"content": base64.b64encode(files[wanted].encode()).decode()})
             inside = {f for f in files if f.startswith(wanted + "/")}
-            return reply(200, [{"path": f, "name": f.split("/")[-1], "type": "file"} for f in inside]) if inside else reply(404)
+            here = {f[len(wanted) + 1:].split("/")[0] for f in inside}
+            kind = lambda f: "file" if f"{wanted}/{f}" in files else "dir"  # noqa: E731
+            return reply(200, [{"path": f"{wanted}/{f}", "name": f, "type": kind(f)} for f in here]) if inside else reply(404)
         if rest == "actions/workflows/build.yml/runs":
             sha = request.url.params.get("head_sha", repo["head"])
             if self.build == "success":
@@ -216,13 +222,17 @@ class World:
         return {"metadata": {"namespace": namespace, "name": name}, "spec": {"template": {"spec": pod}}}
 
     def digest_of(self, commit):
-        return "sha256:" + commit.rjust(64, "f")
+        return "sha256:" + re.sub("[^a-f0-9]", "0", commit).rjust(64, "f")   # the tag of a pull request is pr-7-<commit>
 
     def cluster(self, path):
         if path in ("/apis/argoproj.io/v1alpha1/rollouts", "/apis/apps/v1/deployments"):
             return {"items": [self.app(*app) for app in self.apps.get(path.split("/")[-1], ())]}
-        name = next(part for part in path.split("/") if part.startswith("svc-"))[4:]
-        values = self.content("launchpad-gitops").get(f"services/{name}/values.yaml")
+        place = next(part for part in path.split("/") if part.startswith(("svc-", "pre-")))
+        name, number = place[4:], None
+        if place.startswith("pre-"):
+            name, number = place[4:].rsplit("-", 1)
+        folder = f"previews/{name}-pr-{number}" if number else f"services/{name}"
+        values = self.content("launchpad-gitops").get(f"{folder}/values.yaml")
         if values is None:
             return None
         if "/namespaces/svc-" in path and "rollouts" not in path:
@@ -250,12 +260,12 @@ class World:
 @pytest.fixture
 def world(monkeypatch, tmp_path):
     w = World()
-    wrap = lambda name, act: lambda *a: w.boundary(name, lambda: act(*a))  # noqa: E731
+    wrap = lambda name, act: lambda *a, **more: w.boundary(name, lambda: act(*a, **more))  # noqa: E731
     monkeypatch.setattr(outside, "image_exists", wrap("image_exists", lambda name: name in w.images))
     monkeypatch.setattr(outside, "image_digest", wrap("image_digest", lambda name, tag: w.digest_of(tag)))
-    monkeypatch.setattr(outside, "verify_signature", wrap("verify", lambda *a: None))
+    monkeypatch.setattr(outside, "verify_signature", wrap("verify", lambda *a, **more: None))
     monkeypatch.setattr(outside, "sbom_packages", wrap("sbom", lambda *a: w.packages))
-    monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: json.dumps(
+    monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values, namespace=None: json.dumps(
         {"kind": "SealedSecret", "spec": {"encryptedData": {key: f"sealed {key}" for key in sorted(values)}}})))
     monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
     monkeypatch.setattr(watching, "alerts", wrap("alerts", lambda: w.alerts))
@@ -269,8 +279,9 @@ def world(monkeypatch, tmp_path):
         "/app/installations/1/access_tokens", json=limits))["token"])
     monkeypatch.setattr(steps, "gh", fresh)
     monkeypatch.setattr("worker.main.gh", fresh)
+    monkeypatch.setattr("worker.previews.gh", fresh)
     with engine.begin() as c:
-        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit, apps RESTART IDENTITY CASCADE"))
+        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit, apps, previews RESTART IDENTITY CASCADE"))
     return w
 
 

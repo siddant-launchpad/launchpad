@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from core import config, healer, outside, watching
 from core.db import App, Service, Session
 from core.errors import Permanent
-from worker import engine
+from worker import engine, previews
 from worker.steps import depends_on, folder, gh, level_of, test_safe
 
 log = logging.getLogger("worker")
@@ -190,6 +190,7 @@ def main():
                 watch_supply_chain()
                 enrol()
                 watch_apps()
+                previews.watch_previews()
         except Exception as exc:   # the database or GitHub is away: keep the worker alive and try again
             log.warning("%s: %s", type(exc).__name__, str(exc).splitlines()[0] if str(exc) else "")
             time.sleep(5)

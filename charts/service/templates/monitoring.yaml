@@ -1,3 +1,4 @@
+{{- if not .Values.preview }}
 {{- /* Alerts, one goal (SLO) and a dashboard. Names and labels are fixed in docs/healing-contract.md: a healer relies on them.
    Double braces inside backticks are for Prometheus, Sloth and Grafana: Helm leaves them alone. */ -}}
 {{- $name := .Release.Name }}
@@ -133,3 +134,4 @@ metadata:
 data:
   {{ .Release.Namespace }}.json: {{ dict "uid" .Release.Namespace "title" (printf "Launchpad: %s" $name) "tags" (list "launchpad") "refresh" "10s"
       "schemaVersion" 39 "time" (dict "from" "now-1h" "to" "now") "panels" $drawn | toJson | quote }}
+{{- end }}

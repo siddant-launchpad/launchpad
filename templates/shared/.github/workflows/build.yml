@@ -9,3 +9,25 @@ jobs:
   service:
     uses: siddant-launchpad/launchpad/.github/workflows/service.yml@main
     permissions: { contents: read, packages: write, id-token: write }
+  # Launchpad starts a temporary copy of every pull request. This says where, once
+  preview:
+    needs: service
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { pull-requests: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          SERVICE: ${{ github.event.repository.name }}
+        run: |
+          MARK="<!-- launchpad-preview -->"
+          gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json comments -q '.comments[].body' | grep -qF "$MARK" && exit 0
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$MARK
+          **Preview:** the image is built, scanned and signed. Launchpad starts it in a minute or two, with its own test data.
+
+          - Its page: http://launchpad.localhost/previews
+          - Its address, for an API: http://$SERVICE-pr-$PR.localhost
+
+          Both work on the computer that runs Launchpad. The preview goes away when this pull request is closed, or after 24 hours."

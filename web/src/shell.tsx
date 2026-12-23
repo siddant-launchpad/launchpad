@@ -36,6 +36,7 @@ function useMenus(me: api.Me | undefined): Menus {
       { id: "all", icon: "list", title: "All services", text: "Search, filter and open", to: "/services", glimpse: <AllServices services={services} max={me.max_services} /> },
       ...services.map((v): Entry => ({ id: `service-${v.name}`, icon: kindIcon(v), title: v.name, text: kindName(v), to: `/services/${v.name}`, glimpse: <OneService of={v} /> })),
       { id: "map", icon: "map", title: "Service map", text: "Which service needs which", to: "/map", glimpse: <Needs services={services} /> },
+      { id: "previews", icon: "out", title: "Previews", text: "A temporary copy of each pull request", to: "/previews", glimpse: <><h2>Try a change before it is live</h2><p>Open a pull request, and a copy with test data starts at its own address.</p><p className="foot">It goes away by itself.</p></> },
       { id: "apps", icon: "search", title: "Other apps", text: "What else runs here, and if it can be protected", to: "/apps", glimpse: <><h2>Not only services from Launchpad</h2><p>The healer can look after any app that is ready for it.</p><p className="foot">The app itself is never changed.</p></> },
       { id: "security", icon: "shield", title: "Security", text: "What is proven, and what is missing", to: "/security", glimpse: <SecurityGlimpse services={services} /> },
     ],

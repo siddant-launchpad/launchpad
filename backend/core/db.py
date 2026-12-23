@@ -59,6 +59,23 @@ class App(Base):
     wanted: Mapped[str | None]     # a level somebody chose, or "off", until the GitOps repo has it. NULL: nothing to do
 
 
+class Preview(Base):
+    """A temporary copy of one pull request. The worker writes all of this; `ended` is also set by the website."""
+    __tablename__ = "previews"
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"), primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)      # the pull request
+    title: Mapped[str]
+    author: Mapped[str]
+    commit: Mapped[str]
+    digest: Mapped[str | None]                                 # what GitOps names. NULL: nothing is deployed
+    state: Mapped[str]      # waiting, building, failed, starting, ready, broken, ended
+    message: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())   # of this copy: it ends 24 hours later
+    ready_at: Mapped[datetime | None]
+    ended: Mapped[str | None]   # the commit at which it was ended: a newer one starts it again
+    service: Mapped[Service] = relationship()
+
+
 class Run(Base):
     __tablename__ = "runs"
     # Also written into the repo and the GitOps folder, which is how a restarted worker recognises its own work
