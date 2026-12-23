@@ -11,15 +11,19 @@ RUN npm ci --no-fund --no-audit
 COPY web .
 RUN npm run build
 
+# Same tools and packages, same layers: with fixed file times, a release downloads only what changed.
+# /tools and not /usr/local/bin, because copying into an existing folder puts that folder's new time in the layer
 FROM ${PYTHON} AS build
+ENV SOURCE_DATE_EPOCH=0 PYTHONHASHSEED=0
+COPY --from=cosign /ko-app/cosign /tools/
+COPY --from=kubeseal /usr/local/bin/kubeseal /tools/
 RUN python -m venv /venv
 COPY backend/requirements.txt .
-RUN /venv/bin/pip install --no-cache-dir -r requirements.txt
+RUN /venv/bin/pip install --no-cache-dir -r requirements.txt && find /venv /tools -exec touch -hd @0 {} +
 
 FROM ${PYTHON}
-ENV PYTHONUNBUFFERED=1 PATH=/venv/bin:$PATH HOME=/tmp
-COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
-COPY --from=kubeseal /usr/local/bin/kubeseal /usr/local/bin/kubeseal
+ENV PYTHONUNBUFFERED=1 PATH=/venv/bin:/tools:$PATH HOME=/tmp
+COPY --from=build /tools /tools
 COPY --from=build /venv /venv
 COPY templates /srv/templates
 COPY --from=web /web/dist /srv/web/dist
