@@ -163,3 +163,38 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - Kyverno 1.20.0 can't check which repo called our workflow. Launchpad does check it, but only for deploys through Launchpad.
 - Debug containers (`kubectl debug`) are not covered. Only a cluster admin can add them.
 - "Scanned" on the scorecard follows from the signature: the pipeline scans first and only then signs.
+
+## Phase 5: Observability and rollback
+
+**In plain words:** a developer who uses Launchpad never writes an alert or a dashboard. Their service has them from its first minute. If a release is bad at once, it is stopped by itself. If the fault shows later, one button puts the old version back.
+
+**Main ideas**
+- **Metrics, logs, alerts.** Metrics are numbers over time (Prometheus). Logs are what the program wrote (Loki). An alert is a question asked again and again, such as "do more than 5% of requests fail, for a minute?".
+- **One chart for everybody.** The alerts, the goal and the dashboard are templates in the shared Helm chart. A new service gets them like it gets its limits.
+- **A goal (SLO) and its error budget.** "99.5% of requests succeed" allows 0.5% to fail. That 0.5% is the budget. The alert doesn't fire at each failure, only when the budget is used up too fast.
+- **Two nets for a bad release.** The canary catches what breaks under traffic in the first two minutes. Alerts and Roll back are for what shows later.
+- **A rollback is a commit.** Launchpad writes the earlier image digest into the GitOps repo, and Argo CD does the rest. So Git still says what runs, and who changed it.
+- **Fixed names.** The alerts are called the same for every service, and the labels say which one it is. The healer in Phase 6 can act on them without knowing any service.
+- **The service map** shows what developers declare. When three services alert at once, it says where to look first.
+
+**Likely questions**
+- Q: Why did the canary not stop your first bad release?
+  A: Because nobody called the broken page in those two minutes. The canary compares real answers, and without requests there is nothing to compare. I built that case on purpose: 95 seconds after people started to use the page, the alert fired, and I rolled back.
+- Q: How long does a rollback take, and where does the time go?
+  A: 95 seconds in the one run I measured. The change in the cluster took about 3 of them. Most of the rest was waiting for Argo CD, which looks at Git once a minute. A webhook would make it faster, but GitHub can't reach my laptop. A rollback also skips the canary pause, because that version has already proven itself.
+- Q: Why not `kubectl argo rollouts undo`? That takes seconds.
+  A: Git would still name the bad version, and Argo CD would put it back at the next sync. And nobody could see later who did it.
+- Q: Doesn't Launchpad release the bad version again? It is still the newest build.
+  A: It remembers which build it left. Only a newer push is released. The code in the repo stays as it is, so the page tells the developer to fix it there.
+- Q: Tell me about a bug you found.
+  A: The goal said "nothing to count yet" on a service that had traffic. The tool averages many short windows. In a quiet minute the share of failures is 0 divided by 0, which is "not a number", and one of those spoils the whole average. No unit test showed it, I saw it on the page. Now a window without traffic writes nothing at all.
+- Q: Can one service's developer read another's logs?
+  A: On this website yes, everybody who is signed in can read all of them. What they can't do is send their own query: the backend builds it, with the service's namespace in it, and quotes the search text.
+
+**Trade-offs and limits**
+- Alerts are shown on the website, but nobody gets a message. The healer listens from Phase 6 on.
+- Prometheus here keeps two days, so the goal counts two days, not the usual 30.
+- With little traffic one failure is a large share. A single error can set off the budget alert.
+- The goal's average counts every five minutes the same, however many requests they had. That is how Sloth keeps the query cheap.
+- A rollback changes the image only. It doesn't undo a change to the database.
+- The charts are drawn by about 30 lines of our own code. More than one line per chart, or zooming, would be the point to take a library. Grafana has those already.

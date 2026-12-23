@@ -62,6 +62,12 @@ spec:
             {{- if .Values.valkey.enabled }}
             - { name: VALKEY_HOST, value: valkey }
             {{- end }}
+          # Liveness waits for this one. Without it a restarted container was killed after 1 s: Kubernetes still counted
+          # the failed checks from before the crash
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
           livenessProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 10
