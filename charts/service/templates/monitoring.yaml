@@ -104,7 +104,7 @@ spec:
 {{- $panels := list }}
 {{- if $api }}
 {{- $panels = append $panels (dict "title" "Requests per second" "unit" "reqps" "expr" (printf `sum by (status) (rate(http_requests_total{%s}[1m]))` $real) "legend" "{{status}}") }}
-{{- $panels = append $panels (dict "title" "Failed requests (alert above 5%)" "unit" "percentunit" "expr" $errors "legend" "failed") }}
+{{- $panels = append $panels (dict "title" "Failed requests (alert above 5%)" "unit" "percentunit" "expr" (printf `%s or 0 * sum(rate(http_requests_total{%s}[5m]))` $errors $real) "legend" "failed") }}
 {{- $panels = append $panels (dict "title" "Slowest 5% take at least (alert above 1 s)" "unit" "s" "expr" $p95 "legend" "p95") }}
 {{- else }}
 {{- $panels = append $panels (dict "title" "Jobs finished per second" "unit" "short" "expr" (printf `sum by (result) (rate(worker_jobs_processed_total{%s}[1m]))` $ns) "legend" "{{result}}") }}
