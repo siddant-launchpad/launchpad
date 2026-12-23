@@ -1,5 +1,15 @@
 # Progress
 
+## Phase 3: website (in progress, design approved 2026-12-23)
+
+### Done
+- Inspiration: cercli.com, for the hover menus and the yellow accent. Backgrounds chosen by you: `#212A31` (dark) and `#D3D9D4` (light).
+- `docs/design.md`: the design guide. `docs/design/mockup.html`: a clickable mockup with sample data. It replays the recorded launch of `worker-test`.
+
+### Next
+- Backend first: GitHub login, roles, activity log, live updates. Then the pages.
+- Check whether GitHub gives out a job's log while the job still runs. The launch page depends on it.
+
 ## Phase 2: create-service engine (finished 2026-12-23)
 
 ### Done

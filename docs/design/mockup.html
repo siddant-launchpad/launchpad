@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad design mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root, [data-theme=light] .glimpse {
+  --bg:#212A31; --raised:#2B363F; --text:#F1F4F2; --muted:#B4C0C4; --ink:#F7DC4F; --good:#7FE0AC; --warn:#FFB07A; --bad:#FFA095;
+  --accent:#F7DC4F; --accent-hover:#FFE97A; --on-accent:#212A31;
+  --line:rgba(236,242,240,.14); --edge:rgba(236,242,240,.42); --soft:rgba(236,242,240,.06);
+}
+[data-theme=light], [data-theme=dark] .glimpse {
+  --bg:#D3D9D4; --raised:#E9EDEA; --text:#212A31; --muted:#45525A; --ink:#124E66; --good:#0A5C39; --warn:#7E3A06; --bad:#9A2518;
+  --accent:#212A31; --accent-hover:#36444F; --on-accent:#F7DC4F;
+  --line:rgba(33,42,49,.2); --edge:rgba(33,42,49,.62); --soft:rgba(33,42,49,.07);
+}
+:root { --mono:"JetBrains Mono",ui-monospace,monospace; }
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+html { background:var(--bg); scrollbar-gutter:stable; }
+body { font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif; color:var(--text); background:var(--bg); min-height:100vh; padding-bottom:88px; }
+h1,h2,h3 { font-weight:500; text-wrap:balance; }
+h1 { font-size:40px; line-height:1.1; letter-spacing:-.03em; }
+h2 { font-size:22px; line-height:1.3; letter-spacing:-.015em; }
+a { color:inherit; }
+button,input { font:inherit; color:inherit; }
+button { background:none; border:0; cursor:pointer; text-align:inherit; }
+:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 32px; }
+.muted { color:var(--muted); } .small { font-size:14px; } .mono { font-family:var(--mono); font-size:.88em; overflow-wrap:anywhere; }
+.num { font-variant-numeric:tabular-nums; }
+svg.i { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 20px; border-radius:99px; font-weight:500; text-decoration:none; border:1px solid var(--edge); white-space:nowrap; }
+.btn:hover { background:var(--soft); }
+.btn.main { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn.main:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+.btn.danger { border-color:var(--bad); color:var(--bad); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+/* status: shape + word + colour */
+.st { display:inline-flex; align-items:center; gap:8px; font-weight:500; white-space:nowrap; }
+.st svg { width:18px; height:18px; }
+.st.good { color:var(--good); } .st.live { color:var(--ink); } .st.warn { color:var(--warn); } .st.bad { color:var(--bad); }
+
+/* top bar and the hover menu */
+header { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); }
+.bar { display:flex; align-items:center; gap:32px; height:72px; }
+.logo { display:flex; align-items:center; gap:10px; font-weight:600; font-size:19px; letter-spacing:-.02em; text-decoration:none; }
+.logo svg { width:28px; height:28px; }
+.nav { display:flex; gap:4px; }
+.nav button { display:flex; align-items:center; gap:6px; height:44px; padding:0 14px; border-radius:99px; }
+.nav button svg { width:14px; height:14px; transition:transform .16s; }
+.nav button[aria-expanded=true] { background:var(--soft); }
+.nav button[aria-expanded=true] svg { transform:rotate(180deg); }
+.right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.round { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; }
+.round:hover { background:var(--soft); }
+.who { display:flex; align-items:center; gap:10px; font-size:14px; line-height:1.25; }
+.who b { width:34px; height:34px; border-radius:50%; background:var(--soft); border:1px solid var(--line); display:grid; place-items:center; font-weight:500; font-size:13px; }
+.menu-btn { display:none; }
+.panel { position:absolute; left:0; right:0; top:100%; padding:8px 32px 0; }
+.panel-in { max-width:1116px; margin:0 auto; background:var(--raised); border:1px solid var(--line); border-radius:20px; padding:12px; display:grid; grid-template-columns:1fr 1.05fr; gap:12px; box-shadow:0 30px 60px -20px rgba(0,0,0,.5); animation:drop .16s ease-out; }
+@keyframes drop { from { transform:translateY(-6px); } }
+.item { display:flex; gap:14px; align-items:flex-start; width:100%; padding:14px; border-radius:12px; text-decoration:none; }
+.item .ic { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; background:var(--soft); flex:none; }
+.item strong { display:block; font-weight:500; font-size:17px; line-height:1.35; } .item span { color:var(--muted); font-size:14px; }
+.item.on { background:var(--soft); } .item.on .ic { background:var(--accent); color:var(--on-accent); }
+.glimpse { background:var(--bg); color:var(--text); border-radius:12px; padding:24px; min-height:316px; display:flex; flex-direction:column; gap:16px; }
+.glimpse > * { animation:show .18s ease-out; }
+@keyframes show { from { transform:translateY(4px); } }
+.glimpse .foot { margin-top:auto; font-size:14px; color:var(--muted); }
+.glimpse dl { display:grid; grid-template-columns:auto 1fr; gap:8px 20px; font-size:15px; } .glimpse dt, dl.facts dt { color:var(--muted); }
+.term { font:400 13px/1.7 var(--mono); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-wrap:anywhere; }
+.queue { display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:center; }
+.queue div { display:flex; gap:6px; height:52px; border:1px solid var(--line); border-radius:10px; align-items:center; padding:0 12px; }
+.queue i { width:20px; height:20px; border-radius:5px; background:var(--ink); }
+.queue div:last-child i { background:none; border:2px solid var(--good); }
+.queue div:first-child i:last-child { animation:pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity:.35; } }
+.pods { display:grid; gap:10px; } .pods div { display:grid; grid-template-columns:44px 1fr; align-items:center; gap:10px; font-size:14px; }
+.pods i { height:16px; border-radius:4px; background:var(--soft); border:1px solid var(--line); position:relative; overflow:hidden; }
+.pods i::after { content:""; position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--c); }
+.log3 { list-style:none; padding:0; display:grid; } .log3 li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px; }
+
+/* the launch curve */
+.curve { width:100%; display:block; overflow:visible; }
+.curve path { fill:none; stroke-width:2; stroke:var(--edge); stroke-dasharray:2 7; stroke-linecap:round; }
+.curve path.lit { stroke:var(--ink); stroke-width:3.5; stroke-dasharray:1 1; transition:stroke-dashoffset .5s ease-out; }
+.curve circle { fill:var(--bg); stroke:var(--edge); stroke-width:2; }
+.curve .done circle { fill:var(--ink); stroke:var(--ink); } .curve .run circle { stroke:var(--ink); stroke-width:4; }
+.curve .halo { fill:none; stroke:var(--ink); stroke-width:1.5; opacity:0; } .curve .run .halo { animation:halo 1.6s ease-out infinite; }
+@keyframes halo { from { r:9px; opacity:.9; } to { r:26px; opacity:0; } }
+.curve text { fill:var(--muted); font-size:16px; } .curve text.t { font-size:14px; font-variant-numeric:tabular-nums; }
+.curve .done text.n, .curve .run text.n { fill:var(--text); font-weight:500; }
+
+main.wrap { padding-top:56px; }
+.head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; margin-bottom:36px; }
+.head p { color:var(--muted); margin-top:8px; max-width:60ch; }
+
+/* front page */
+.hero h1 { font-size:clamp(44px,7vw,84px); line-height:1; letter-spacing:-.045em; }
+.hero { position:relative; padding-top:32px; }
+.hero-text { position:relative; z-index:1; }
+.hero p { font-size:19px; color:var(--muted); max-width:44ch; margin:24px 0 32px; }
+.hero .curve { margin-top:-190px; }
+.rec { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; border-top:1px solid var(--line); margin-top:28px; padding-top:16px; font-size:14px; color:var(--muted); }
+.verbs { display:grid; grid-template-columns:1fr 1fr; gap:48px; margin-top:112px; align-items:center; }
+.verb { display:block; width:100%; padding:16px 0; border-bottom:1px solid var(--line); color:var(--muted); }
+.verb strong { font-weight:500; font-size:34px; letter-spacing:-.03em; line-height:1.2; display:block; } .verb.on { color:var(--text); }
+.verb.on strong::after { content:""; display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--ink); margin-left:14px; vertical-align:middle; }
+
+/* rows */
+.tools { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.field { width:100%; min-height:48px; padding:0 16px; border-radius:12px; background:var(--raised); border:1px solid var(--edge); }
+.field::placeholder { color:var(--muted); opacity:1; }
+.tools .field { max-width:320px; }
+.chip { min-height:44px; padding:0 16px; border-radius:99px; border:1px solid var(--line); font-size:15px; } .chip[aria-pressed=true] { background:var(--text); color:var(--bg); }
+.row { display:grid; grid-template-columns:2.1fr 1.4fr 1.1fr 1.1fr 1.5fr 84px; gap:20px; align-items:center; padding:22px 12px; border-bottom:1px solid var(--line); }
+.row.h { color:var(--muted); font-size:14px; padding-block:12px; } a.row, .rows .row:not(.h) { text-decoration:none; } .rows .row:not(.h):hover { background:var(--raised); }
+.svc { display:flex; gap:14px; align-items:center; min-width:0; } .svc .ic { width:44px; height:44px; border-radius:12px; border:1px solid var(--line); display:grid; place-items:center; flex:none; }
+.svc a { font-size:18px; font-weight:500; text-decoration:none; } .svc a:hover { text-decoration:underline; }
+.free { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:22px 12px; color:var(--muted); }
+.sk { display:block; height:16px; border-radius:6px; background:var(--soft); animation:pulse 1.6s infinite; }
+.note { border:1px solid var(--line); border-radius:12px; padding:20px 24px; display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; margin-bottom:20px; }
+.empty { padding:40px 0; max-width:520px; display:grid; gap:16px; justify-items:start; }
+
+/* create */
+.two { display:grid; grid-template-columns:1.15fr 1fr; gap:56px; align-items:start; }
+fieldset { border:0; padding:0; margin-bottom:32px; } legend, .lab { font-weight:500; margin-bottom:10px; display:block; padding:0; }
+.opts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.opt { display:block; border:1px solid var(--line); border-radius:12px; padding:18px; cursor:pointer; position:relative; }
+.opt:hover { border-color:var(--edge); } .opt input { position:absolute; opacity:0; } .opt:has(:checked) { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); } .opt:has(:focus-visible) { outline:2px solid var(--ink); outline-offset:3px; }
+.opt strong { display:flex; gap:10px; align-items:center; font-weight:500; font-size:17px; margin-bottom:4px; } .opt .pick { margin-left:auto; visibility:hidden; color:var(--ink); } .opt:has(:checked) .pick { visibility:visible; }
+.sw { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+.sw input { appearance:none; width:46px; height:26px; border-radius:99px; border:1px solid var(--edge); position:relative; flex:none; cursor:pointer; transition:background .16s; }
+.sw input::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:var(--text); transition:transform .16s; }
+.sw input:checked { background:var(--accent); border-color:var(--accent); } .sw input:checked::after { transform:translateX(20px); background:var(--on-accent); } .sw input:disabled { opacity:.6; }
+.hint { min-height:24px; margin-top:8px; font-size:14px; color:var(--muted); display:flex; gap:6px; align-items:center; } .hint svg { width:16px; height:16px; } .hint.ok { color:var(--good); } .hint.no { color:var(--bad); }
+.two .glimpse > * { animation:none; } .step .s { display:grid; }
+.two .glimpse { padding:28px; position:sticky; top:96px; } .makes { list-style:none; padding:0; display:grid; } .makes li { padding:13px 0; border-bottom:1px solid var(--line); display:grid; gap:2px; } .makes small { color:var(--muted); font-size:14px; }
+
+/* launch */
+.steps { list-style:none; padding:0; } .step { width:100%; display:grid; grid-template-columns:22px 1fr auto; gap:12px; align-items:center; padding:12px; border-radius:10px; min-height:48px; color:var(--muted); }
+.step.done,.step.run { color:var(--text); } .step.run { font-weight:500; } .step.done svg { color:var(--good); } .step.run svg { color:var(--ink); } .step.on { background:var(--soft); }
+.sub { display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 12px 10px 46px; font-size:14px; color:var(--muted); }
+.launch-grid { display:grid; grid-template-columns:1fr 1.4fr; gap:40px; margin-top:16px; }
+.log { font:400 13px/1.8 var(--mono); height:300px; overflow:auto; border:1px solid var(--line); border-radius:12px; padding:16px 18px; } .log p { display:grid; grid-template-columns:58px 1fr; gap:12px; overflow-wrap:anywhere; } .log time { color:var(--muted); text-align:right; }
+.timer { text-align:right; } .clock { font-size:40px; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+
+/* service */
+.tabs { display:flex; gap:28px; border-bottom:1px solid var(--line); margin-bottom:32px; } .tabs button { padding:12px 0; min-height:44px; color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; } .tabs [aria-selected=true] { color:var(--text); border-color:var(--ink); }
+dl.facts { display:grid; grid-template-columns:130px 1fr; } dl.facts > * { padding:13px 0; border-bottom:1px solid var(--line); }
+.dep { display:grid; grid-template-columns:150px 1fr auto; gap:20px; padding:20px 0; border-bottom:1px solid var(--line); align-items:start; }
+.will { padding-left:20px; display:grid; gap:8px; margin:16px 0 24px; }
+
+.mock { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:20; display:flex; gap:12px; align-items:center; background:#F1F4F2; color:#212A31; border-radius:99px; padding:6px 8px 6px 18px; font-size:13px; box-shadow:0 8px 30px rgba(0,0,0,.35); white-space:nowrap; }
+.mock i { font-style:normal; }
+.mock select { font:inherit; min-height:36px; border-radius:99px; border:1px solid #45525A; background:#fff; color:#212A31; padding:0 10px; }
+
+@media (max-width:860px) {
+  .wrap { padding:0 20px; } main.wrap { padding-top:36px; } h1 { font-size:32px; }
+  .bar { height:64px; gap:12px; } .nav { display:none; } .menu-btn { display:inline-flex; } .who div { display:none; } .out .right .btn.main { display:none; }
+  .panel { padding-inline:12px; } .panel-in { grid-template-columns:1fr; max-height:calc(100vh - 90px); overflow:auto; } .panel .glimpse { display:none; } .group { padding:12px 14px 4px; font-size:14px; color:var(--muted); }
+  .hero { padding-top:8px; } .hero p { font-size:17px; } .hero .curve { margin-top:24px; } .curve text { display:none; } .curve circle { r:14px; } .curve path.lit { stroke-width:7; } .curve path { stroke-width:4; }
+  .verbs,.two,.launch-grid { grid-template-columns:1fr; gap:28px; } .verbs { margin-top:72px; } .verb strong { font-size:28px; } .two .glimpse { position:static; }
+  .row.h { display:none; } .row { grid-template-columns:1fr auto; gap:10px 16px; padding:20px 0; } .row > :nth-child(n+3) { font-size:14px; color:var(--muted); } .row > :last-child { grid-column:1/-1; justify-self:stretch; } .row > :last-child:empty { display:none; }
+  .timer { text-align:left; } .dep { grid-template-columns:1fr; gap:6px; } dl.facts { grid-template-columns:104px 1fr; } .tools .field { max-width:none; }
+}
+@media (max-width:480px) { .opts { grid-template-columns:1fr; } .mock i { display:none; } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap" id="view" tabindex="-1" style="outline:0"></main>
+<div class="mock"><span><i>Design mockup, </i>sample data</span>
+  <label>Show <select id="state"><option value="ok">normal</option><option value="loading">loading</option><option value="empty">empty</option><option value="error">error</option><option value="offline">offline</option></select></label></div>
+
+<script>
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const P = {
+  api:'<path d="M7 5 2.5 10 7 15M13 5l4.500 5L13 15"/>', worker:'<rect x="3" y="3" width="14" height="4" rx="1"/><rect x="3" y="9" width="14" height="4" rx="1"/><path d="M5 17h10"/>',
+  list:'<path d="M3 5h14M3 10h14M3 15h9"/>', up:'<path d="M3 16C10 16 15 11 16 4M12 7l4-3 2 4.500"/>', back:'<path d="M4 9h8a4 4 0 0 1 0 8H8M7 5 3.500 9 7 13"/>', bin:'<path d="M3.500 6h13M8 6V3.500h4V6M5 6l1 11h8l1-11"/>',
+  down:'<path d="m5 7.500 5 5 5-5"/>', check:'<circle cx="10" cy="10" r="7.500"/><path d="m6.500 10.200 2.400 2.400 4.600-5"/>', run:'<circle cx="10" cy="10" r="7.500" stroke-dasharray="3 3"/><circle cx="10" cy="10" r="2.500" fill="currentColor"/>',
+  wait:'<circle cx="10" cy="10" r="7.500"/>', x:'<rect x="3" y="3" width="14" height="14" rx="3"/><path d="m7 7 6 6M13 7l-6 6"/>', warn:'<path d="M10 3 18 17H2zM10 8.500v4M10 14.700v.1"/>', theme:'<circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/>', out:'<path d="M8 4H4v12h12v-4M11 3h6v6M17 3 9 11"/>'
+};
+const icon = n => `<svg class="i" viewBox="0 0 20 20" aria-hidden="true">${P[n]}</svg>`;
+const st = (kind, word) => `<span class="st ${kind}">${icon({good:'check',live:'run',warn:'warn',bad:'x'}[kind])}${word}</span>`;
+const LOGO = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24C15 24 23 17 24 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="4" fill="#F7DC4F" stroke="#212A31"/></svg>';
+
+/* ---- a real launch: docs/evidence/phase2/create-worker.txt, run af740df1b363 ---- */
+const AT = [.2, 2.5, 8.1, 12.0, 119.5, 128.0, 132.0, 162.8];
+const STEPS = [
+  ['Check', 'Makes sure nothing with this name exists on GitHub, in the registry or in the cluster.'],
+  ['Repo', 'Creates the public GitHub repo and waits until Launchpad may use it.'],
+  ['Code', 'Commits the starter code, its tests, the Dockerfile and the pipeline.'],
+  ['Build', 'GitHub Actions tests, builds, scans, pushes and signs the image.'],
+  ['Verify', 'Checks that our own pipeline signed exactly this image from exactly this commit.'],
+  ['Deploy', 'Commits the image digest to the GitOps repo. Git is the only way into the cluster.'],
+  ['Healthy', 'Follows Argo CD until the new service answers its health checks.']];
+const LOG = [[.2,'check: started'],[2.5,'repo: started'],[8.1,'code: started'],[12,'build: started'],[12.5,'build: Waiting for GitHub to start the build'],[23.9,'build: The build is in progress'],[45.3,'build: The build is queued'],[56,'build: The build is in progress'],[119.5,'image: started'],[128,'gitops: started'],[132,'healthy: started'],[132,'healthy: Waiting for Argo CD to pick up the commit'],[152.2,'healthy: Progressing: updated replicas are still becoming available'],[162.8,'succeeded']];
+const secs = n => n < 60 ? n.toFixed(1) + ' s' : `${Math.floor(n / 60)} min ${Math.round(n % 60)} s`;
+
+function curve(k = 1) {   // k flattens it
+  const D = `M40 ${330 * k} C 460 ${330 * k} 860 ${250 * k} 960 ${50 * k}`, path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', D);
+  const len = path.getTotalLength();
+  const dots = STEPS.map(([name], i) => { const p = path.getPointAtLength(len * i / 6);
+    return `<g data-i="${i}"><circle class="halo" cx="${p.x}" cy="${p.y}" r="9"/><circle cx="${p.x}" cy="${p.y}" r="8"/><text class="n" x="${p.x + 6}" y="${p.y + 34}">${name}</text><text class="t" x="${p.x + 6}" y="${p.y + 53}"></text></g>`; }).join('');
+  return `<svg class="curve" viewBox="0 0 1050 ${330 * k + 60}" role="img" aria-label="Launch progress"><path d="${D}"/><path class="lit" pathLength="1" d="${D}" stroke-dashoffset="1"/>${dots}</svg>`;
+}
+let timer;
+/* Plays the recorded run, 10 times faster. The line moves only when a step has finished. */
+function play(root, onTick, startAt = 0) {
+  clearInterval(timer);
+  const t0 = performance.now() - startAt * 100;
+  const tick = () => {
+    const t = Math.min((performance.now() - t0) / 100, AT[7]), done = t >= AT[7] ? 7 : Math.max(0, AT.findLastIndex(a => a <= t));
+    $('.lit', root).style.strokeDashoffset = 1 - Math.min(done, 6) / 6;
+    $$('[data-i]', $('.curve', root)).forEach((g, i) => { g.setAttribute('class', i < done ? 'done' : i === done ? 'run' : ''); $('.t', g).textContent = i < done ? secs(AT[i + 1] - AT[i]) : ''; });
+    onTick?.(t, done);
+    if (done === 7) clearInterval(timer);
+  };
+  timer = setInterval(tick, 100); tick();
+}
+
+/* ---- glimpses: what an option does, before you click ---- */
+const entries = rows => `<ul class="log3">${rows.map(([a, b]) => `<li><span>${a}</span><span class="muted">${b}</span></li>`).join('')}</ul>`;
+const G = {
+  api: () => `<h2>An HTTP service with its own address</h2><div class="term"><span class="muted">GET</span> http://orders.localhost<br>{"service":"orders","visits":1305,"version":2}</div><p>FastAPI starter code, tests, health checks, metrics and JSON logs. Add a Postgres if it needs to remember things.</p><p class="foot">Best for: anything a browser or another service calls.</p>`,
+  worker: () => `<h2>Takes jobs from a queue, one by one</h2><div class="queue" aria-hidden="true"><div><i></i><i></i><i></i></div>${icon('up')}<div><i></i><i></i></div></div><p>Has no address of its own. Its queue lives in a Valkey that comes with it.</p><p class="foot">Best for: emails, reports, anything slow.</p>`,
+  all: () => `<h2>2 of 3 places used</h2><dl><dt>orders</dt><dd>${st('good', 'Healthy')}</dd><dt>emails</dt><dd>${st('live', 'Releasing')}</dd></dl><p>Search, filter and open every service from one list.</p><p class="foot">The limit of 3 protects the laptop's memory.</p>`,
+  orders: () => `${st('good', 'Healthy')}<h2>orders</h2><dl><dt>Type</dt><dd>Python API with Postgres</dd><dt>Version</dt><dd class="mono">6020a5c</dd><dt>Last deploy</dt><dd>Today, 18:41</dd><dt>Address</dt><dd class="mono">orders.localhost</dd></dl><p class="foot">Owner: siddanthosalli99</p>`,
+  emails: () => `${st('live', 'Releasing')}<h2>emails</h2><p>A new version gets a small part of the work first. If it misbehaves, the old one stays.</p><dl><dt>Now live</dt><dd class="mono">3106fad</dd><dt>Releasing</dt><dd class="mono">b81c02e</dd></dl><p class="foot">Owner: siddanthosalli99</p>`,
+  launches: () => `<h2>Every service that was started</h2>${entries([['worker-test, live after 163 s', '19:30'], ['undo-build, failed and undone', '19:21'], ['kill-test, live after 205 s', '18:38']])}<p class="foot">With the person, the time and the result of each step.</p>`,
+  releases: () => `<h2>Every new version</h2>${entries([['kill-test, stopped and put back', '18:45'], ['kill-test, live after 336 s', '18:41']])}<p class="foot">A push to main starts one. Nobody has to press a button.</p>`,
+  deletions: () => `<h2>Every service that was removed</h2>${entries([['worker-test, repo archived', '19:33'], ['kill-test, repo archived', '19:17']])}<p class="foot">Also says what was left over, if anything.</p>`,
+  create: () => `<h2>One form, seven real steps</h2><p>You choose a template and a name. Launchpad makes the repo, follows the build, checks the signature and deploys.</p><dl><dt>Recorded launch</dt><dd>163 s</dd><dt>Killed in every step</dt><dd>still live after 205 s</dd></dl><p class="foot">If a step fails for good, only what this launch made is removed.</p>`,
+  release: () => `<h2>A new version proves itself first</h2><div class="pods"><div>New<i style="--w:25%;--c:var(--ink)"></i></div><div>Old<i style="--w:75%;--c:var(--good)"></i></div></div><p>Push to main. A small share of the traffic goes to the new version, then the rest.</p><p class="foot">Recorded release: 0 of 611 requests failed.</p>`,
+  undo: () => `<h2>A bad version is stopped</h2><div class="pods"><div>New<i style="--w:0%;--c:var(--bad)"></i></div><div>Old<i style="--w:100%;--c:var(--good)"></i></div></div><p>If the new version crashes, traffic stays on the old one and Launchpad puts the old version back in Git.</p><p class="foot">Recorded bad release: 0 of 691 requests failed.</p>`,
+  remove: () => `<h2>Says what you lose, before you lose it</h2><ul class="will" style="margin:0"><li>The service and its namespace stop</li><li>Its stored data is deleted for good</li><li>The GitHub repo is archived, not deleted</li></ul><p class="foot">You type the name to confirm.</p>`
+};
+const MENUS = {
+  in: { Create: [['api','api','Python API','Answers requests at its own address','#/create/api'],['worker','worker','Background worker','Takes jobs from a queue','#/create/worker']],
+    Services: [['all','list','All services','Search, filter and open','#/services'],['orders','api','orders','Python API','#/service'],['emails','worker','emails','Background worker','#/services']],
+    Activity: [['launches','up','Launches','New services and how they went','#/activity'],['releases','back','Releases','New versions, live or stopped','#/activity'],['deletions','bin','Deletions','What was removed, and by whom','#/activity']] },
+  out: { 'What it does': [['create','up','Launch','A form becomes a running service','#/'],['release','list','Release','Push to main, the rest is automatic','#/'],['undo','back','Undo','Bad versions go back by themselves','#/'],['remove','bin','Remove','Nothing disappears by surprise','#/']],
+    Templates: [['api','api','Python API','Answers requests at its own address','#/'],['worker','worker','Background worker','Takes jobs from a queue','#/']] }
+};
+
+/* ---- top bar ---- */
+let menus, openName = null, closing;
+const item = ([g, ic, title, text, href]) => `<a class="item" href="${href}" data-g="${g}"><span class="ic">${icon(ic)}</span><div><strong>${title}</strong><span>${text}</span></div></a>`;
+function bar(signedIn) {
+  menus = MENUS[signedIn ? 'in' : 'out']; openName = null;
+  $('#top').className = signedIn ? '' : 'out';
+  $('#top').innerHTML = `<div class="wrap bar"><a class="logo" href="${signedIn ? '#/services' : '#/'}">${LOGO}Launchpad</a>
+    <nav class="nav" aria-label="Main">${Object.keys(menus).map(n => `<button aria-expanded="false" aria-controls="panel" data-m="${n}">${n}${icon('down')}</button>`).join('')}</nav>
+    <div class="right"><button class="round" id="theme" aria-label="Switch between dark and light">${icon('theme')}</button>
+    ${signedIn ? '<div class="who"><b aria-hidden="true">SH</b><div>siddanthosalli99<br><span class="muted">Admin</span></div></div>' : '<a class="btn main" href="#/services">Sign in with GitHub</a>'}
+    <button class="btn menu-btn" aria-expanded="false" aria-controls="panel" data-m="*">Menu</button></div></div><div class="panel" id="panel" hidden></div>`;
+  $('#theme').onclick = () => { const d = document.documentElement.dataset; d.theme = d.theme === 'dark' ? 'light' : 'dark'; };
+  $$('[data-m]').forEach(b => {
+    b.onpointerenter = e => { if (e.pointerType === 'mouse' && b.dataset.m !== '*') { clearTimeout(closing); show(b, 'hover'); } };
+    b.onclick = () => openName === b.dataset.m && b.dataset.by === 'click' ? hide() : show(b, 'click');
+    b.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); show(b, 'click'); $('.item', $('#panel')).focus(); } };
+  });
+  $('#top').onpointerleave = e => { if (e.pointerType === 'mouse') closing = setTimeout(hide, 180); };
+  $('#top').onpointerenter = () => clearTimeout(closing);
+}
+function show(b, by) {
+  b.dataset.by = by;
+  if (openName === b.dataset.m) return;
+  openName = b.dataset.m;
+  $$('[data-m]').forEach(x => x.setAttribute('aria-expanded', x === b));
+  const names = openName === '*' ? Object.keys(menus) : [openName];
+  $('#panel').innerHTML = `<div class="panel-in"><div>${names.map(n => (openName === '*' ? `<div class="group">${n}</div>` : '') + menus[n].map(item).join('')).join('')}</div><div class="glimpse" aria-live="polite"></div></div>`;
+  $('#panel').hidden = false;
+  explain($('#panel'), '.item');
+}
+function hide() { openName = null; $('#panel').hidden = true; $$('[data-m]').forEach(x => x.setAttribute('aria-expanded', false)); }
+/* the shared "explain on hover or focus" behaviour */
+function explain(root, sel) {
+  const all = $$(sel, root), pane = $('.glimpse', root);
+  const on = el => { if (el.classList.contains('on')) return; all.forEach(x => x.classList.toggle('on', x === el)); pane.innerHTML = G[el.dataset.g](); };
+  all.forEach((el, i) => { el.onpointerenter = el.onfocus = () => on(el);
+    el.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].focus(); } }); });
+  on(all[0]);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && openName) { const b = $('[data-m][aria-expanded=true]'); hide(); b.focus(); } });
+document.addEventListener('pointerdown', e => { if (openName && !$('#top').contains(e.target)) hide(); });
+
+/* ---- pages ---- */
+const V = $('#view');
+const pages = {
+  ''() {
+    V.innerHTML = `<section class="hero"><div class="hero-text"><h1>Name it.<br>Watch it launch.</h1><p>Launchpad turns one short form into a tested, signed and running service. No Kubernetes knowledge needed.</p><a class="btn main" href="#/services">Sign in with GitHub</a></div>${curve()}
+      <div class="rec"><span>Recorded launch of <b>worker-test</b>, played 10 times faster</span><span class="num" id="clock"></span></div></section>
+      <section class="verbs"><div>${[['create','Launch'],['release','Release'],['undo','Undo'],['remove','Remove']].map(([g, n]) => `<button class="verb" data-g="${g}"><strong>${n}</strong></button>`).join('')}</div><div class="glimpse" aria-live="polite"></div></section>`;
+    explain($('.verbs'), '.verb');
+    play(V, (t, d) => $('#clock').textContent = d === 7 ? `Healthy after ${secs(t)}` : `${STEPS[d][0]}, ${secs(t)}`);
+  },
+  services() {
+    const state = $('#state').value, row = (n, ic, type, health, v, when, link) => `<div class="row"><div class="svc"><span class="ic">${icon(ic)}</span><div><a href="#/service">${n}</a><div class="muted small">${type}</div></div></div><div>${health}</div><div class="mono">${v}</div><div class="small">siddanthosalli99</div><div class="small">${when}</div><div>${link ? `<a class="btn small" href="#/service" aria-label="Open ${n}">Open</a>` : ''}</div></div>`;
+    const rows = row('orders', 'api', 'Python API, Postgres', st('good', 'Healthy'), '6020a5c', 'Today, 18:41', 1) + row('emails', 'worker', 'Background worker, Valkey', st('live', 'Releasing'), '3106fad', '2 minutes ago', 0);
+    const h = '<div class="row h"><div>Service</div><div>Health</div><div>Version</div><div>Owner</div><div>Last deploy</div><div></div></div>';
+    const full = `<div class="tools"><input class="field" id="q" type="search" placeholder="Search services" aria-label="Search services">${['All', 'Healthy', 'Releasing'].map((c, i) => `<button class="chip" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="rows">${h}${rows}</div><p class="muted" id="none" style="padding:32px 12px" hidden></p><div class="free"><span>1 of 3 places is free</span><a class="btn main" href="#/create/api">Create a service</a></div>`;
+    const sk = `<div class="row"><div class="svc"><span class="ic"></span><span class="sk" style="width:120px"></span></div>${'<span class="sk"></span>'.repeat(4)}<div></div></div>`;
+    const body = { ok: full, loading: `<div class="rows" aria-busy="true" aria-label="Loading services" style="margin-top:56px">${h}${sk}${sk}</div>`,
+      empty: `<div class="empty"><h2>No services yet</h2><p class="muted">A service is a small program that runs on its own, like an orders API. Your first one takes a few minutes, and you can watch every step.</p><a class="btn main" href="#/create/api">Create your first service</a></div>`,
+      error: `<div class="note" role="alert"><div>${st('bad', "Launchpad can't read its database")}<p class="muted" style="margin-top:6px">Your services keep running, they don't depend on it. Check it with <span class="mono">make status</span>.</p></div><button class="btn">Try again</button></div>`,
+      offline: `<div class="note" role="status"><div>${st('warn', 'No connection to Launchpad')}<p class="muted" style="margin-top:6px">This is what it looked like 2 minutes ago. It reconnects by itself.</p></div></div>${full}` }[state];
+    V.innerHTML = `<div class="head"><div><h1>My services</h1><p>Everything that runs, and how it is doing.</p></div></div>${body}`;
+    if (!$('#q')) return;
+    let want = 'All';
+    const filter = () => { let n = 0; $$('.rows .row:not(.h)').forEach(r => { const ok = (want === 'All' || r.textContent.includes(want)) && r.textContent.toLowerCase().includes($('#q').value.trim().toLowerCase()); r.hidden = !ok; n += ok; }); $('#none').hidden = n > 0; $('#none').textContent = 'No service matches. Try another word or choose All.'; };
+    $('#q').oninput = filter;
+    $$('.chip').forEach(c => c.onclick = () => { want = c.textContent; $$('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); filter(); });
+  },
+  create(kind = 'api') {
+    const opt = (v, ic, t, d) => `<label class="opt"><input type="radio" name="t" value="${v}" ${v === kind ? 'checked' : ''}><strong>${icon(ic)}${t}<span class="pick">${icon('check')}</span></strong><span class="muted small">${d}</span></label>`;
+    V.innerHTML = `<div class="head"><div><h1>Create a service</h1><p>Three choices. The list shows exactly what you will get.</p></div></div><form class="two" novalidate><div>
+      <fieldset><legend>What kind?</legend><div class="opts">${opt('api', 'api', 'Python API', 'Answers requests at its own address')}${opt('worker', 'worker', 'Background worker', 'Takes jobs from a queue')}</div></fieldset>
+      <div style="margin-bottom:32px"><label class="lab" for="name">Name</label><input class="field mono" id="name" autocomplete="off" spellcheck="false" maxlength="40" placeholder="payments" aria-describedby="hint"><div class="hint" id="hint" aria-live="polite"></div></div>
+      <fieldset><legend>Extras</legend><label class="sw"><span>Postgres<br><span class="muted small">A database, for data that must be kept</span></span><input type="checkbox" role="switch" id="pg"></label>
+      <label class="sw"><span>Valkey<br><span class="muted small" id="vk-why"></span></span><input type="checkbox" role="switch" id="vk"></label></fieldset>
+      <button class="btn main" id="go">Create service</button></div><aside class="glimpse" aria-label="What will be created"></aside></form>`;
+    const RES = ['launchpad','launchpad-gitops','launchpad-check','postgres','valkey','api','admin','app','auth','web','www','localhost','grafana','prometheus','argocd','traefik'];
+    const problem = n => !/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(n) ? "Use 3 to 30 characters: a-z, 0-9 and -. Start with a letter and don't end with -." : n.includes('--') ? "Don't use two dashes in a row." : RES.includes(n) ? `'${n}' is reserved. Choose another name.` : ['orders','emails'].includes(n) ? `There is already a service named ${n}.` : null;
+    const draw = () => {
+      const w = $('[name=t]:checked').value === 'worker', raw = $('#name').value, bad = problem(raw), n = bad ? 'name' : raw, vk = $('#vk');
+      if (w) vk.checked = true; else if (vk.disabled) vk.checked = false;
+      vk.disabled = w; $('#vk-why').textContent = w ? "Always on: a worker's queue lives here" : 'A fast store, for caches and queues';
+      const h = $('#hint'); h.className = 'hint' + (raw ? bad ? ' no' : ' ok' : ''); h.innerHTML = raw ? bad ? icon('x') + bad : icon('check') + `${raw} can be used` : 'Lowercase letters, numbers and dashes';
+      $('#go').disabled = !!bad; $('#go').textContent = bad ? 'Create service' : `Create ${raw}`;
+      const li = (a, b) => `<li><span>${a}</span><small class="${b[0] === '/' ? '' : 'mono'}">${b.replace(/^\//, '')}</small></li>`;
+      $('.two .glimpse').innerHTML = `<h2>What will be created</h2><ul class="makes">${li('A public GitHub repo', `siddant-launchpad/${n}`)}${li('Starter code and pipeline', '/Tests, Dockerfile, scan and signature included')}${li('A signed image', `ghcr.io/siddant-launchpad/${n}`)}${li('Its own namespace', `svc-${n}`)}${w ? '' : li('An address', `http://${n}.localhost`)}${$('#pg').checked ? li('A Postgres database', '/Only this service can reach it') : ''}${vk.checked ? li('A Valkey store', '/Only this service can reach it') : ''}</ul><p class="foot">Uses 1 place. 2 of 3 are taken now.</p>`;
+    };
+    $('.two').oninput = draw;
+    $('.two').onsubmit = e => { e.preventDefault(); if (!problem($('#name').value)) location.hash = '#/launch/' + $('#name').value; };
+    draw();
+  },
+  launch(raw = 'payments') {
+    const name = raw.replace(/[^a-z0-9-]/g, '');
+    V.innerHTML = `<div class="head" style="margin-bottom:0"><div><h1 id="title"></h1><p>You can close or refresh this page. The launch goes on without it.</p></div><div class="timer"><div class="clock" id="clock"></div><div class="muted small">Recorded run, played 10 times faster</div></div></div>
+      ${curve(.55)}<div class="launch-grid"><ol class="steps">${STEPS.map(([n], i) => `<li><button class="step" data-s="${i}"><span class="s"></span><span>${n}</span><span class="num small d"></span></button>${i === 3 ? '<div class="sub"><span>Test</span><span>Build</span><span>Scan</span><span>Push</span><span>Sign</span></div>' : ''}</li>`).join('')}</ol>
+      <div><p id="why" style="min-height:72px" aria-live="polite"></p><div class="log" tabindex="0" aria-label="Log"></div><div id="end" style="margin-top:20px;display:flex;gap:12px;min-height:44px;flex-wrap:wrap"></div></div></div>`;
+    let seen = -1, lines = -1, pinned = null;
+    const why = i => { $$('.step').forEach((s, j) => s.classList.toggle('on', j === i)); $('#why').innerHTML = `<b style="font-weight:500">${STEPS[i][0]}.</b> <span class="muted">${STEPS[i][1]}</span>`; };
+    $$('.step').forEach((b, i) => { b.onpointerenter = b.onfocus = () => { pinned = i; why(i); }; b.onpointerleave = b.onblur = () => { pinned = null; why(Math.min(seen, 6)); }; });
+    play(V, (t, d) => {
+      $('#clock').textContent = secs(t);
+      const count = LOG.filter(l => l[0] <= t).length;
+      if (count !== lines) { lines = count; $('.log').innerHTML = LOG.slice(0, count).map(([a, m]) => `<p><time>${a.toFixed(1)}</time><span>${m}</span></p>`).join(''); $('.log').scrollTop = 1e5; }
+      $$('.step').forEach((b, i) => $('.d', b).textContent = i < d ? secs(AT[i + 1] - AT[i]) : i === d ? secs(t - AT[i] < 0 ? 0 : t - AT[i]) : '');
+      if (d === seen) return;
+      seen = d;
+      $('#title').textContent = d === 7 ? `${name} is live` : `Launching ${name}`;
+      $$('.step').forEach((b, i) => { b.classList.toggle('done', i < d); b.classList.toggle('run', i === d); $('.s', b).innerHTML = icon(i < d ? 'check' : i === d ? 'run' : 'wait').replace('<svg', `<svg role="img" aria-label="${i < d ? 'Done' : i === d ? 'Running' : 'Waiting'}"`).replace(' aria-hidden="true"', ''); });
+      if (pinned === null) why(Math.min(Math.max(d, 0), 6));
+      if (d === 7) $('#end').innerHTML = `<a class="btn main" href="#/service">See ${name}</a><button class="btn" id="again">Play again</button>`, $('#again').onclick = () => pages.launch(name);
+    });
+  },
+  service(tab = 'overview') {
+    const T = { overview: () => `<div class="two"><div><h2 style="margin-bottom:12px">Running now</h2><dl class="facts"><dt>Commit</dt><dd class="mono">6020a5c</dd><dt>Image</dt><dd class="mono">sha256:f67eeaeb58d4</dd><dt>Signature</dt><dd>${st('good', 'Signed by our pipeline')}</dd><dt>Deployed</dt><dd>Today, 18:41, by a push to main</dd><dt>Data</dt><dd>Postgres, reachable only by orders</dd><dt>Owner</dt><dd>siddanthosalli99</dd></dl></div>
+        <div class="glimpse"><h2>Call it</h2><div class="term">curl http://orders.localhost<br><span class="muted">{"service":"orders","visits":1305,"version":2}</span></div><h2>Change it</h2><div class="term">git clone https://github.com/siddant-launchpad/orders</div><p class="foot">Push to main and Launchpad releases it. A bad version is stopped and put back.</p></div></div>`,
+      deployments: () => [['good','Live','6020a5c','Released in 336 s. 0 of 611 requests failed.','Today, 18:41'],['bad','Stopped','b295bfd','The new version crashed, so traffic stayed on the old one. The old version is back in Git.','Today, 18:45'],['good','First launch','ec21772','Live after 205 s.','Today, 18:38']].sort((a, b) => b[4] < a[4] ? -1 : 1).map(([k, w, c, m, t]) => `<div class="dep"><div>${st(k, w)}</div><div><span class="mono">${c}</span><p class="muted">${m}</p></div><div class="muted small">${t}</div></div>`).join(''),
+      settings: () => `<div style="max-width:640px"><h2>Delete orders</h2><ul class="will"><li>Stop orders and remove its namespace <span class="mono">svc-orders</span> from the cluster.</li><li><b>Permanently delete the data in its Postgres. There is no backup.</b></li><li>Archive the GitHub repo: read only, and you can unarchive it on GitHub.</li><li>Keep its published images on GitHub. Because of that, the name can't be used for a new service.</li></ul><label class="lab" for="sure">Type <span class="mono">orders</span> to confirm</label><input class="field mono" id="sure" autocomplete="off" style="margin-bottom:16px"><button class="btn danger" id="del" disabled>Delete orders</button></div>` };
+    V.innerHTML = `<div class="head"><div>${st('good', 'Healthy')}<h1 style="margin-top:8px">orders</h1><p>Python API</p></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="https://github.com/siddant-launchpad/orders" target="_blank" rel="noopener">Repo ${icon('out')}</a><a class="btn main" href="http://orders.localhost" target="_blank" rel="noopener">Open orders ${icon('out')}</a></div></div>
+      <div class="tabs" role="tablist">${Object.keys(T).map(k => `<button role="tab" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-t="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><div role="tabpanel">${T[tab]()}</div>`;
+    const tabs = $$('[data-t]'), go = b => { pages.service(b.dataset.t); $(`[data-t=${b.dataset.t}]`).focus(); };
+    tabs.forEach((b, i) => { b.onclick = () => go(b); b.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) go(tabs[(i + d + 3) % 3]); }; });
+    if ($('#sure')) $('#sure').oninput = e => $('#del').disabled = e.target.value !== 'orders';
+  },
+  activity() {
+    V.innerHTML = `<div class="head"><div><h1>Activity</h1><p>Who did what, and how it ended.</p></div></div>` + [['good','Deleted','worker-test','Repo archived','19:33'],['good','Launched','worker-test','Live after 163 s','19:30'],['bad','Launch failed','undo-build','GitHub refused the starter code. The repo was left over, to remove by hand.','19:21'],['bad','Release stopped','kill-test','The old version is back','18:45'],['good','Released','kill-test','Live after 336 s','18:41']].map(([k, w, n, m, t]) => `<div class="dep"><div>${st(k, w)}</div><div><b style="font-weight:500">${n}</b><p class="muted">${m}</p></div><div class="muted small">siddanthosalli99, today ${t}</div></div>`).join('');
+  }
+};
+function route() {
+  clearInterval(timer);
+  const [, page = '', arg] = location.hash.split('/');
+  const known = pages[page] ? page : '';
+  bar(known !== ''); pages[known](arg || undefined); scrollTo(0, 0);
+}
+$('#state').onchange = () => { if (location.hash === '#/services') pages.services(); else location.hash = '#/services'; };
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>
