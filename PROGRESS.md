@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 3: website (one check by you left, design approved 2026-12-23)
+## Phase 3: website (finished 2026-12-23)
 
 ### Done
 - Inspiration: cercli.com, for the hover menus and the yellow accent. Backgrounds chosen by you: `#212A31` (dark) and `#D3D9D4` (light).
@@ -15,8 +15,11 @@
 - 68 backend and 14 website tests. The real image on a read-only disk: 126 of 256 MiB.
 - GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended.
 
-### Next, to finish the phase
-You launch one service from the form, refresh midway and open it. The first time (`payments`) needed my help; since then the engine has done 10 of 10 alone, but started by a script and not by the form.
+### Proof of "Done when" (`docs/evidence/phase3/unaided-launch-from-the-form.json`)
+You signed in with GitHub and created `security` from the form. It was healthy after 2 min 32 s without help. The server's log shows 105 loads of the launch page while it ran, each picking the run up again. http://security.localhost answers, and the cluster runs the digest that was signed.
+
+### Next
+Phase 4: supply-chain security (SBOM, Kyverno, scorecard page). `orders`, `emails` and `security` fill the limit of 3 services, so its tests need one of them deleted, or images that never start.
 
 ### Ten timed launches (2026-12-23, `docs/evidence/phase3/ten-launches.jsonl`)
 - **10 of 10 healthy without help. Median 2 min 53 s, fastest 2 min 39 s, slowest 3 min 17 s.** `python-api` without a database, one after the other, started with the form's request by `infra/time-launches.py`. Median per step: build 97 s, healthy 48 s, everything else 24 s.
