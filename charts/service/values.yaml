@@ -43,3 +43,4 @@ healing:                  # docs/healing-contract.md. Off: the healer has no rig
   level: watch            # watch: only explains | ask: waits for a click | auto: runs low-risk fixes itself
   runbooks: []            # which fixes it may use. Empty: every fix that fits this kind of service
   maxReplicas: 3
+  ai: false               # true: Self-Heal's AI adviser may read this service's logs and events. It sends them to a cloud model

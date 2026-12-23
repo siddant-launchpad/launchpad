@@ -56,7 +56,7 @@ function Drill({ of: v }: { of: api.Service }) {
         : <div className="mt-4 flex flex-wrap items-center gap-4"><button className="btn" disabled={!!why} onClick={() => setSure(true)}>Test protection</button>{why && <span className="text-muted">{why}</span>}</div>}
       <Refused by={start.error} />
       <p className="mt-6 max-w-[65ch] text-muted">Test switches are {safe ? "on" : "off"}. They need a secret key that only Launchpad has. Changing this starts a new pod, without a break for users.</p>
-      <button className="btn mt-3" disabled={tests.isPending} onClick={() => tests.mutate()}>Switch test switches {safe ? "off" : "on"}</button><Refused by={tests.error} /></section>
+      <button className="btn mt-3" disabled={tests.isPending} onClick={() => tests.mutate()}>Turn test switches {safe ? "off" : "on"}</button><Refused by={tests.error} /></section>
   );
 }
 
