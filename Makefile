@@ -5,7 +5,7 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web login-secret stop
+.PHONY: up status test templates chart backend web login-secret prefetch stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -70,6 +70,9 @@ login-secret: ## Seal the GitHub App's client secret into launchpad-gitops. Asks
 	  printf %s "$$secret" | $(K) create secret generic launchpad-secrets -n launchpad --dry-run=client -o json --from-file=github-client-secret=/dev/stdin | \
 	  kubeseal --context kind-self-heal --controller-namespace kube-system --controller-name sealed-secrets-controller --format yaml --merge-into $(GITOPS)/platform/launchpad/sealed-secret.yaml && \
 	  echo "Sealed into $(GITOPS)/platform/launchpad/sealed-secret.yaml. Only this cluster can open it. Next: commit and push it."
+
+prefetch: ## Slow connection? Download an image into the cluster before deploying it: make prefetch IMAGE=siddant-launchpad/launchpad@sha256:...
+	python3 infra/prefetch.py $(IMAGE)
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)
