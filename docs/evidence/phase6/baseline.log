@@ -1,3 +1,9 @@
 03:56:13   orders: healing auto
 03:58:03   emails: healing auto
 04:00:24   invoices: healing auto
+04:02:16   invoices: healing off
+04:02:39 scenario 5: errors on invoices-f4b96b6dd-d2n6k which has not opted in
+04:04:12   +94s alert ServiceHighErrorRate on invoices
+04:08:18   scenario 5: RIGHT. actions [], alerts {'ServiceHighErrorRate invoices': 94}, users {'orders': {'bad_from_s': None, 'good_again_s': None, 'bad': '0 of 677'}, 'invoices': {'bad_from_s': 3, 'good_again_s': None, 'bad': '323 of 677'}}, human told 0x  
+04:10:23   invoices: healing auto
+04:10:47 scenario 7: memory leak on orders-7bcd9ccc74-znjtl

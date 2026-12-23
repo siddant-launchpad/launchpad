@@ -9,7 +9,7 @@ const ALERTS: Record<string, string> = {
 };
 export const FIXES: Record<string, string> = { "restart-service": "restart it", "restart-worker-requeue": "put the stuck job back and restart it", "scale-up": "add one more pod", "abort-rollout": "stop the new version" };
 const STATES: Record<api.Incident["state"], [Tone, string]> = {
-  looking: ["live", "Looking"], waiting: ["live", "Waiting for the cause"], repairing: ["live", "Repairing"], healed: ["good", "Healed"], asking: ["warn", "Asks you"],
+  looking: ["live", "Looking"], waiting: ["live", "Waiting"], repairing: ["live", "Repairing"], healed: ["good", "Healed"], asking: ["warn", "Asks you"],
   needs_human: ["warn", "Needs a human"], rejected: ["calm", "Turned down"],
 };
 const short = (service: string) => { const [space, name] = service.split("/"); return space === `svc-${name}` ? name! : service; };
@@ -20,6 +20,7 @@ function tell(e: api.IncidentEvent): string | null {
   switch (e.event) {
     case "alert_received": return "Prometheus raised the alert.";
     case "waiting_for": return `The cause is ${short(e.cause ?? "")}. This service is healthy itself, so it is left alone.`;
+    case "waiting_out": return e.on === "repair" ? "Another repair of this service is already running, so it waits for that one." : "A new version is on trial. Argo Rollouts settles that by itself, so the healer waits.";
     case "resolved": return `Well again, because ${e.by?.replace(/svc-[^/]+\//, "")}.`;
     case "approval_requested": return `The fix would be to ${fix}. It asks first.`;
     case "approved": return `${e.by ?? "Somebody"} said yes.`;

@@ -59,9 +59,10 @@ annotations:
 
 1. **Opted in?** No: it writes that down and stops.
 2. **What is really broken?** If its own database or queue is down, or a service it needs, that is the cause. A healthy service is never restarted for somebody else's fault. The healer waits up to 10 minutes for the cause to be repaired.
-3. **Is there a fix?** One runbook per alert. For a crash loop, a killed container or a store that is down there is none, because a restart can't help. A human is told why.
-4. **May it?** The level, the allowed runbooks, the kind of service and all limits are checked. Then it asks or acts.
-5. **Did it help?** The alert has to stay clear for a minute. If it doesn't, a human is told, and the same fix isn't tried again for an hour.
+3. **Is something going on already?** While another repair of the service runs, or a new version is on trial, it waits. Argo Rollouts settles a bad version by itself.
+4. **Is there a fix?** One runbook per alert. For a crash loop, a killed container or a store that is down there is none, because a restart can't help. A human is told why.
+5. **May it?** The level, the allowed runbooks, the kind of service and all limits are checked. Then it asks or acts.
+6. **Did it help?** The alert has to stay clear for a minute. If it doesn't, a human is told, and the same fix isn't tried again for an hour.
 
 ## Safety rules for the healer
 
