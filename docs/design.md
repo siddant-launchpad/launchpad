@@ -58,7 +58,7 @@ A status is always a shape, a word and a colour, never colour alone.
 - **Mouse:** opens on hover, and stays open while the pointer moves from the item to the panel.
 - **Keyboard:** Enter or Down opens it, arrows move, Esc closes it and returns the focus.
 - **Phone:** one Menu button with the same items, each with its explanation.
-- A menu item appears only when its page works. Security came in Phase 4, the service map in Phase 5, both under Services. Incidents come in Phase 6, Previews in Phase 7.
+- A menu item appears only when its page works. Security came in Phase 4, the service map in Phase 5, both under Services. Incidents and Other apps in Phase 6, Previews in Phase 7.
 
 ## Screens
 
@@ -72,6 +72,9 @@ A status is always a shape, a word and a colour, never colour alone.
 | **Roll back** | A panel above the list: runs now, goes back to, and each thing that will happen. It starts only after a second click |
 | **Metrics** | Firing alerts first, then the goal, then four charts. Each chart shows one thing in one line, so it needs no legend. A dashed line is the alert or memory limit. The same numbers are in a table |
 | **Logs** | Newest first, with a search, a time range and "only problems" |
+| **Protection** (a tab of the service) | The badge, four levels, what a healer needs, "Test protection", and the service's own incidents |
+| **Incidents** | One line per incident with its state. Opened, it tells the story: alert, cause, decision, fix, check. A question from the healer is answered right there |
+| **Other apps** | What else runs in the cluster, what is missing for a healer, and its level. Only an admin can change it |
 | **Service map** | Boxes and arrows, "an arrow means: needs". Below it the same in words, for a screen reader and for a phone. Left to right on a desktop, top to bottom on a phone |
 | **Security** | One row per service: six checks, and for each gap how to close it |
 | **Activity** | Who did what |
@@ -85,6 +88,7 @@ A status is always a shape, a word and a colour, never colour alone.
 | Error | What happened, what still works, and "Try again" |
 | Offline | The last known data, its age, and that it reconnects by itself |
 | Alert firing | Red, like a failure, with the alert's own sentence. A used-up error budget alone is only a warning and doesn't change the health word |
+| Protected | Only when the healer itself confirms it. Otherwise "not confirmed" and the reason |
 | No answer from Prometheus or Loki | It says so. The health is "unknown", never "healthy" |
 | Failed launch | The step that failed, why, what was cleaned up and what is left over |
 

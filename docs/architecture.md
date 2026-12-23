@@ -1,17 +1,18 @@
 # Architecture
 
-How Launchpad works today (Phases 0 to 5). Why it is built this way is in [adr/](adr/), one short file per decision.
+How Launchpad works today (Phases 0 to 6). Why it is built this way is in [adr/](adr/), one short file per decision.
 
 ## The parts
 
 | Part | Job | What it may do |
 |---|---|---|
 | Website and API (`web/`, `backend/api`) | Shows everything, checks who may do what, saves requests | Its own database, and reading Prometheus and Loki. No access to the cluster, none to GitHub's repos |
-| Worker (`backend/worker`) | Does the work: repos, commits, checks, health | GitHub through the GitHub App. In the cluster only `get`, and only namespaces, Applications and Rollouts |
+| Worker (`backend/worker`) | Does the work: repos, commits, checks, health | GitHub through the GitHub App. In the cluster it only reads: namespaces, Applications, Rollouts and Deployments |
 | Postgres | State of every service and run, the job queue, sessions, the activity log | Reached only by the API and the worker |
 | Shared workflow (`.github/workflows/service.yml`) | Tests, builds, scans, pushes, lists the packages, signs | Runs on GitHub, called by each service's repo |
 | [launchpad-gitops](https://github.com/siddant-launchpad/launchpad-gitops) | What should run in the cluster | Written by the worker and by me |
 | Argo CD, Argo Rollouts | Make the cluster match that repo, step by step | Launchpad's project can't deploy into Self-Heal's namespaces |
+| Healer ([Self-Heal](https://github.com/siddanthosalli99/Self-Heal), branch `launchpad-healing`) | Repairs protected services | Rights only in the namespace of a protected service. Works without Launchpad |
 | Kyverno | Refuses pods and Rollouts that break the rules | Asked only for namespaces with the label `launchpad/service: "true"` |
 
 Argo CD, Argo Rollouts, Prometheus, Loki, Grafana and Sealed Secrets belong to [Self-Heal](https://github.com/siddanthosalli99/Self-Heal). Launchpad uses them and doesn't manage them.
@@ -58,7 +59,25 @@ The shared chart gives every service its alerts, one goal (SLO) and a Grafana da
 
 - Prometheus decides if an alert fires. The worker asks for firing alerts together with its health check and stores them, so the list of services costs one database query.
 - For charts and logs the API asks Prometheus and Loki when a page is open. It builds every query itself and puts the service's namespace in it. The browser sends only a time range and a search text, and the text is quoted.
-- Alerts are shown on the website only. Nobody gets a message yet.
+- For a protected service, Alertmanager sends its alerts to the healer. For the others they are only shown on the website.
+
+## Healing
+
+```mermaid
+flowchart LR
+    switch([Level on the website]) --> commit[Commit in launchpad-gitops] --> argo[Argo CD]
+    argo --> rights[Rights, alert route and settings in this one namespace]
+    alert[Prometheus alert] --> healer{Healer: opted in? What is the cause? May I?}
+    rights --> healer
+    healer -->|auto| fix[Fix, then check for a minute]
+    healer -->|ask| human[Question on the website]
+    healer -->|watch, or no fix can help| explain[Explain]
+    human --> fix
+```
+
+Everything that lets the healer act on a service is part of that service's own chart. Switching protection off removes the rights and the alert route together. The healer never needs Launchpad: the website only shows what it reports. The rules are in [healing-contract.md](healing-contract.md).
+
+**Test protection** is a run with four steps: switch a real fault on, wait until the healer notices, follow it until the alert stays clear, and switch the fault off. The last step also runs when something fails. The fault ends by itself after 9 minutes.
 
 ## Rolling back
 
@@ -86,6 +105,7 @@ A network fence keeps it apart. It can reach the internet and the public port of
 |---|---|---|
 | a service's repo | Ship bad code for that service, properly signed | Skip the scan, change the rules, publish another service's image |
 | the GitHub App's key | Write to `launchpad-gitops`, and so change what runs **and the rules**. Write to, archive or delete the service repos | Change the workflow that signs images: the App has no access to `launchpad` |
+| the healer's pod | Restart, scale or stop a new version of services on "ask" or "auto". Read the settings of all protected ones | Anything in other namespaces. Deploy another image, read secrets, or raise its own level: that is in Git |
 | the worker's pod | Everything the App's key can, because the key is in that pod | Talk to the cluster directly, except to read three kinds of objects |
 | my GitHub account | Everything | |
 
