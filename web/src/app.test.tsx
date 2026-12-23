@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Me, Run, Service } from "./api";
 import { Create } from "./pages/create";
@@ -118,4 +119,26 @@ test("without a connection the page says so", async () => {
   replies["/api/services"] = "offline";
   open("/services");
   expect(await screen.findByText("No connection to Launchpad")).toBeTruthy();
+});
+
+test("live updates come back after the API refused them, as it does while it restarts", async () => {
+  const opened: { readyState: number; onerror?: () => void; onmessage?: (m: { data: string }) => void }[] = [];
+  vi.stubGlobal("EventSource", class { static CLOSED = 2; readyState = 1; constructor() { opened.push(this); } close() {} });
+  replies["/api/runs/r1"] = [200, { ...RUN, status: "running", finished_at: null }];
+  open("/runs/r1");
+  await waitFor(() => expect(opened).toHaveLength(1));
+  opened[0]!.readyState = 2;
+  opened[0]!.onerror!();
+  expect(await screen.findByText(/Trying to reconnect/)).toBeTruthy();
+  await waitFor(() => expect(opened).toHaveLength(2), { timeout: 5_000 });
+  opened[1]!.onmessage!({ data: JSON.stringify(RUN) });
+  expect(await screen.findByText("orders is live")).toBeTruthy();
+}, 10_000);
+
+// Contrast needs a real browser: docs/design.md has the measured values
+test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+  open(path);
+  await screen.findByText(text);
+  const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual([]);
 });

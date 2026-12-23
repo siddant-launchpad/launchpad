@@ -6,9 +6,32 @@
 - Inspiration: cercli.com, for the hover menus and the yellow accent. Backgrounds chosen by you: `#212A31` (dark) and `#D3D9D4` (light).
 - `docs/design.md`: the design guide. `docs/design/mockup.html`: a clickable mockup with sample data. It replays the recorded launch of `worker-test`.
 
-### Next
-- Backend first: GitHub login, roles, activity log, live updates. Then the pages.
-- Check whether GitHub gives out a job's log while the job still runs. The launch page depends on it.
+- **Backend for the website:** GitHub login, roles, live health, build parts and logs, live updates, activity. Migration `0002`, also tried on a database that already held data.
+- **Website (`web/`):** front page, Create, live launch, My services, Service page (Overview, Deployments, Settings with delete) and Activity. Hover menus, `Ctrl+K`, dark and light, phone and desktop.
+
+### Checked on the laptop, with a pretend GitHub (not yet the real thing)
+- Create from the form, watch the steps, refresh midway, finish. A launch with failing tests shows why, and what was cleaned up.
+- axe-core in a real browser: no faults on 9 pages, in both themes, at phone and desktop width. The Lighthouse score is not measured yet.
+- 68 backend and 14 website tests. The real image on a read-only disk: 126 of 256 MiB.
+- GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended.
+
+### Next, to finish the phase
+1. You: `make login-secret` with the GitHub App's client secret.
+2. Push `launchpad`, let its CI build and sign the image, then push `launchpad-gitops` with the new digest (its changes are ready, not committed).
+3. Prove "Done when" live, and measure the 10 timed creates and the Lighthouse score.
+4. `docs/interview-notes.md`.
+
+### Decisions
+- **The API serves the website,** instead of a separate web server as drawn in the brief: one image, one signature, one address, so no cross-site rules. The nginx test page goes away.
+- **Roles live in the GitOps repo** as GitHub user numbers. Who may do what is a reviewed commit, and a number survives a rename. Everybody else who signs in is a viewer.
+- **The GitHub token of a sign-in is used once and never stored.** The browser holds a random key in an HttpOnly cookie, the database only its hash.
+- The API token stays for scripts and acts as admin.
+
+### Problems and how they were solved
+- **Steps that worked at the first try showed 0.0 s.** Postgres' `now()` is when the transaction began, before the attempt. The end now uses `clock_timestamp()`, so the last attempt counts.
+- **Live updates could stop for good** when the API restarts: the browser gives up after a 502 or 503. The page now opens a new connection itself.
+- **A new API pod counted as ready before the migration.** Its check read an old column only. Now it reads all of them.
+- **On a phone** there was no way to sign out, and the service page was too wide.
 
 ## Phase 2: create-service engine (finished 2026-12-23)
 

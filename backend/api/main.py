@@ -87,7 +87,7 @@ def healthz():
 @app.get("/readyz", include_in_schema=False)
 def readyz():
     with Session() as s:
-        s.execute(select(Service.id).limit(1))
+        s.execute(select(Service).limit(1))   # all columns, so it waits for the worker's migration
     return {"status": "ready"}
 
 

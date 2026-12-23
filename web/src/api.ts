@@ -45,19 +45,23 @@ export const service = (name: string) => queryOptions({ queryKey: ["services", n
 export const runs = (name: string) => queryOptions({ queryKey: ["runs", name], queryFn: () => call<Run[]>(`/services/${encodeURIComponent(name)}/runs`), ...often });
 export const jobLog = (id: string, job: string) => queryOptions({ queryKey: ["log", id, job], queryFn: () => call<string>(`/runs/${id}/log/${job}`) });
 
-/** A run that keeps itself up to date over Server-Sent Events. The browser reconnects by itself. */
+/** A run that keeps itself up to date over Server-Sent Events. It reconnects when the connection drops. */
 export function useRun(id: string) {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["run", id], queryFn: () => call<Run>(`/runs/${encodeURIComponent(id)}`) });
-  const [cut, setCut] = useState(false);
+  const [cut, setCut] = useState(false), [attempt, setAttempt] = useState(0);
   const follow = query.data !== undefined && !query.data.finished_at;
   useEffect(() => {
     if (!follow) return;
+    let again = 0;
     const events = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
     events.onopen = () => setCut(false);
     events.onerror = () => {
       setCut(true);
-      if (events.readyState === EventSource.CLOSED) client.invalidateQueries({ queryKey: ["me"] }); // refused: maybe signed out
+      if (events.readyState !== EventSource.CLOSED) return; // the browser tries again by itself
+      // Refused: signed out, or the API is restarting. The browser gives up here, so we try again.
+      client.invalidateQueries({ queryKey: ["me"] });
+      again = window.setTimeout(() => setAttempt((n) => n + 1), 3_000);
     };
     events.onmessage = (message) => {
       const run = JSON.parse(message.data) as Run;
@@ -67,7 +71,7 @@ export function useRun(id: string) {
         for (const key of ["services", "runs", "activity"]) client.invalidateQueries({ queryKey: [key] });
       }
     };
-    return () => events.close();
-  }, [id, follow, client]);
+    return () => { clearTimeout(again); events.close(); };
+  }, [id, follow, client, attempt]);
   return { ...query, cut: cut && follow };
 }

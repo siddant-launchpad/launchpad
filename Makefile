@@ -3,8 +3,9 @@ SHELL := /bin/bash
 NODE  := self-heal-control-plane
 K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
+GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web stop
+.PHONY: up status test templates chart backend web login-secret stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -62,6 +63,13 @@ web/node_modules/.ready: web/package-lock.json
 
 web: web/node_modules/.ready ## Type-check, test and build the website
 	cd web && npm test && npm run build
+
+login-secret: ## Seal the GitHub App's client secret into launchpad-gitops. Asks for it, never shows or stores it
+	@read -rsp "Paste the client secret (it stays hidden), then Enter: " secret; echo; \
+	  [[ $$secret =~ ^[0-9a-f]{40}$$ ]] || { echo "That is not a client secret: expected 40 characters, 0-9 and a-f. Nothing changed."; exit 1; }; \
+	  printf %s "$$secret" | $(K) create secret generic launchpad-secrets -n launchpad --dry-run=client -o json --from-file=github-client-secret=/dev/stdin | \
+	  kubeseal --context kind-self-heal --controller-namespace kube-system --controller-name sealed-secrets-controller --format yaml --merge-into $(GITOPS)/platform/launchpad/sealed-secret.yaml && \
+	  echo "Sealed into $(GITOPS)/platform/launchpad/sealed-secret.yaml. Only this cluster can open it. Next: commit and push it."
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)

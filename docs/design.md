@@ -81,10 +81,8 @@ A status is always a shape, a word and a colour, never colour alone.
 | Offline | The last known data, its age, and that it reconnects by itself |
 | Failed launch | The step that failed, why, what was cleaned up and what is left over |
 
-## What the backend still needs for these screens
+## How the live parts work
 
-- GitHub login, roles and an audit log.
-- Live service health. The API now knows only its own status (`creating`, `live`, `deleting`).
-- A list of all runs of a service, for Deployments.
-- Server-Sent Events for a run.
-- The parts inside "build" (test, build, scan, push, sign), read from GitHub's job steps. **To check first:** whether GitHub gives out a job's log while it still runs. If not, the parts light up live and the log appears when the job ends.
+- The API serves the website itself: one image, one address, no separate web server.
+- The list of services asks again every 5 seconds. A run's page gets Server-Sent Events, and reconnects when they stop.
+- The parts inside "build" (test, build, scan, push, sign) come from GitHub's job steps and light up live. **Checked:** GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended. The page says so.

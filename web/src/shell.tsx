@@ -42,7 +42,7 @@ function useMenus(me: api.Me | undefined): Menus {
   };
 }
 
-function Panel({ menus, open, close }: { menus: Menus; open: string; close: () => void }) {
+function Panel({ menus, open, close, children }: { menus: Menus; open: string; close: () => void; children?: ReactNode }) {
   const names = open === "*" ? Object.keys(menus) : [open];
   const entries = names.flatMap((name) => menus[name] ?? []);
   const [on, entry] = useExplain(entries.length);
@@ -62,6 +62,7 @@ function Panel({ menus, open, close }: { menus: Menus; open: string; close: () =
         </div>
       ))}</div>
       {shown && <Glimpse id={shown.id}>{shown.glimpse}</Glimpse>}
+      {children}
     </div>
   );
 }
@@ -129,7 +130,10 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
         </div>
       </div>
       <div id="menu" hidden={!open} className="absolute inset-x-0 top-full mx-auto max-w-[1180px] px-3 pt-2 md:px-8">
-        {open && <Panel key={open} menus={menus} open={open} close={close} />}
+        {open && <Panel key={open} menus={menus} open={open} close={close}>
+          {open === "*" && (me ? <div className="flex items-center justify-between gap-3 border-t border-line p-3.5 text-sm"><span>{me.login} <span className="text-muted capitalize">{me.role}</span></span><button className="btn" onClick={() => { close(); signOut.mutate(); }}>Sign out</button></div>
+            : <a className="btn btn-main" href={signIn(href)}>Sign in with GitHub</a>)}
+        </Panel>}
       </div>
     </header>
   );
