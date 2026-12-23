@@ -1,0 +1,8 @@
+2026-12-23T19:33:38+0530 delete worker-test, run f3098723f507, kill=False
+   0.1s remove_gitops: started
+   4.1s wait_gone: Waiting for Argo CD to remove the namespace svc-worker-test
+# The rest, read from the API afterwards
+finished: succeeded leftovers=[] created=2026-12-23T14:03:38 finished=2026-12-23T14:05:11
+  remove_gitops done 14:03:38 to 14:03:38 {}
+  wait_gone     done 14:03:42 to 14:05:09 {}
+  remove_repo   done 14:05:09 to 14:05:09 {"repo_note": "https://github.com/siddant-launchpad/worker-test is archived"}

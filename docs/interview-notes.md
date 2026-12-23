@@ -80,7 +80,10 @@
 - Q: Why not Temporal or Celery?
   A: Another server to run in 16 GB of RAM, for a handful of runs a day. The price is that I had to build retries, timeouts and kill tests myself. With many workflows or many teams, I would choose Temporal.
 - Q: What can an attacker do with the GitHub App's key?
-  A: Write to `launchpad-gitops` and the service repos. They can't change the signing workflow, because the App has no access to `launchpad`.
+  A: Write to `launchpad-gitops` and the service repos, and since undo needs it, also archive or delete them. Launchpad uses that right only in short-lived tokens, but a stolen key has all of it. They can't change the signing workflow, because the App has no access to `launchpad`.
+
+- Q: Tell me about a bug your tests could not find.
+  A: The App must be able to delete repos, so I gave it that right and let everyday work use a token without it. All tests passed. On the real GitHub, new repos then appeared that the App itself could not open: with a trimmed token, GitHub made the repo but never put it on the App's list. A live run without kills ruled out my first suspect. Now only the "create repo" call uses a full token, the step waits until the App can reach the repo, and the pretend GitHub in the tests behaves the same way.
 
 **Trade-offs and limits**
 - The run is locked while a step talks to GitHub, so one slow answer holds up one database connection. Fine for one worker, not for hundreds.

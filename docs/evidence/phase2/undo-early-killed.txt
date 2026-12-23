@@ -1,0 +1,26 @@
+2026-12-23T19:24:48+0530 create undo-one, run fa4d878f0e1d, kill=True
+   0.5s check: started
+   0.5s check: worker killed: True
+   6.3s repo: started
+   6.3s repo: worker killed: True
+  17.2s code: started
+  17.2s code: worker killed: True
+  25.4s build: started
+  25.4s build: worker killed: True
+  29.2s build: Waiting for GitHub to start the build
+  34.3s build: The build is in progress: https://github.com/siddant-launchpad/undo-one/actions/runs/51349299057
+  45.0s remove_repo: started
+  45.0s remove_repo: worker killed: True
+  52.4s undone  error=build: The build ended with 'cancelled': https://github.com/siddant-launchpad/undo-one/actions/runs/51349299057  leftovers=[]
+  check         done     attempts=2   {}
+  repo          done     attempts=2   {"repo_id": 1508733440, "repo_url": "https://github.com/siddant-launchpad/undo-one"}
+  code          done     attempts=2   {"commit": "65eafdaf9c6c539f68bf3210f5e42597cf4413b9"}
+  build         failed   attempts=4   {}
+  image         skipped  attempts=0   {}
+  gitops        skipped  attempts=0   {}
+  healthy       skipped  attempts=0   {}
+  remove_repo   done     attempts=2   {"repo_note": "The repo is deleted. It held only the starter code."}
+# Afterwards, 2026-12-23T19:25:40+0530
+repo: {"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}gh: Not Found (HTTP 404)
+namespace: Error from server (NotFound): namespaces "svc-undo-one" not found
+GitOps folders: emails orders

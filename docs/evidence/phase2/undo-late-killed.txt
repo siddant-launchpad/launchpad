@@ -1,0 +1,44 @@
+2026-12-23T19:25:52+0530 create undo-two, run 4cfc0e26058a, kill=True
+   0.6s check: started
+   0.6s check: worker killed: True
+   7.4s repo: started
+   7.4s repo: worker killed: True
+  18.0s code: started
+  18.0s code: worker killed: True
+  26.7s build: started
+  26.7s build: worker killed: True
+  30.9s build: Waiting for GitHub to start the build
+  36.3s build: The build is in progress: https://github.com/siddant-launchpad/undo-two/actions/runs/51349511935
+  57.6s build: The build is queued: https://github.com/siddant-launchpad/undo-two/actions/runs/51349511935
+  68.4s build: The build is in progress: https://github.com/siddant-launchpad/undo-two/actions/runs/51349511935
+ 123.2s image: started
+ 123.2s image: worker killed: True
+ 135.6s gitops: started
+ 135.6s gitops: worker killed: True
+ 145.2s healthy: started
+ 145.2s healthy: worker killed: True
+ 145.4s healthy: Waiting for Argo CD to pick up the commit
+ 151.8s remove_gitops: started
+ 151.8s remove_gitops: worker killed: True
+ 161.2s wait_gone: Waiting for Argo CD to remove the namespace svc-undo-two
+ 161.2s wait_gone: worker killed: True
+ 264.0s remove_repo: started
+ 264.0s remove_repo: worker killed: True
+ 271.8s undone  error=healthy: Gave up after 15 minutes. Last answer: Waiting for Argo CD to pick up the commit  leftovers=[]
+  check         done     attempts=2   {}
+  repo          done     attempts=2   {"repo_id": 1508734801, "repo_url": "https://github.com/siddant-launchpad/undo-two"}
+  code          done     attempts=2   {"commit": "e5a693d5db148b46af88cdf63a431231964672e3"}
+  build         done     attempts=11  {"build_id": 51349511935, "build_url": "https://github.com/siddant-launchpad/undo-two/actions/runs/51349511935"}
+  image         done     attempts=2   {"digest": "sha256:59981f181382022e46054739d3247e287494245d5121b1b7940865b243fffeaa"}
+  gitops        done     attempts=2   {}
+  healthy       failed   attempts=2   {}
+  remove_gitops done     attempts=2   {}
+  wait_gone     done     attempts=21  {}
+  remove_repo   done     attempts=2   {"repo_note": "https://github.com/siddant-launchpad/undo-two is archived"}
+# The clock of 'healthy' was moved forward in the database, to test its time limit without waiting 15 minutes
+# Afterwards, 2026-12-23T19:30:51+0530
+namespace: Error from server (NotFound): namespaces "svc-undo-two" not found
+Argo CD app: Error from server (NotFound): applications.argoproj.io "svc-undo-two" not found
+volumes: 0
+repo archived: true
+GitOps folders: emails orders

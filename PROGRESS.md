@@ -1,31 +1,40 @@
 # Progress
 
-## Phase 2: create-service engine (NOT finished: undo and delete are not proven live)
-
-### Waiting for
-The GitHub App needs **Administration: read and write** (repository permission), accepted on the organisation's installation page. Without it, Launchpad can't archive or delete a repo. `orders` and `emails` must also be added to the App's repositories there, because they were made by hand.
+## Phase 2: create-service engine (finished 2026-12-23)
 
 ### Done
 - `backend/`: API and worker, two processes from one signed image, with their own Postgres in namespace `launchpad`. The API is at http://launchpad.localhost/api (token in `~/.config/launchpad/api-header`).
 - **Create:** check, repo, code, build, image, gitops, healthy. **Release:** every new successful build on `main` is deployed by itself. **Delete:** typed name, and an explanation of what is lost.
 - One ApplicationSet runs every folder in `services/`. `orders` and `emails` moved over without a restart (same pods and volumes).
+- The GitHub App has the Administration permission, and `orders` and `emails` are on its list.
 
 ### Proof (raw output in `docs/evidence/phase2/`, one run each)
-- **Real create with the worker killed (SIGKILL) once in all 7 steps:** live after 205 s. One repo, one starter commit, one GitOps commit.
+"Killed" means the worker got a SIGKILL once in every step.
+- **Create, killed in all 7 steps:** live after 205 s. One repo, one starter commit, one GitOps commit.
+- **Create of a worker service, not killed, final version of the code:** healthy after 163 s. Deleted again afterwards, without kills.
+- **Early undo, killed:** its build was cancelled on GitHub. Everything gone after 52 s, the repo deleted because it held only starter code.
+- **Late undo, killed in all 10 steps:** folder, namespace and volumes gone, repo archived, after 272 s. The time limit of "healthy" was reached by moving its clock forward in the database.
+- **Delete, killed in all 3 steps:** 63 s. Nothing left in the cluster, repo archived.
+- **8 identical requests at the same moment:** one run, one service.
 - **Good release:** 336 s from push to fully live, 120 s of it the canary pause. 0 of 611 requests failed.
 - **Release that crashes only in the cluster:** stopped, and Launchpad put the old digest back in Git by itself, 380 s after the push. 0 of 691 requests failed. Launchpad's own worker was upgraded in the middle of it.
-- **Requests:** the same request again returns the same run. A clash, a fourth service, a bad name and a delete during a create are refused with a reason.
-- **Tests (43):** the worker is killed before and after every outside call of a create, two kinds of undo, a stopped release and a delete. Two safety checks were removed on purpose, and the tests noticed.
-- **Memory:** API 85 MiB, Postgres 47 MiB. 5.1 GB still available on the laptop with three services. The worker is not in the list, it was restarting at that moment.
+- **Other requests:** a clash, a fourth service, a bad name and a delete during a create are refused with a reason.
+- **Tests (44):** the worker is killed before and after every outside call of a create, two kinds of undo, a stopped release and a delete. Two safety checks were removed on purpose, and the tests noticed.
+- **A real power loss:** the laptop's battery ran out. All apps came back healthy and no data was lost (visit counters and three full database dumps checked).
+- **Memory:** API 85 MiB, Postgres 47 MiB.
 
-### Not proven yet
-- Undo and delete on the running system, with the worker killed in every step.
-- Two identical requests at the same moment, live (so far only in the tests).
+### Failed on the way
+- **Two live creates ended with a repo left behind** (`undo-early`, `undo-build`; output in `create-killed-no-access.txt` and `undo-build.txt`). See "Problems". Launchpad reported both as left over.
+
+### Left over, to remove by hand
+- `undo-early` and `undo-build`: the App can't reach them.
+- `kill-test`, `undo-two` and `worker-test` are archived.
+
+### Not measured
 - The 10 timed creates from Section 11 of `CLAUDE.md`. Better measured from the website's button, in Phase 3.
 
 ### Next
-1. The permission above, then the live undo and delete tests with `backend/tests/live_kill.py`.
-2. Then Phase 3: the website, starting with your inspiration screenshots.
+Phase 3: the website, starting with your inspiration screenshots and `docs/design.md`.
 
 ### Decisions
 - **The lock on a run is a database lock, not a timer.** When the worker dies, Postgres frees the run at once.
@@ -39,6 +48,7 @@ The GitHub App needs **Administration: read and write** (repository permission),
 - The App's key is in `launchpad-gitops` as a Sealed Secret: only this cluster can open it.
 
 ### Problems and how they were solved
+- **New repos the App could not open.** With a token that has fewer rights than the App, GitHub made the repo but didn't put it on the App's list. It worked before only because the App had no extra right to leave out. Now the "create repo" call uses a full token, and the step waits until the App can reach the repo. GitHub's docs don't mention this.
 - An empty answer from the cluster was read as "doesn't exist". A test found it.
 - Trouble with one service's repo would have held up the releases of all services after it. Each is now checked on its own.
 

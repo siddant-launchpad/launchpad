@@ -11,7 +11,8 @@
 | 5 | Does `*.localhost` resolve? | - | Yes: `curl`, the system resolver and the browser (Chromium-based) |
 
 **1. Permissions.** Creating repos needs only "Repository creation" (write), not the much wider "Administration". Pushing code needs "Contents" (write), and files in `.github/workflows` also need "Workflows" (write). The App automatically gets access to repos it creates.
-Open point for Phase 2: archiving a repo, or deleting one during an undo, needs "Administration". Decide then.
+**Correction from Phase 2:** the access to a new repo only comes if it is made with a token that has all of the App's rights. With a trimmed token the repo exists, but the App can't open it.
+Open point for Phase 2 (decided: the App has it, used only in short-lived tokens for one repo): archiving a repo, or deleting one during an undo, needs "Administration". Decide then.
 
 **2. GHCR.** The docs say a first publish is private. In practice an image published by a workflow in a public repo starts public when Organisation settings > Packages > Package creation allows Public. So the cluster and Kyverno need no pull credential. An image that started private stays private until someone changes it by hand. The template check in Phase 1 must confirm that a new image is public.
 
