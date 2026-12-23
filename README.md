@@ -18,18 +18,22 @@ You name the service and press Create. Launchpad makes a GitHub repo with starte
 
 ```mermaid
 flowchart TB
-    dev([Developer]) -->|one form| web[Website and API]
-    web --> db[(Postgres: state and job queue)]
-    db --> worker[Launchpad worker]
-    worker -->|creates repo, starter code| repo[Service repo on GitHub]
-    repo -->|calls one shared workflow| ci[Test, build, scan, SBOM, sign]
-    ci --> reg[(Image registry, GHCR)]
-    reg -->|checks the signature| worker
-    worker -->|commits the image digest| gitops[GitOps repo]
-    gitops --> argo[Argo CD]
-    argo --> gate{Kyverno: signed by us? safe?}
-    gate -->|yes| roll[Canary release, service runs]
-    gate -->|no| stop[Refused, the old version keeps running]
+    subgraph L["1. Launchpad, on my laptop"]
+        direction LR
+        form([Form]) --> api[Website and API] --> db[(Postgres: state and jobs)] --> worker[Worker]
+    end
+    subgraph G["2. GitHub"]
+        direction LR
+        repo[Service repo] --> ci[Shared workflow: test, build, scan, SBOM, sign] --> reg[(Image registry)]
+    end
+    subgraph C["3. GitOps: a commit becomes a running service"]
+        direction LR
+        gitops[GitOps repo] --> argo[Argo CD] --> gate{Kyverno: signed and safe?}
+        gate -->|yes| run[Service runs]
+        gate -->|no| stop[Refused, the old version stays]
+    end
+    L -->|the worker creates the repo with starter code| G
+    G -->|the worker checks the signature, then commits the image digest| C
 ```
 
 - **Git is the only way in.** Launchpad can read the cluster but not change it. Every deploy is a commit to [launchpad-gitops](https://github.com/siddant-launchpad/launchpad-gitops).
