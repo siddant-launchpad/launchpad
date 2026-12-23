@@ -44,9 +44,9 @@ Details in `docs/evidence/phase0/early-checks.md`. The two that shape later work
 - New images are public without a manual step, but only because the organisation allows Public packages.
 - The Kyverno policy must check the shared workflow's identity **and** the calling repository.
 
-### Not tested
-- `make stop`, because it pauses Self-Heal.
-- The Wi-Fi block from a second device.
+### Tested later the same day (`stop-and-wifi.txt`)
+- `make stop`, then `make up`: all 17 apps healthy again when checked 8 minutes later, no data lost.
+- A phone on the same Wi-Fi can't open Launchpad: its attempts reach the node and get no answer.
 
 ### Left over
 - `launchpad-check` is archived. It and its two test images can be deleted by hand.

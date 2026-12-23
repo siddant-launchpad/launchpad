@@ -1,0 +1,12 @@
+# make stop, then make up (2026-12-23, UTC)
+stopped 12:01:16, started again 12:01:36
+checked 12:09:19: all 17 apps Synced and Healthy, 0 pods not ready, 3 of 3 volumes Bound
+http://launchpad.localhost: HTTP 200. RAM available: 5.9 GB
+Self-Heal demo: 4.75 requests/s, 0 errors/s. Metrics from before the stop are still there
+Not measured: how long the full recovery took
+
+# Can a phone on the same Wi-Fi open it?
+Packets counted for 50 s inside the cluster node, port 80:
+phone:                          2 attempts arrived, 0 answers sent
+laptop, through its Wi-Fi address: 4 attempts arrived, 0 answers sent
+laptop, launchpad.localhost:    1 attempt arrived, 4 answer packets sent (HTTP 200)
