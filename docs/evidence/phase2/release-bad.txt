@@ -9,3 +9,4 @@
  380.2s ('undone', None, None)
 error: healthy: The new version was stopped: RolloutAborted: Rollout aborted update to revision 3: ReplicaSet "kill-test-5d5864499" has timed out progressing. | live commit: 6020a5c0 | digest: sha256:f67eeaeb58d4 | requests ok=691 failed=0
 {"service":"kill-test","visits":1305,"version":2}
+after the restore commit (13:22:11 UTC), at 13:23:36: app Synced Healthy, rollout Healthy on the old digest
