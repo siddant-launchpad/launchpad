@@ -102,7 +102,7 @@
 - **Session cookie:** the browser holds a random key in an HttpOnly cookie, so scripts can't read it. The database has only its hash, so a stolen database gives no working sessions.
 - **CSRF:** a browser sends cookies by itself, also when another site triggers the request. So every change must also carry our own `Origin`, and the cookie is `SameSite=Lax`.
 - **Roles are checked in the backend,** on every request. Hiding a button is only politeness. Who is admin is written in the GitOps repo, so giving someone rights is a reviewed commit.
-- **Reproducible image layers:** the same input should give the same output, byte for byte. File times broke that: every build gave the same 15 MB of packages a new fingerprint, so every new service downloaded them again. With fixed file times, a launch downloads only the service's own code.
+- **A golden base image:** all services share one base image with Python and the common packages, built once, signed, and named by digest. The cluster keeps that layer, so a launch downloads only the service's own code: about 55 KB instead of 15 MB.
 
 **Likely questions**
 - Q: Why Server-Sent Events and not WebSockets?
@@ -112,7 +112,11 @@
 - Q: What can someone do with a stolen session cookie?
   A: Act as that person for up to 7 days, or until they sign out. They get no GitHub token, because there is none. The worst case is an admin's cookie: create and delete services. That is why a delete needs the typed name and archives the repo instead of deleting it.
 - Q: Tell me about a problem you debugged.
-  A: The first launch from the website hung for 10 minutes at "healthy". The pod waited for its image, and one layer had stopped at 13.6 of 14.9 MB: my connection gives one download about 50 KB/s. A faster connection would have hidden the real question, which was why it downloaded those packages at all when the last service had the same ones. I compared the layers of every image in the cluster: same size, different fingerprint each time. The cause was the file times. Now they are fixed, CI builds a service twice and compares, and two builds on different machines gave the same layers.
+  A: The first launch from the website hung for 10 minutes at "healthy". The pod waited for its image, and one layer had stopped at 13.6 of 14.9 MB, because one download gets about 50 KB/s on my connection. The better question was why it downloaded those packages at all, when the last service had the same ones. I compared the layers of every image in the cluster: same size, different fingerprint each time.
+- Q: And was your first fix right?
+  A: No. I gave all files a fixed time, and two builds matched, so I called it done. Then the second of ten timed launches took 11 minutes. Its layer had the same 2428 files with the same content and times, but in another order: Docker lists files in one of two ways, depending on the machine. My CI check built both copies on one machine, so it could not see that. I stopped trying to rebuild the same layer, and now build it once and share it. The lesson: test a fix where it has to work, and repeat it more than twice.
+- Q: How long does a launch take?
+  A: Median 2 min 53 s, slowest 3 min 17 s, over 10 real launches in a row on my home connection. All 10 worked. More than half of it is GitHub testing, building, scanning and signing. They were API services without a database, started with the same request the form sends. I have no "before" time to compare with, so I don't claim one.
 - Q: Why does the API serve the website? Your diagram had a web server.
   A: One image, one signature and one address, so no cross-site rules to get wrong. The price: a website change also restarts the API. With many users I would put the files on a CDN.
 

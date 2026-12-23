@@ -4,7 +4,7 @@
 package layer of six services from the same template: e79f326d 19e35aa0 aa3df2ef 0e85db98 68eefb8f 0981c33f (14.90 MB each)
 Launchpad's own image, four releases: tools 6fb6c580 6e0d24c4 dc356e19 c8200e95 (61.99 MB), kubeseal (24.72 MB), packages (31.38 MB)
 
-## After: two CI builds on two machines, commits ad9684e and e443535
+## First fix (fixed file times): two CI builds on two machines, commits ad9684e and e443535
 tools     00ce4907b38a  86.71 MB   the same in both
 packages  324ada98b2fe  31.38 MB   the same in both
 
@@ -14,3 +14,15 @@ second image    0.31 MB  18 s
 
 ## The deploy of the second image
 the website was asked every 2 s during the change: 50 answers, 0 failures
+
+## The first fix was not enough: bench-1 and bench-2 (two-launches-first-fix.jsonl)
+bench-1  package layer f2d5e5701b5a  14.91 MB  pulled in 7 s
+bench-2  package layer 29e86a161ee0  14.90 MB  pulled in 8 min 33 s
+Same Dockerfile, same runner image. Both archives hold the same 2428 entries, with equal content, times, owners and modes.
+Only the order differs: "annotated_doc/..." before or after "annotated_doc-0.0.7.dist-info".
+
+## Second fix: one shared base image, built once (python-base@sha256:32f011ac…)
+local test: a python-api service adds 55296 bytes to it, a python-worker 56182 bytes (unpacked)
+loading the base into the cluster, once: 19.00 MB in 50 s
+ten launches with it (ten-launches.jsonl): the cluster read 14364 to 14697 bytes per image
+two deploys of Launchpad: the website was asked every 2 s, 107 answers, 0 failures

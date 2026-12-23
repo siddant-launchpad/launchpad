@@ -1,0 +1,10 @@
+{"service": "timed-1", "run": "dc96611c0292", "status": "succeeded", "error": null, "seconds": 177.6, "steps": {"check": 1.5, "repo": 5.1, "code": 4.4, "build": 97.0, "image": 9.6, "gitops": 5.3, "healthy": 53.0}}
+{"service": "timed-2", "run": "e60952f517c7", "status": "succeeded", "error": null, "seconds": 165.6, "steps": {"check": 1.2, "repo": 5.0, "code": 4.2, "build": 97.7, "image": 7.4, "gitops": 5.2, "healthy": 43.0}}
+{"service": "timed-3", "run": "796552e24669", "status": "succeeded", "error": null, "seconds": 161.3, "steps": {"check": 1.4, "repo": 5.9, "code": 5.4, "build": 95.5, "image": 7.7, "gitops": 5.7, "healthy": 35.0}}
+{"service": "timed-4", "run": "e1713f1d5c83", "status": "succeeded", "error": null, "seconds": 159.3, "steps": {"check": 1.3, "repo": 6.2, "code": 4.3, "build": 86.0, "image": 7.5, "gitops": 5.0, "healthy": 43.5}}
+{"service": "timed-5", "run": "13f1e67615bd", "status": "succeeded", "error": null, "seconds": 168.9, "steps": {"check": 2.4, "repo": 5.7, "code": 3.9, "build": 106.1, "image": 7.7, "gitops": 5.5, "healthy": 34.2}}
+{"service": "timed-6", "run": "6eb2a1e7b455", "status": "succeeded", "error": null, "seconds": 191.9, "steps": {"check": 1.4, "repo": 5.4, "code": 4.2, "build": 85.6, "image": 7.0, "gitops": 5.5, "healthy": 79.2}}
+{"service": "timed-7", "run": "8dce81de903b", "status": "succeeded", "error": null, "seconds": 166.6, "steps": {"check": 1.6, "repo": 5.9, "code": 4.5, "build": 98.2, "image": 6.8, "gitops": 5.5, "healthy": 42.5}}
+{"service": "timed-8", "run": "4aa1f37e6905", "status": "succeeded", "error": null, "seconds": 191.1, "steps": {"check": 1.8, "repo": 5.6, "code": 5.1, "build": 96.2, "image": 7.3, "gitops": 5.6, "healthy": 63.9}}
+{"service": "timed-9", "run": "c0cbadae98a7", "status": "succeeded", "error": null, "seconds": 196.5, "steps": {"check": 1.2, "repo": 5.3, "code": 4.8, "build": 109.1, "image": 7.2, "gitops": 5.3, "healthy": 58.3}}
+{"service": "timed-10", "run": "f7967cf75dc1", "status": "succeeded", "error": null, "seconds": 192.5, "steps": {"check": 1.4, "repo": 5.6, "code": 4.0, "build": 97.8, "image": 8.1, "gitops": 5.5, "healthy": 64.8}}

@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 3: website (in progress, design approved 2026-12-23)
+## Phase 3: website (one check by you left, design approved 2026-12-23)
 
 ### Done
 - Inspiration: cercli.com, for the hover menus and the yellow accent. Backgrounds chosen by you: `#212A31` (dark) and `#D3D9D4` (light).
@@ -11,20 +11,27 @@
 
 ### Checked on the laptop, with a pretend GitHub (not yet the real thing)
 - Create from the form, watch the steps, refresh midway, finish. A launch with failing tests shows why, and what was cleaned up.
-- axe-core in a real browser: no faults on 9 pages, in both themes, at phone and desktop width. The Lighthouse score is not measured yet.
+- axe-core in a real browser: no faults on 9 pages, in both themes, at phone and desktop width.
 - 68 backend and 14 website tests. The real image on a read-only disk: 126 of 256 MiB.
 - GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended.
 
 ### Next, to finish the phase
-1. Deploy the fixes since the first deploy: title size on narrow screens, a readable message for a slow start, 30 instead of 15 minutes for "healthy".
-2. Launch once more without help, then the 10 timed creates and the Lighthouse score. They need a normal connection, or they measure the internet.
-3. `docs/interview-notes.md`.
+You launch one service from the form, refresh midway and open it. The first time (`payments`) needed my help; since then the engine has done 10 of 10 alone, but started by a script and not by the form.
+
+### Ten timed launches (2026-12-23, `docs/evidence/phase3/ten-launches.jsonl`)
+- **10 of 10 healthy without help. Median 2 min 53 s, fastest 2 min 39 s, slowest 3 min 17 s.** `python-api` without a database, one after the other, started with the form's request by `infra/time-launches.py`. Median per step: build 97 s, healthy 48 s, everything else 24 s.
+- Two earlier launches with a half-right fix took 3 min 2 s and 11 min 14 s (`two-launches-first-fix.jsonl`). They are not in the numbers above.
+- `payments` and the 12 test services are deleted, their repos archived.
+
+### Accessibility
+- Lighthouse 13.9.1: 100 on 9 pages at desktop and phone size, the signed-out front page included, also on the live site (`lighthouse.txt`). One theme only; axe-core covered both before.
 
 ### First real launch from the form (2026-12-23, raw output in `docs/evidence/phase3/`)
 - Signed in with GitHub, created `payments` in the form, refreshed about 17 times during the build and again later: the page always picked the run up. It answers at http://payments.localhost.
 - **It took 12 min 26 s, and needed help.** Everything up to the deploy took 2 min 8 s. Then the image download stalled at 13.6 of 14.9 MB of one layer. The missing bytes were fetched by hand and their checksum compared. Without that, it could have been undone after 15 minutes.
 
 ### Deployed (2026-12-23)
+- Now: image `sha256:4cd72533…`, commit `f34d76b`, signature checked first. No failed request during the change. Earlier:
 - Image `sha256:c9154201…`, signed by `ci.yml` for commit `8863646`, checked before the deploy. Migration `0002` ran on the live database. All 19 apps healthy, `orders` kept its visit counter, 5.0 GB RAM available.
 
 ### Decisions
@@ -37,7 +44,10 @@
 - **Steps that worked at the first try showed 0.0 s.** Postgres' `now()` is when the transaction began, before the attempt. The end now uses `clock_timestamp()`, so the last attempt counts.
 - **Live updates could stop for good** when the API restarts: the browser gives up after a 502 or 503. The page now opens a new connection itself.
 - **A new API pod counted as ready before the migration.** Its check read an old column only. Now it reads all of them.
-- **The deploy hung for 32 minutes.** One image layer stopped halfway on a dead connection, and the kubelet waited for it. The missing part was downloaded in pieces, its checksum compared, and added to the cluster's image store; then the waiting pods were recreated. In that time the website's address gave a 404, because the old page was removed in the same commit. The API and all services kept running. The same happened to `payments` later that day: one connection to GitHub's image host gave about 50 KB/s. Not fixed: containerd uses one connection per layer and counts a trickle as progress. Next time: remove the old thing only after the new one runs.
+- **The deploy hung for 32 minutes.** One image layer stopped halfway on a dead connection, and the kubelet waited for it. The missing part was downloaded in pieces, its checksum compared, and added to the cluster's image store; then the waiting pods were recreated. In that time the website's address gave a 404, because the old page was removed in the same commit. The API and all services kept running. The same happened to `payments` later that day: one connection to GitHub's image host gave about 50 KB/s. containerd uses one connection per layer and counts a trickle as progress. Next time: remove the old thing only after the new one runs.
+- **Fixed: launches no longer depend on that download.** Every service downloaded the same 15 MB of packages under a new fingerprint. First try: fixed file times, so equal content gives an equal layer. Two CI builds agreed, but `bench-2` still got another layer: Docker lists the same files in one of two orders, depending on the machine. Now `python-base` holds the packages, built once by `base.yml` and named by digest. A launch downloads 14 KB, and CI checks that a service adds less than 1 MB.
+- **Deploys on a slow connection:** `make prefetch IMAGE=...` loads the image in small pieces first (118 MB in 3 min 54 s, against a 32-minute stall). A release usually adds 0.3 MB now.
+- **`opentelemetry-api` was not pinned** in the templates; it came along with fastapi. Pinned.
 - **On a phone** there was no way to sign out, and the service page was too wide.
 
 ## Phase 2: create-service engine (finished 2026-12-23)
