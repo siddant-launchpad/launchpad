@@ -126,6 +126,8 @@ curl -s -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/se
 
 ## More
 
+- [docs/architecture.md](docs/architecture.md): the parts, a launch step by step, and who is trusted with what
+- [docs/adr/](docs/adr/): seven decisions with their price, starting with [why not Backstage](docs/adr/0001-own-portal-instead-of-backstage.md)
 - [PROGRESS.md](PROGRESS.md): what was done in each phase, the decisions, and what went wrong
 - [docs/interview-notes.md](docs/interview-notes.md): the ideas in plain words, with questions and answers
 - [docs/video-script.md](docs/video-script.md): the script of the demo video

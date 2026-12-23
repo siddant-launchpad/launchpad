@@ -1,5 +1,9 @@
 # Interview notes
 
+The big decisions, each with its price, are in [adr/](adr/). Read those first.
+
+**The question you will get: why not Backstage?** Backstage is better at finding things: a catalog of all software and its owners, documentation next to the code, and many plugins. My problem was another one: launching a service safely, and surviving a crash halfway. I would have written that part anyway, and Backstage asks for at least 6 GB of memory on a 16 GB laptop. In a company with many teams I would take Backstage and call my engine from one of its templates. Don't say "Backstage can't resume a failed run": since 1.55 it can, if you turn that on.
+
 ## Phase 0: Foundation
 
 **In plain words:** I added a front door (Traefik) and a delivery path (Argo CD watching a Git repo) to a cluster I already had. From now on, changing the cluster means making a commit.

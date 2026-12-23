@@ -10,7 +10,11 @@
 
 - **A brand-new service with the cluster's rules on:** `tickets`, healthy after 3 min 9 s without help, all 6 security checks pass (`docs/evidence/phase4/new-service.txt`). `security` was deleted for it: nothing left over, repo archived. One run.
 
+- **A background worker with the rules on:** a new version of `emails` was admitted and healthy 332 s after the push (`docs/evidence/phase4/worker-release.txt`). All three services now pass all 6 checks.
+- **Written late:** `docs/architecture.md` and seven decision records in `docs/adr/`, with the honest comparison with Backstage. The brief asked for them from the start.
+
 ### Not done
+- **Nobody has looked at the live Security page while signed in.** Its data is checked, and the page was seen on a copy of the live data.
 - **The video itself.** Only you can record it.
 - Running it from a clean clone, on another computer (Phase 8).
 
@@ -45,10 +49,9 @@ Phase 5: dashboards, alerts, logs and rollback.
 - **The service page was too wide on a phone** with its fourth tab.
 
 ### Known limits
-- Kyverno can't yet check which repo called our workflow. That needs 1.20.1. Launchpad checks it before its own deploys.
+- Kyverno can't yet check which repo called our workflow. That needs 1.20.1, which was only a release candidate on 2026-12-24. Launchpad checks it before its own deploys, and each namespace may only run its own image.
 - Whoever can write to the GitOps repo or the shared workflow can change the rules.
 - `kubectl debug` containers are not covered. Only a cluster admin can add them.
-- `emails` has no SBOM: it was built before. A commit to it closes the gap.
 
 ## Phase 3: website (finished 2026-12-23)
 

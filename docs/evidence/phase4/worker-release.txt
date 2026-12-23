@@ -1,0 +1,12 @@
+# Release of the background worker emails with both rules on Deny. Commit 85791b8 pushed 2026-12-24T01:47:09+05:30
++21s none | None None |  | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++138s none | release running | image: running | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++150s none | release running | gitops: running | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++158s none | release running | healthy: Waiting for Argo CD to deploy this version | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++202s none | release running | healthy: Progressing: old replicas are pending termination | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++211s none | release running | healthy: Paused: CanaryPauseStep | {'signed': True, 'scanned': True, 'sbom': False, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++332s 85791b8 | release succeeded |  | {'signed': None, 'scanned': None, 'sbom': None, 'packages': None, 'limits': True, 'probes': True, 'locked': True}
++364s 85791b8 | release succeeded |  | {'signed': True, 'scanned': True, 'sbom': True, 'packages': 105, 'limits': True, 'probes': True, 'locked': True}
+finished
+emails-686ffb77f-7ljv5   ghcr.io/siddant-launchpad/emails@sha256:0b64f1c4688177254df70f555506992a6e486133e89b3d5094d56011a0994341   Running   0
+valkey-0                 valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a             Running   2
