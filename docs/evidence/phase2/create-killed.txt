@@ -1,0 +1,27 @@
+2026-12-23T18:38:01+0530 create kill-test, run e20b464ea539, kill=True
+   0.4s check: started
+   0.4s check: worker killed: True
+  12.0s repo: started
+  12.0s repo: worker killed: True
+  22.2s code: started
+  22.2s code: worker killed: True
+  35.9s build: started
+  35.9s build: worker killed: True
+  44.4s build: Waiting for GitHub to start the build
+  49.6s build: The build is in progress: https://github.com/siddant-launchpad/kill-test/actions/runs/51340017948
+ 144.5s image: started
+ 144.5s image: worker killed: True
+ 161.8s gitops: started
+ 161.8s gitops: worker killed: True
+ 176.2s healthy: started
+ 176.2s healthy: worker killed: True
+ 176.5s healthy: Waiting for Argo CD to pick up the commit
+ 184.0s healthy: Progressing: updated replicas are still becoming available
+ 204.8s succeeded  error=None  leftovers=[]
+  check         done     attempts=2   {}
+  repo          done     attempts=2   {"repo_id": 1508674872, "repo_url": "https://github.com/siddant-launchpad/kill-test"}
+  code          done     attempts=2   {"commit": "ec21772c383ed8397d394e11dac820ebad681873"}
+  build         done     attempts=12  {"build_id": 51340017948, "build_url": "https://github.com/siddant-launchpad/kill-test/actions/runs/51340017948"}
+  image         done     attempts=2   {"digest": "sha256:80f641c3645dd22dad8205cd64ad9850dc1f9d44e8342b2c1aa59122d8bb649f"}
+  gitops        done     attempts=2   {}
+  healthy       done     attempts=6   {}

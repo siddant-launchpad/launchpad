@@ -12,6 +12,10 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | `nginxinc/nginx-unprivileged` (test page) | 1.30.6-alpine `sha256:f5116ed4…` | `launchpad-gitops/platform/launchpad/web.yaml` |
 | Python base image | 3.14-slim `sha256:f184ac05…` | `templates/shared/Dockerfile` |
 | Python packages | fastapi 0.168.4, uvicorn 0.58.0, psycopg 3.3.10, redis 8.2.1 and the packages they need | `templates/*/requirements*.txt` |
+| Backend packages | fastapi 0.168.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, httpx 0.29.0, PyJWT 2.15.1 and the packages they need | `backend/requirements.txt` |
+| Backend test packages | pytest 9.2.0, pytest-xdist 3.9.0 (runs tests side by side), ruff 0.17.8 | `backend/requirements-dev.txt` |
+| Cosign / kubeseal inside the backend image | v3.1.7 `sha256:14c59b6b…` / 0.41.2 `sha256:6697225a…` (the Sealed Secrets project's own image) | `backend/Dockerfile` |
+| Launchpad's own image | by digest | `launchpad-gitops/platform/launchpad/kustomization.yaml` |
 | Postgres / Valkey | 18-alpine `sha256:8b91ad9f…` / 9-alpine `sha256:ae04a502…` | `charts/service/values.yaml` |
 | actions/checkout, setup-python | v7.0.1, v7.1.0 | `.github/workflows/`, by commit SHA |
 | aquasecurity/trivy-action | v0.36.0 | `.github/workflows/service.yml`, by commit SHA |

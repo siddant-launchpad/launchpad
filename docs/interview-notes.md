@@ -57,3 +57,33 @@
 - With one replica, "50%" means one old and one new pod, so a bad release reaches about half the users until it is stopped.
 - Each Postgres and Valkey is a single pod without backups. Fine for a laptop, not for production.
 - The scan fails only on *critical* vulnerabilities that have a fix. Others pass.
+
+## Phase 2: Create-service engine
+
+**In plain words:** one API request now makes a whole service: repo, code, build, signature check, GitOps commit, healthy. The work is a checklist saved in Postgres. If the worker dies, the next one reads the checklist and carries on.
+
+**Main ideas**
+- **State machine in the database:** a run has steps, and each step is waiting, running, done or failed. The worker does one attempt at one step, saves the result, then looks for work again. Waiting for a build is not a blocked thread, only "ask again in 10 seconds".
+- **The job queue is the same table:** `FOR UPDATE SKIP LOCKED` means "give me a run nobody else holds". The lock belongs to the database connection, so when the worker dies, Postgres frees the run at once. No timeouts to tune, no extra broker.
+- **Idempotent steps:** the dangerous moment is after GitHub did the work but before we saved that. So every step first looks for its own earlier work. The run id is written into the repo's description, the commit messages and `values.yaml`, and that is how a step recognises it.
+- **Three kinds of "no":** *not yet* (ask again), *trouble* (try again, more and more slowly) and *never* (stop and undo).
+- **Undo:** cleanup steps run through the same engine, so they survive a kill too. They remove only what carries this run's id, and they list what they could not remove.
+- **ApplicationSet:** one object that makes an Argo CD Application for every folder in `services/`. Launchpad only adds or removes a folder.
+
+**Likely questions**
+- Q: What happens if the worker dies right after creating the repo?
+  A: The next worker tries to create it again and GitHub answers "name already exists". It then reads the description: our run id means it is ours, so carry on. Any other description means it belongs to someone else, so stop and don't touch it.
+- Q: How do you know it survives a kill at every step?
+  A: The tests run the real engine and a real Postgres against a pretend GitHub, and kill the worker before and after every single outside call. I also broke two safety checks on purpose to see the tests fail. Then I killed the real worker in every step of a real create.
+- Q: Two people send the same request at the same moment. What happens?
+  A: One service. The database has a unique index on the name of every service that isn't gone, and create requests take turns. The second one gets the first one's run back.
+- Q: Why not Temporal or Celery?
+  A: Another server to run in 16 GB of RAM, for a handful of runs a day. The price is that I had to build retries, timeouts and kill tests myself. With many workflows or many teams, I would choose Temporal.
+- Q: What can an attacker do with the GitHub App's key?
+  A: Write to `launchpad-gitops` and the service repos. They can't change the signing workflow, because the App has no access to `launchpad`.
+
+**Trade-offs and limits**
+- The run is locked while a step talks to GitHub, so one slow answer holds up one database connection. Fine for one worker, not for hundreds.
+- GitHub is asked again and again instead of telling us. Unchanged answers cost nothing from the rate limit (ETag), but a release starts up to 30 seconds late.
+- A build that fails because of a hiccup at GitHub undoes the whole create. The App may only read Actions, so it can't restart a build.
+- Deleting a service deletes its database. There is no backup, and the confirmation says so.

@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -193,6 +194,18 @@ def test_a_new_build_is_released_once(world):
     service = client.get("/api/services/orders").json()
     assert service["commit"] == commit and service["latest_run"]["status"] == "succeeded"
     assert service["digest"] in world.content("launchpad-gitops")["services/orders/values.yaml"]
+
+
+def test_trouble_with_one_repo_does_not_hold_up_the_others(world, monkeypatch):
+    create(ORDERS | {"name": "aaa"})
+    live_service(world)
+    real = world.answer
+
+    def broken(request):
+        return httpx.Response(403, json={"message": "blocked"}) if "/aaa/actions" in request.url.path else real(request)
+    monkeypatch.setattr(world, "answer", broken)
+    find_releases()
+    assert client.get("/api/services/orders").json()["latest_run"]["kind"] == "release"
 
 
 @both

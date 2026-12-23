@@ -1,0 +1,11 @@
+# Requests while kill-test is being created, 2026-12-23T18:39:41+0530
+same request again:
+run e20b464ea539 } -> HTTP 200
+same name, other options:
+{"detail":"There is already a service named kill-test."} -> HTTP 409
+a fourth service:
+{"detail":"The limit is 3 services, to protect the laptop's memory. Delete one first."} -> HTTP 409
+bad name:
+{"detail":[{"type":"value_error","loc":["body","name"],"msg":"Value error, 'postgres' is reserved. Choose another name.","input":"postgres","ctx":{"error":{}}}]} -> HTTP 422
+delete while it is being created:
+{"detail":"Wait until the running create of kill-test has ended."} -> HTTP 409

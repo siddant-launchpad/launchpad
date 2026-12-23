@@ -1,0 +1,5 @@
+# Good release of kill-test: commit 6020a5c08e27f41c380e971e14c189c481e318ad pushed 2026-12-23T18:41:46+0530, one request every ~0.5 s
+ 114.4s ('running', None, None)
+ 115.0s ('running', 'image', None)
+ 123.3s ('running', 'gitops', None)
+ 127.7s ('running', 'healthy', 'Waiting for Argo CD to deploy this version')

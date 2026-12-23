@@ -18,15 +18,24 @@ RELEASE_CHECK_SECONDS = 30
 
 def find_releases():
     """A new successful build on main becomes a release. Each build gets one try."""
+    with Session() as s:
+        live = engine.services(s, "live")
+    for found in live:
+        try:   # trouble with one repo must not hold up the others
+            find_release(found.id)
+        except Exception as exc:
+            log.warning("%s: can't check for new builds: %s", found.name, exc)
+
+
+def find_release(service_id):
     with Session.begin() as s:
-        for v in engine.services(s, "live"):
-            s.refresh(v, with_for_update=True)   # a delete request can't slip in between
-            if v.status != "live" or engine.active_run(s, v):
-                continue
-            builds = gh.builds(v.name, "branch=main&status=success&per_page=1")
-            if builds and builds[0]["id"] > (v.build_id or 0) and builds[0]["head_sha"] != v.commit:
-                v.build_id = builds[0]["id"]
-                engine.start(s, v, "release", "launchpad", {"commit": builds[0]["head_sha"], "build_id": v.build_id})
+        v = s.get(Service, service_id, with_for_update=True)   # a delete request can't slip in between
+        if v.status != "live" or engine.active_run(s, v):
+            return
+        builds = gh.builds(v.name, "branch=main&status=success&per_page=1")
+        if builds and builds[0]["id"] > (v.build_id or 0) and builds[0]["head_sha"] != v.commit:
+            v.build_id = builds[0]["id"]
+            engine.start(s, v, "release", "launchpad", {"commit": builds[0]["head_sha"], "build_id": v.build_id})
 
 
 def adopt():
