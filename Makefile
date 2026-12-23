@@ -4,7 +4,7 @@ NODE  := self-heal-control-plane
 K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 
-.PHONY: up status test stop
+.PHONY: up status test templates chart stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -24,10 +24,25 @@ status: ## Apps (Self-Heal's too), pods that are not running, free RAM and the w
 	@awk '/MemAvailable/ {printf "RAM available: %.1f GB%s\n", $$2/1048576, ($$2 < 3145728 ? "  <- below the 3 GB floor" : "")}' /proc/meminfo
 	@curl -sS -m 5 -o /dev/null -w '$(URL): HTTP %{http_code}\n' $(URL) || true
 
-test: ## Offline checks
+test: templates chart ## All offline checks
 	terraform fmt -check -recursive infra
 	terraform -chdir=infra/github init -backend=false -input=false >/dev/null
 	terraform -chdir=infra/github validate
+
+.venv/ready: templates/shared/requirements-dev.txt templates/python-api/requirements.txt templates/python-worker/requirements.txt
+	python3 -m venv .venv
+	cat templates/*/requirements*.txt | grep -v '^-r' | sort -u > .venv/requirements.txt
+	.venv/bin/pip install -q -r .venv/requirements.txt
+	@touch $@
+
+templates: .venv/ready ## Render both templates like real services, then run their lint and tests
+	@set -e; out=$$(mktemp -d); for t in python-api python-worker; do echo "== $$t"; \
+	  templates/render.sh $$t demo $$out/$$t; cd $$out/$$t; $(CURDIR)/.venv/bin/ruff check .; \
+	  $(CURDIR)/.venv/bin/pytest -q -W ignore; cd $(CURDIR); done
+
+chart: ## Lint and render the service chart for both kinds
+	@set -e; for k in api worker; do helm lint --strict charts/service -f charts/service/ci/$$k.yaml; \
+	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml >/dev/null; done
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)

@@ -165,6 +165,7 @@ launchpad/
 ├── backend/
 │   ├── api/  worker/  core/  migrations/  tests/
 ├── templates/
+│   ├── shared/                # files every service gets
 │   ├── python-api/  python-worker/
 ├── charts/service/           # one shared Helm chart for every service
 ├── infra/github/             # Terraform for the organisation's fixed repos

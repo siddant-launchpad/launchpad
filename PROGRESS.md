@@ -1,11 +1,32 @@
 # Progress
 
+## Phase 1: golden templates (in progress, started 2026-12-23)
+
+### Done, tested on the laptop only
+- `templates/`: Python API and worker. `templates/render.sh` turns one into a service.
+- `charts/service`: one chart for both kinds. Strict server-side dry run passes. The canary queries were run against live Prometheus: no traffic counts as healthy.
+- `.github/workflows/service.yml`: the shared build. Not run yet.
+- Both images tested with real Postgres and Valkey containers, as non-root with a read-only disk: visits are stored, jobs run, a job held by a killed worker runs again after the restart, a memory leak is killed after 29 s, and the worker answers 503 quickly while Valkey is down. About 51-55 MiB each when idle.
+
+### Not done
+Phase 1's "Done when": copy each template into a real repo, then build, scan, sign and run it in the cluster. Also test a bad release and count failed requests during a release.
+
+### Decisions
+- **One namespace per service, `svc-<name>`,** with a network fence: no access to the rest of the cluster, the Kubernetes API or the home network.
+- **Shared files are stored once** (`templates/shared`) and copied into every service.
+- **Faults need a token, end by themselves (10 minutes at most) and are not logged,** so the healing AI can't read the answer.
+- **Jobs run at least once.** Unfinished jobs go back in the queue when a worker starts, so `handle()` must be safe to repeat.
+- **The canary only sees real traffic.** A broken version that gets no requests passes. A version that never becomes ready is rolled back after 3 minutes.
+
+### Problems and how they were solved
+- **The scanner trusted the service's own files.** Trivy and its action read `.trivyignore` and other files from the folder they run in, so a service repo could have hidden findings or run code in the signing job. The code is now checked out into a subfolder.
+- The memory leak test did not kill the container at first. Docker allowed swap on top of the limit, and Kubernetes doesn't. Repeated without swap.
+
 ## Session 1: 2026-12-23 (Phase 0: finished)
 
 ### Done
 - Section 3 of `CLAUDE.md` checked against the Self-Heal code and the live cluster: still true. All 13 Self-Heal apps Synced and Healthy.
 - Resting use recorded in `docs/evidence/phase0/baseline.txt`: the cluster node uses about 4.3 GiB of RAM and 53-86% of one CPU core. The laptop had 4.8 GB available.
-- Early checks: answered from the docs, 1 to 4 not proven live yet (`docs/evidence/phase0/early-checks.md`).
 - The `siddant-launchpad` organisation exists (free plan).
 - Both repos created with Terraform (6 resources, no drift afterwards) and pushed. `main` can't be deleted or force-pushed. Actions are off in `launchpad-gitops`, and `launchpad` accepts only actions pinned by SHA.
 - Argo CD runs Gateway API, Traefik and the test page.

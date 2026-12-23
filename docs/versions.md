@@ -10,6 +10,12 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | Traefik chart | 43.3.1 | `launchpad-gitops/apps/traefik.yaml` |
 | Traefik | v3.8.3 `sha256:1b619d8d…` | same file |
 | `nginxinc/nginx-unprivileged` (test page) | 1.30.6-alpine `sha256:f5116ed4…` | `launchpad-gitops/platform/launchpad/web.yaml` |
+| Python base image | 3.14-slim `sha256:f184ac05…` | `templates/shared/Dockerfile` |
+| Python packages | fastapi 0.168.4, uvicorn 0.58.0, psycopg 3.3.10, redis 8.2.1 and the packages they need | `templates/*/requirements*.txt` |
+| Postgres / Valkey | 18-alpine `sha256:8b91ad9f…` / 9-alpine `sha256:ae04a502…` | `charts/service/values.yaml` |
+| actions/checkout, setup-python | v7.0.1, v7.1.0 | `.github/workflows/`, by commit SHA |
+| aquasecurity/trivy-action | v0.36.0 | `.github/workflows/service.yml`, by commit SHA |
+| sigstore/cosign-installer / Cosign | v4.1.4 / v3.1.7 | same file |
 
 Notes
 - **Traefik 3.8 needs Gateway API 1.7.0.** The `traefik-crds` 1.18.0 chart still ships 1.5.1, so we use the official release file.
