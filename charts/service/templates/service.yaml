@@ -21,6 +21,9 @@ metadata:
     {{- if .enabled }}
     selfheal.launchpad/level: {{ .level }}
     selfheal.launchpad/max-replicas: {{ .maxReplicas | quote }}
+    {{- if .ai }}
+    selfheal.launchpad/ai: "true"
+    {{- end }}
     {{- with .runbooks }}
     selfheal.launchpad/runbooks: {{ join "," . | quote }}
     {{- end }}
