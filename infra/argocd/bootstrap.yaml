@@ -11,10 +11,12 @@ spec:
     - https://github.com/siddant-launchpad/launchpad-gitops.git
     - https://github.com/siddant-launchpad/launchpad.git   # charts/service
     - https://traefik.github.io/charts
+    - https://kyverno.github.io/kyverno/
   destinations:
     - { server: https://kubernetes.default.svc, namespace: argocd }   # root only: it creates Applications
     - { server: https://kubernetes.default.svc, namespace: traefik }
     - { server: https://kubernetes.default.svc, namespace: launchpad }
+    - { server: https://kubernetes.default.svc, namespace: kyverno }
     - { server: https://kubernetes.default.svc, namespace: "svc-*" }   # one namespace per service
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }
@@ -22,6 +24,8 @@ spec:
     - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }          # Gateway API's upgrade guard
     - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
     - { group: gateway.networking.k8s.io, kind: GatewayClass }
+    - { group: policies.kyverno.io, kind: ValidatingPolicy }
+    - { group: policies.kyverno.io, kind: ImageValidatingPolicy }
     - { group: rbac.authorization.k8s.io, kind: ClusterRole }
     - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
 ---
