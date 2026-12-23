@@ -1,5 +1,47 @@
 # Progress
 
+## Phase 2: create-service engine (NOT finished: undo and delete are not proven live)
+
+### Waiting for
+The GitHub App needs **Administration: read and write** (repository permission), accepted on the organisation's installation page. Without it, Launchpad can't archive or delete a repo. `orders` and `emails` must also be added to the App's repositories there, because they were made by hand.
+
+### Done
+- `backend/`: API and worker, two processes from one signed image, with their own Postgres in namespace `launchpad`. The API is at http://launchpad.localhost/api (token in `~/.config/launchpad/api-header`).
+- **Create:** check, repo, code, build, image, gitops, healthy. **Release:** every new successful build on `main` is deployed by itself. **Delete:** typed name, and an explanation of what is lost.
+- One ApplicationSet runs every folder in `services/`. `orders` and `emails` moved over without a restart (same pods and volumes).
+
+### Proof (raw output in `docs/evidence/phase2/`, one run each)
+- **Real create with the worker killed (SIGKILL) once in all 7 steps:** live after 205 s. One repo, one starter commit, one GitOps commit.
+- **Good release:** 336 s from push to fully live, 120 s of it the canary pause. 0 of 611 requests failed.
+- **Release that crashes only in the cluster:** stopped, and Launchpad put the old digest back in Git by itself, 380 s after the push. 0 of 691 requests failed. Launchpad's own worker was upgraded in the middle of it.
+- **Requests:** the same request again returns the same run. A clash, a fourth service, a bad name and a delete during a create are refused with a reason.
+- **Tests (43):** the worker is killed before and after every outside call of a create, two kinds of undo, a stopped release and a delete. Two safety checks were removed on purpose, and the tests noticed.
+- **Memory:** API 85 MiB, Postgres 47 MiB. 5.1 GB still available on the laptop with three services. The worker is not in the list, it was restarting at that moment.
+
+### Not proven yet
+- Undo and delete on the running system, with the worker killed in every step.
+- Two identical requests at the same moment, live (so far only in the tests).
+- The 10 timed creates from Section 11 of `CLAUDE.md`. Better measured from the website's button, in Phase 3.
+
+### Next
+1. The permission above, then the live undo and delete tests with `backend/tests/live_kill.py`.
+2. Then Phase 3: the website, starting with your inspiration screenshots.
+
+### Decisions
+- **The lock on a run is a database lock, not a timer.** When the worker dies, Postgres frees the run at once.
+- **The run id marks everything a run makes** (repo description, commit messages, `values.yaml`). That is how a restarted worker recognises its own work, and how undo knows what it may remove.
+- **An undo deletes a repo only if it holds nothing but the starter code and no image was published.** Otherwise it archives it. A normal delete always archives.
+- **The signature must match the exact commit,** not only the workflow and the repo.
+- **Applications are called `svc-<name>`,** so a service named `loki` can't take over Self-Heal's `loki`.
+- **The namespace belongs to the service's chart,** so deleting a service in Git also removes its data. The confirmation says so.
+- **Time while the laptop is off doesn't count** towards a step's limit, or `make stop` would undo a half-finished create.
+- **One API token for now,** everyone is admin. Phase 3 replaces it with GitHub login and roles.
+- The App's key is in `launchpad-gitops` as a Sealed Secret: only this cluster can open it.
+
+### Problems and how they were solved
+- An empty answer from the cluster was read as "doesn't exist". A test found it.
+- Trouble with one service's repo would have held up the releases of all services after it. Each is now checked on its own.
+
 ## Phase 1: golden templates (finished 2026-12-23)
 
 ### Done
@@ -21,8 +63,8 @@
 - The scan has never had a vulnerable image to refuse, and no pull request build has run yet.
 - The router itself: it answers nobody on the ports tried, so "blocked" proves nothing there.
 
-### Next
-Phase 2: the create-service engine. The change it needed in Self-Heal is live since 2026-12-23 (commit `21c9dc3`): Argo CD's ApplicationSet controller now runs. It uses 30 MiB just after starting (limit 128 MiB), no other Argo CD pod restarted, and all 19 apps stayed Synced and Healthy.
+### Self-Heal
+The change Phase 2 needed is live since 2026-12-23 (commit `21c9dc3`): Argo CD's ApplicationSet controller now runs. It uses 30 MiB just after starting (limit 128 MiB), no other Argo CD pod restarted, and all 19 apps stayed Synced and Healthy.
 
 ### Decisions
 - **One namespace per service, `svc-<name>`,** with a network fence: no access to the rest of the cluster, the Kubernetes API or the home network.

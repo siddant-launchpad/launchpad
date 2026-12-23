@@ -1,0 +1,11 @@
+# Bad release of kill-test: commit b295bfd63b09bc9729007ee26ec70e4a53a33c8d pushed 2026-12-23T18:45:51+0530 while the good release was still running
+ 112.7s ('running', None, None)
+ 113.3s ('running', 'image', None)
+ 118.8s ('running', 'gitops', None)
+ 122.1s ('running', None, None)
+ 122.7s ('running', 'healthy', 'Waiting for Argo CD to deploy this version')
+ 194.6s ('running', 'healthy', 'Progressing: old replicas are pending termination')
+ 375.8s ('undoing', 'restore', None)
+ 380.2s ('undone', None, None)
+error: healthy: The new version was stopped: RolloutAborted: Rollout aborted update to revision 3: ReplicaSet "kill-test-5d5864499" has timed out progressing. | live commit: 6020a5c0 | digest: sha256:f67eeaeb58d4 | requests ok=691 failed=0
+{"service":"kill-test","visits":1305,"version":2}

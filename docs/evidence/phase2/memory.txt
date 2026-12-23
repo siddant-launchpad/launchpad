@@ -1,0 +1,12 @@
+# Memory after deploying Launchpad's backend, 2026-12-23T18:50:08+0530 (working set, Prometheus)
+launchpad      web-9dccf77d4-dk8kl                 13 MiB
+svc-orders     postgres-0                          31 MiB
+svc-emails     valkey-0                             5 MiB
+svc-emails     emails-5dc886b4db-nmzvn             64 MiB
+svc-orders     orders-599c9c4fbd-tqgjb             53 MiB
+launchpad      postgres-0                          47 MiB
+launchpad      api-6689b75957-fmwv8                85 MiB
+svc-kill-test  postgres-0                          32 MiB
+svc-kill-test  kill-test-5794ffb8d9-2zcwc          52 MiB
+svc-kill-test  kill-test-5d5864499-vd8zv            9 MiB
+laptop: available 5106 MB of 15158

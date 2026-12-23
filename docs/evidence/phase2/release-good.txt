@@ -3,3 +3,8 @@
  115.0s ('running', 'image', None)
  123.3s ('running', 'gitops', None)
  127.7s ('running', 'healthy', 'Waiting for Argo CD to deploy this version')
+ 188.7s ('running', 'healthy', 'Progressing: old replicas are pending termination')
+ 214.0s ('running', 'healthy', 'Paused: CanaryPauseStep')
+ 336.0s ('succeeded', None, None)
+error: None | live commit: 6020a5c0 | digest: sha256:f67eeaeb58d4 | requests ok=611 failed=0
+{"service":"kill-test","visits":778,"version":2}
