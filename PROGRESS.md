@@ -19,12 +19,14 @@
 - RAM: Traefik 31 MiB, test page 13 MiB. 5.0 GB still available.
 
 ### Not done
-- Early checks 1 to 4 live: they need a throwaway repo, a first signed image and a login attempt.
+- Early check 2: the first image was private. Check the organisation's "Package creation" setting, then publish under a new name to compare.
+- Early check 4: one login attempt by hand.
+- Remove `.github/workflows/signing-check.yml` and archive `launchpad-check` once check 2 is settled.
 - `make stop` was not run, because it pauses Self-Heal.
 - The Wi-Fi block was not tried from a second device.
 
 ### Next
-1. Early checks 1 to 4 live, with one throwaway repo (ask first).
+1. Finish early checks 2 and 4 (1 and 3 passed live).
 2. Phase 1.
 
 ### Decisions

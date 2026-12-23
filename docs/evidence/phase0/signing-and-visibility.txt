@@ -1,0 +1,19 @@
+# Run https://github.com/siddant-launchpad/launchpad-check/actions/runs/51292804470 (from the job log)
+a7a5078d00546dd42765892853d5334da0cb5450: digest: sha256:8b299a9f5275862b08e2ef01c949bed50d300709bbb0f6dbfc4343d8c6f66475 size: 523
+  REF: ghcr.io/siddant-launchpad/launchpad-check@sha256:8b299a9f5275862b08e2ef01c949bed50d300709bbb0f6dbfc4343d8c6f66475
+Verification for ghcr.io/siddant-launchpad/launchpad-check@sha256:8b299a9f5275862b08e2ef01c949bed50d300709bbb0f6dbfc4343d8c6f66475 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/launchpad-check/.github/workflows/build.yml@refs/heads/main", got "https://github.com/siddant-launchpad/launchpad/.github/workflows/signing-check.yml@refs/heads/main"
+refused, as expected
+Error: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRepository to be "someone-else/their-repo", got "siddant-launchpad/launchpad-check"
+refused, as expected
+
+# Can the image be read from outside?
+2026-12-23T14:32:59+05:30
+siddanthosalli99/demo-frontend anonymous: token=yes tags=200
+siddant-launchpad/launchpad-check anonymous: token=[{"code":"UNAUTHORIZED","message":"authentication required"}] tags=403
+siddant-launchpad/launchpad-check GitHub App token: token= tags=403
+GitHub App token (no Packages permission): token=yes tags=403
