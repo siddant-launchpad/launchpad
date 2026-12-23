@@ -1,0 +1,74 @@
+# A brand-new service: created with one request, and it had working alerts. 2026-12-24. Nothing about monitoring was set up by hand
+
+## Create
+02:59:58 one request: name invoices, template python-api. Nothing else is set up by hand
+run 3bc569056696 
+(the recording was interrupted here and restarted; Launchpad's own times are below)
+03:02:07   47.1s run: create 3bc569056696 running 22708ea healthy 
+03:02:30   69.6s run: create 3bc569056696 succeeded 22708ea  
+03:02:36   75.7s health: healthy
+03:06:04  284.2s run: release 0b4985a63d66 running c736d5e healthy 
+
+## What it had at 03:03:56, without any setup
+prometheusrule.monitoring.coreos.com/alerts
+prometheusrule.monitoring.coreos.com/goal
+prometheusservicelevel.sloth.slok.dev/goal
+podmonitor.monitoring.coreos.com/invoices
+configmap/dashboard
+configmap/kube-root-ca.crt
+7 alert rules in Prometheus:
+   ServiceHighErrorRate ok inactive
+   ServiceHighLatency ok inactive
+   ServiceDown ok inactive
+   ServiceCrashLooping ok inactive
+   ServiceOutOfMemory ok inactive
+   ServiceErrorBudgetBurn ok inactive
+   ServiceErrorBudgetBurn ok inactive
+dashboard file in Grafana:
+svc-invoices.json
+launch: succeeded 150.8 s {'check': 1.2, 'repo': 4.8, 'code': 4.5, 'build': 98.2, 'image': 9.8, 'gitops': 4.6, 'healthy': 22.5}
+
+## Version c736d5e: GET /orders in invoices really calls the service orders
+03:03:59 pushed c736d5e
+03:03:59    0.0s health: healthy
+03:03:59    0.0s version: 22708ea sha256:b43ced2aebaf
+03:03:59    0.0s alerts: []
+03:03:59    0.0s run: create 3bc569056696 succeeded 22708ea  
+03:05:48  109.0s health: releasing
+03:05:48  109.0s run: release 0b4985a63d66 running c736d5e image 
+03:06:00  121.3s run: release 0b4985a63d66 running c736d5e gitops 
+03:06:04  125.5s run: release 0b4985a63d66 running c736d5e healthy 
+03:09:12  313.0s health: healthy
+03:09:12  313.0s version: c736d5e sha256:d2a4c6e6b435
+03:09:12  313.0s run: release 0b4985a63d66 succeeded c736d5e  
+
+## Declare the dependency
+03:09:26 PUT /dependencies: invoices needs orders
+run 1915efbaf469 settings 
+refused as they should be:
+{"detail":"There is no other service named nope."} 422
+{"detail":"There is no other service named invoices."} 422
+invoices-56767d4c74-6hw6t   1/1   Running   0     2m27s
+2 minutes later the same pod still ran, with 0 restarts. Asked what deleting orders would do, the API now begins: 'Take orders away from the services that need it: invoices.'
+
+## 03:09:49: orders is crashed again as soon as it is up. invoices is asked twice a second, on / and /orders
+03:09:27    0.0s health: healthy
+03:09:27    0.0s version: c736d5e sha256:d2a4c6e6b435
+03:09:27    0.0s alerts: []
+03:09:27    0.0s run: settings 1915efbaf469 running  settings 
+03:09:41   14.4s run: settings 1915efbaf469 running  applied 
+03:10:26   59.7s alerts: ['ServiceErrorBudgetBurn']
+03:11:36  129.8s health: alerting
+03:11:36  129.8s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceHighLatency']
+03:11:40  133.9s run: settings 1915efbaf469 succeeded   
+03:11:47  140.1s alerts: ['ServiceHighErrorRate', 'ServiceHighLatency', 'ServiceErrorBudgetBurn']
+03:12:07  160.6s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceHighLatency']
+03:12:28  181.2s alerts: ['ServiceErrorBudgetBurn', 'ServiceHighErrorRate', 'ServiceHighLatency']
+03:12:48  201.8s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceHighLatency']
+03:12:59  212.1s alerts: ['ServiceErrorBudgetBurn', 'ServiceHighErrorRate', 'ServiceHighLatency']
+orders was crashed at:
+03:09:49 crash 1
+03:10:03 crash 2
+03:10:32 crash 3
+03:11:11 crash 4
+03:12:21 crash 5

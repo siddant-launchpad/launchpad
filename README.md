@@ -8,7 +8,7 @@
 
 You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign.
 
-**Status: Phases 0 to 4 are finished. Phase 5 is built and has one test left. Phases 6 to 8 are not built.** What is described here works and runs on my laptop. The rest is under [Not built yet](#not-built-yet).
+**Status: Phases 0 to 5 are finished, Phases 6 to 8 are not.** What is described here works and runs on my laptop. The rest is under [Not built yet](#not-built-yet).
 
 | The form | The security scorecard |
 |---|---|
@@ -16,7 +16,9 @@ You name the service and press Create. Launchpad makes a GitHub repo with starte
 
 ![The Metrics tab of a service: a firing alert about slow answers, and four charts](docs/images/metrics.png)
 
-*The Metrics tab while I made `orders` slow on purpose. Real data, 24 December 2026.*
+![The service map: invoices needs orders, orders needs its Postgres, with live health in every box](docs/images/map.png)
+
+*Top: the Metrics tab while I made `orders` slow on purpose. Below: the map while I crashed `orders`, and `invoices` alerted because it needs it. Real data, 24 December 2026.*
 
 ## How it works
 
@@ -60,6 +62,7 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | An unsigned image put into the GitOps repo by hand | Refused after 8 s. The old version answered 253 of 253 requests ([output](docs/evidence/phase4/bad-release.txt)) |
 | A brand-new service with those rules on | Healthy after 3 min 9 s, all 6 security checks pass. One run ([output](docs/evidence/phase4/new-service.txt)) |
 | A new release with those rules on | Healthy. 1435 of 1435 requests answered meanwhile ([output](docs/evidence/phase4/normal-release.txt)) |
+| A brand-new service, and then a fault in the service it needs | It had its alerts, goal and dashboard without any setup. Its alert fired 107 s after the fault began ([output](docs/evidence/phase5/brand-new-service.txt)) |
 | A release that fails under traffic | The canary check stopped it 58 s after half of the traffic went to it, and the old version is back in Git ([output](docs/evidence/phase5/canary-stops-bad-release.txt)) |
 | A release with a fault nobody touched at first | Not seen by the canary. The alert fired 95 s after people started to use the broken page ([output](docs/evidence/phase5/rollback.txt)) |
 | Rolling that release back through Git | Healthy after 95 s, about 3 s of it in the cluster. 797 of 797 requests to the other page answered. One run ([output](docs/evidence/phase5/rollback.txt)) |
@@ -98,7 +101,6 @@ make test
 
 | Phase | What is missing today |
 |---|---|
-| 5 | Built. Still to test: that a brand-new service has working alerts without any setup |
 | 6 | Self-healing: connecting any service to [Self-Heal](https://github.com/siddanthosalli99/Self-Heal) with one switch |
 | 7 | A temporary live copy for every pull request |
 | 8 | A public demo, end-to-end browser tests, a threat model, and a test from a clean clone |
