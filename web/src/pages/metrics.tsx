@@ -37,7 +37,7 @@ function Goal({ of: g, worker }: { of: api.Metrics["goal"]; worker: boolean }) {
   if (g.objective === null) return <p className="text-muted">Its goal shows up here a minute or two after the first start.</p>;
   const what = `Goal: ${+(g.objective * 100).toFixed(2)}% of ${worker ? "jobs" : "requests"} succeed.`;
   if (g.left === null) return <p>{what} <span className="text-muted">Nothing to count yet.</span></p>;
-  return <p>{what} <Status tone={g.left > 0 ? "good" : "bad"}>{g.left > 0 ? `${Math.floor(g.left * 100)}% of the allowed failures left` : "More failures than allowed"}</Status> <span className="text-muted">Counted over the two days that this laptop keeps.</span></p>;
+  return <p className="flex flex-wrap items-center gap-x-2">{what} <Status tone={g.left > 0 ? "good" : "bad"}>{g.left > 0 ? `${Math.floor(g.left * 100)}% of the allowed failures left` : "More failures than allowed"}</Status> <span className="text-muted">Counted over the two days that this laptop keeps.</span></p>;
 }
 
 export const PERIODS = [[1, "1 hour"], [6, "6 hours"], [24, "24 hours"]] as const;
