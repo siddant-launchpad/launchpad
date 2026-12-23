@@ -3,6 +3,8 @@
 name: signing-check
 on:
   workflow_call:
+    inputs:
+      image: { type: string, required: true }
 
 permissions: {}
 
@@ -15,7 +17,7 @@ jobs:
       packages: write   # push the image and its signature to GHCR
       id-token: write   # prove to Sigstore which workflow is signing
     env:
-      IMAGE: ghcr.io/${{ github.repository }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}
       ISSUER: https://token.actions.githubusercontent.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
