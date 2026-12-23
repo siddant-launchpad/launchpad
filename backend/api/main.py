@@ -14,14 +14,15 @@ from sqlalchemy import func, select, text
 
 from api import auth
 from api.auth import Developer, Viewer
-from core import config, names, watching
+from core import config, healer, names, watching
 from core.db import Audit, Log, Run, Service, Session
 from worker import engine
 
 app = FastAPI(title="Launchpad", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
 app.include_router(auth.router)
 HEALTH = {"Healthy": "healthy", "Progressing": "recovering", "Paused": "recovering"}
-BUSY = {"create": "launching", "release": "releasing", "rollback": "rolling back", "delete": "deleting"}
+BUSY = {"create": "launching", "release": "releasing", "rollback": "rolling back", "drill": "being tested",
+        "delete": "deleting"}
 Hours = Annotated[int, Query(ge=1, le=48)]   # Prometheus and Loki keep two days
 
 
@@ -50,6 +51,22 @@ class Target(BaseModel):
 
 class Dependencies(BaseModel):
     depends_on: list[str]
+
+
+class Healing(BaseModel):
+    level: Literal["watch", "ask", "auto"] | None   # null = off
+
+
+class Tests(BaseModel):
+    on: bool
+
+
+class Drill(BaseModel):
+    fault: Literal["errors", "latency", "stuck"]
+
+
+class Answer(BaseModel):
+    approve: bool
 
 
 def show_run(run):
@@ -87,6 +104,14 @@ def scorecard(v):
             **{check: v.security.get(check) for check in ("limits", "probes", "locked")}}
 
 
+def protection(v):
+    """How it is protected, and what a healer needs to do its work. None = not checked yet."""
+    p, sec = v.protection, v.security
+    return {"level": p.get("level"), "confirmed": p.get("confirmed", False), "problem": p.get("problem"),
+            "readiness": {"rollout": True if v.phase else None, "probes": sec.get("probes"), "limits": sec.get("limits"),
+                          "metrics": p.get("measured"), "tests": p.get("test_safe")}}
+
+
 def show_service(s, v, user):
     latest = s.scalar(select(Run).where(Run.service_id == v.id).order_by(Run.created_at.desc()).limit(1))
     word, message = health(v, latest if latest and latest.finished_at is None else None)
@@ -94,6 +119,7 @@ def show_service(s, v, user):
             "name": v.name, "template": v.template, "postgres": v.postgres, "valkey": v.valkey, "owner": v.owner,
             "status": v.status, "commit": v.commit, "digest": v.digest, "created_at": v.created_at,
             "security": scorecard(v), "depends_on": v.depends_on, "alerts": v.alerts,
+            "protection": protection(v),
             "url": f"http://{v.name}.localhost" if v.template == "python-api" else None,
             "repo": f"https://github.com/{config.ORG}/{v.name}", "latest_run": latest and show_run(latest)}
 
@@ -327,7 +353,76 @@ def set_dependencies(name: str, body: Dependencies, user: Developer):
         known = set(s.scalars(select(Service.name).where(Service.status != "gone"))) - {name}
         if unknown := set(wanted) - known:
             raise HTTPException(422, f"There is no other service named {', '.join(sorted(unknown))}.")
-        return start_change(s, name, user, "settings", lambda v: {"depends_on": wanted, "before": v.depends_on})
+        return start_change(s, name, user, "settings", lambda v: {"depends_on": wanted, "before": {"depends_on": v.depends_on}})
+
+
+# ---- healing ----
+@app.put("/api/services/{name}/healing", status_code=202)
+def set_healing(name: str, body: Healing, user: Developer):
+    with Session.begin() as s:
+        return start_change(s, name, user, "settings",
+                            lambda v: {"healing": body.level, "before": {"healing": v.protection.get("level")}})
+
+
+@app.put("/api/services/{name}/tests", status_code=202)
+def set_tests(name: str, body: Tests, user: Developer):
+    """The switches that break a service on purpose. They need a new pod."""
+    with Session.begin() as s:
+        return start_change(s, name, user, "settings",
+                            lambda v: {"tests": body.on, "before": {"tests": bool(v.protection.get("test_safe"))}})
+
+
+@app.post("/api/services/{name}/drill", status_code=202)
+def test_protection(name: str, body: Drill, user: Developer):
+    def data(v):
+        fits = {"python-api": ("errors", "latency"), "python-worker": ("stuck",)}[v.template]
+        word, _ = health(v, None)
+        for bad, why in ((body.fault not in fits, f"This test doesn't fit {name}. Choose from: {', '.join(fits)}."),
+                         (not v.protection.get("test_safe"), f"{name} is not safe to test: its test switches are off."),
+                         (not v.protection.get("confirmed"), "The healer has not confirmed that it protects this service."),
+                         (word != "healthy", f"{name} is not healthy now. Test it when it is.")):
+            if bad:
+                raise HTTPException(409, why)
+        return {"fault": body.fault, "level": v.protection["level"]}
+    with Session.begin() as s:
+        return start_change(s, name, user, "drill", data)
+
+
+def from_healer(ask, *args):
+    try:
+        return ask(*args)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise HTTPException(404, "This question was answered already, or it has ended.") from exc
+        raise HTTPException(503, "The healer gave no useful answer.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "The healer doesn't answer. It may still be repairing: it doesn't need this website.") from exc
+
+
+@app.get("/api/incidents")
+def list_incidents(user: Viewer, service: Annotated[str | None, Query(max_length=63)] = None):
+    found = from_healer(healer.incidents, healer.target(service) if service else None)
+    with Session() as s:
+        live = {healer.target(v.name): v for v in s.scalars(select(Service).where(Service.status != "gone"))}
+    for incident in found:
+        v = live.get(incident["service"])
+        incident["may_answer"] = bool(incident["approval"]) and (user.may_manage(v) if v else user.role == "admin")
+    return found
+
+
+@app.post("/api/approvals/{approval}")
+def answer_healer(approval: str, body: Answer, user: Developer):
+    incident = next((i for i in list_incidents(user) if (i["approval"] or {}).get("id") == approval), None)
+    if incident is None:
+        raise HTTPException(404, "This question was answered already, or it has ended.")
+    if not incident["may_answer"]:
+        raise HTTPException(403, "Only the owner of this service or an admin can answer.")
+    result = from_healer(healer.answer, approval, body.approve, user.login)
+    with Session.begin() as s:
+        s.add(Audit(actor=user.login, action="approve fix" if body.approve else "reject fix",
+                    service=incident["service"].split("/")[-1],
+                    detail={"incident": incident["id"], "runbook": incident["approval"]["runbook"], "result": result}))
+    return {"result": result}
 
 
 @app.middleware("http")

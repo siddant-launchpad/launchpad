@@ -20,13 +20,16 @@ FLOWS = {"create": ["check", "repo", "code", "build", "image", "gitops", "health
          "release": ["image", "gitops", "healthy"],
          "rollback": ["image", "gitops", "healthy"],
          "settings": ["settings", "applied"],
+         "drill": ["break_it", "noticed", "repaired", "clean_up"],
          "delete": ["remove_gitops", "wait_gone", "remove_repo"]}
 # What undoes a step that was started. A step that never started has nothing to undo.
 UNDO = {"create": [("gitops", "remove_gitops"), ("gitops", "wait_gone"), ("repo", "remove_repo")],
-        "release": [("gitops", "restore")], "rollback": [("gitops", "restore")], "settings": [("settings", "restore")]}
+        "release": [("gitops", "restore")], "rollback": [("gitops", "restore")], "settings": [("settings", "restore")],
+        "drill": [("break_it", "clean_up")]}
 VERSIONED = {"create", "release", "rollback"}   # these change which version is live
-CLEANUPS = {"remove_gitops", "wait_gone", "remove_repo", "restore"}
-MINUTES = {"build": 30, "healthy": 30}   # how long a step may take. Both depend on the internet connection
+CLEANUPS = {"remove_gitops", "wait_gone", "remove_repo", "restore", "clean_up"}
+MINUTES = {"build": 30, "healthy": 30,   # how long a step may take. Both depend on the internet connection
+           "noticed": 6, "repaired": 14}   # an approval ends after 12
 DEFAULT_MINUTES, CLEANUP_MINUTES = 10, 30
 
 

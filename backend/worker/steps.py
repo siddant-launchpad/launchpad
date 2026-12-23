@@ -2,22 +2,27 @@
 
 Launchpad recognises its work by the run id: it is in the repo's description, in the commit messages and in values.yaml.
 """
+import hashlib
+import hmac
 import json
 import re
 import subprocess
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from secrets import token_urlsafe
 
+import httpx
 import yaml
 
-from core import config, outside
+from core import config, healer, outside
 from core.errors import NotYet, Permanent
 from core.github import GitHub, GitHubError
 
 gh = GitHub()
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
-DEPENDS_ON = re.compile(r"^dependsOn:.*\n?", re.MULTILINE)
+CONTRACT = "selfheal.launchpad"   # the prefix of labels and annotations, docs/healing-contract.md
 KINDS = {"python-api": "api", "python-worker": "worker"}
 
 
@@ -198,45 +203,189 @@ def healthy(job):
 
 
 # ---- settings ----
-def set_dependencies(job, names, message):
+def change_values(job, change, message, more=()):
+    """Change one-line settings in the service's values.yaml: {key: new value, or None to take the line out}."""
     head = gh.head(config.GITOPS_REPO)
     path = folder(job.name, "values.yaml")
     values = gh.read(config.GITOPS_REPO, path, head)
     if values is None:
         raise Permanent(f"The GitOps repo has no service named {job.name}.")
-    rest = DEPENDS_ON.sub("", values)
-    changed = rest.rstrip("\n") + f"\ndependsOn: {json.dumps(names)}\n" if names else rest
-    try:
-        fits = yaml.safe_load(changed).get("dependsOn", []) == names
-    except yaml.YAMLError:
-        fits = False
-    if not fits:
-        raise Permanent(f"{path} in the GitOps repo was edited by hand, and Launchpad can't change dependsOn in there.")
-    if changed != values:
-        gh.commit(config.GITOPS_REPO, head, {path: changed}, f"{job.name}: {message}\n\n{signed_by(job)}")
+    text = values
+    for key, value in change(yaml.safe_load(values)).items():
+        text = re.sub(rf"^{key}:.*\n?", "", text, flags=re.MULTILINE)
+        if value is not None:
+            text = text.rstrip("\n") + f"\n{key}: {json.dumps(value)}\n"
+        try:
+            fits = yaml.safe_load(text).get(key) == value
+        except yaml.YAMLError:
+            fits = False
+        if not fits:
+            raise Permanent(f"{path} in the GitOps repo was edited by hand, and Launchpad can't change {key} in there.")
+    files = dict(more) | ({path: text} if text != values else {})
+    if files:
+        gh.commit(config.GITOPS_REPO, head, files, f"{job.name}: {message}\n\n{signed_by(job)}")
+
+
+def with_level(level):
+    def change(values):
+        # Limits that somebody set by hand stay
+        kept = {k: v for k, v in (values.get("healing") or {}).items() if k not in ("enabled", "level")}
+        return {"healing": {"enabled": True, "level": level} | kept if level else {"enabled": False} | kept if kept else None}
+    return change
+
+
+def faults_token(name):
+    """The service's test switches open with this. Made from Launchpad's own key, so it needs no place to be kept."""
+    return hmac.new(config.GITHUB_KEY_FILE.read_bytes(), f"faults:{name}".encode(), hashlib.sha256).hexdigest()
+
+
+def with_token(job):
+    """The service's sealed secret, with the token added. Other passwords in it stay as they are: nobody can read them."""
+    path = folder(job.name, "sealed-secret.yaml")
+    sealed = yaml.safe_load(outside.seal(job.name, {"faults-token": faults_token(job.name)}))
+    if old := gh.read(config.GITOPS_REPO, path, "main"):
+        old = yaml.safe_load(old)
+        old["spec"]["encryptedData"] |= sealed["spec"]["encryptedData"]
+        sealed = old
+    return {path: yaml.safe_dump(sealed, sort_keys=False, width=10**6)}
+
+
+def apply_settings(job, wanted):
+    if "depends_on" in wanted:
+        names = wanted["depends_on"]
+        change_values(job, lambda _: {"dependsOn": names or None}, f"depends on {', '.join(names) or 'nothing'}")
+    elif "healing" in wanted:
+        change_values(job, with_level(wanted["healing"]), f"healing {wanted['healing'] or 'off'}")
+    else:
+        on = wanted["tests"]
+        change_values(job, lambda _: {"faults": {"enabled": True} if on else None}, f"test switches {'on' if on else 'off'}",
+                      with_token(job) if on else {})
 
 
 def settings(job):
-    names = job.data["depends_on"]
-    set_dependencies(job, names, f"depends on {', '.join(names) or 'nothing'}")
+    apply_settings(job, job.data)
 
 
 def depends_on(rollout):
-    text = rollout["metadata"].get("annotations", {}).get("selfheal.launchpad/depends-on", "")
+    text = rollout["metadata"].get("annotations", {}).get(f"{CONTRACT}/depends-on", "")
     return [name for name in text.split(",") if name]
+
+
+def level_of(rollout):
+    """The healing level the cluster shows. None: it has not opted in."""
+    meta = rollout["metadata"]
+    if meta.get("labels", {}).get(f"{CONTRACT}/enabled") != "true":
+        return None
+    return meta.get("annotations", {}).get(f"{CONTRACT}/level", "watch")
+
+
+def test_safe(rollout):
+    env = rollout["spec"]["template"]["spec"]["containers"][0].get("env", [])
+    return any(entry["name"] == "FAULTS_TOKEN" for entry in env)
 
 
 def applied(job):
     rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{job.name}/rollouts/{job.name}")
-    if rollout is None or depends_on(rollout) != job.data["depends_on"]:
-        raise NotYet("Waiting for Argo CD to apply the commit")
+    waiting = NotYet("Waiting for Argo CD to apply the commit")
+    if rollout is None:
+        raise waiting
+    if "depends_on" in job.data:
+        if depends_on(rollout) != job.data["depends_on"]:
+            raise waiting
+    elif "healing" in job.data:
+        if level_of(rollout) != job.data["healing"]:
+            raise waiting
+        seen = healer.protection(job.name, job.data["healing"])
+        if job.data["healing"] and not seen["confirmed"]:
+            raise NotYet(seen["problem"])
+    else:   # this one starts a new pod
+        status = rollout.get("status", {})
+        if test_safe(rollout) != job.data["tests"] or status.get("observedGeneration") != str(rollout["metadata"]["generation"]):
+            raise waiting
+        if status.get("abort"):
+            raise Permanent(f"The new pod was stopped: {status.get('message')}")
+        if status.get("phase") != "Healthy":
+            raise NotYet(f"{status.get('phase', 'Starting')}: {status.get('message', 'waiting for the new pod')}")
+
+
+# ---- test protection ----
+def call_service(job, method, path, **more):
+    return httpx.request(method, f"http://{job.name}.svc-{job.name}:8000{path}", timeout=8, **more)
+
+
+def switch(job, seconds):
+    r = call_service(job, "POST", f"/faults/{job.data['fault']}", params={"seconds": seconds},
+                     headers={"X-Fault-Token": faults_token(job.name)})
+    if r.status_code in (403, 404):
+        raise Permanent(f"{job.name} doesn't accept the test switch. Switch tests off and on again in its settings.")
+    r.raise_for_status()
+
+
+def use_it(job, times=12):
+    """What its users would do meanwhile. Without requests there is nothing to notice. Counts the good, quick answers."""
+    if job.template == "python-worker":
+        return times if all(call_service(job, "POST", "/jobs", json={"test": True}).is_success for _ in range(2)) else 0
+
+    def once(_):
+        try:
+            answer = call_service(job, "GET", "/")
+            return answer.is_success and answer.elapsed.total_seconds() < 1
+        except httpx.HTTPError:
+            return False
+    with ThreadPoolExecutor(4) as pool:
+        return sum(pool.map(once, range(times)))
+
+
+def break_it(job):
+    """The switch ends by itself after 9 minutes, whatever happens to Launchpad."""
+    switch(job, 540)
+    return {"broken_at": time.time()}
+
+
+def story(job):
+    """The healer's incident about this test, or None."""
+    found = [i for i in healer.incidents(healer.target(job.name)) if i["started"] > job.data["broken_at"]]
+    return found[-1] if found else None
+
+
+def noticed(job):
+    use_it(job)
+    if not (seen := story(job)):
+        raise NotYet("Its users get bad answers. Waiting for the alert", 2)
+    return {"incident": seen["id"], "noticed_after": round(seen["started"] - job.data["broken_at"])}
+
+
+def repaired(job):
+    use_it(job)
+    seen = next((i for i in healer.incidents(healer.target(job.name)) if i["id"] == job.data["incident"]), None)
+    if seen is None:
+        raise NotYet("Waiting for the healer")
+    after = round(seen["events"][-1]["ts"] - job.data["broken_at"])
+    if seen["state"] == "healed":
+        return {"repaired_after": after, "outcome": "It was repaired, and the alert stayed clear for a minute."}
+    if seen["state"] == "asking":
+        raise NotYet("The healer has a fix and waits for your answer on the Incidents page", 5)
+    if seen["state"] in ("needs_human", "rejected"):
+        why = next((e.get("why") or e.get("reason") or e.get("error") for e in reversed(seen["events"])
+                    if e.get("why") or e.get("reason") or e.get("error")), "it gave no reason")
+        if job.data["level"] == "watch":
+            return {"outcome": f"It was noticed and explained, and nothing was changed: {why}"}
+        raise Permanent(f"The healer did not repair it: {why}")
+    raise NotYet("The healer is at work", 3)
+
+
+def clean_up(job):
+    """Switch the fault off, whatever the healer did, and see that the service is well."""
+    switch(job, 0)
+    if job.template != "python-worker" and use_it(job, 8) < 8:
+        raise NotYet(f"Waiting until {job.name} answers well again", 3)
 
 
 # ---- undo and delete ----
 def restore(job):
     """After a stopped change: Git must name what is really running."""
     if job.kind == "settings":
-        return set_dependencies(job, job.data["before"], "back to its dependencies from before")
+        return apply_settings(job, job.data["before"])
     head = gh.head(config.GITOPS_REPO)
     path = folder(job.name, "values.yaml")
     values = gh.read(config.GITOPS_REPO, path, head)

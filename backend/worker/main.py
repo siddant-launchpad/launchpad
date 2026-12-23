@@ -8,11 +8,11 @@ from pathlib import Path
 import yaml
 from sqlalchemy import func, null, update
 
-from core import config, outside, watching
+from core import config, healer, outside, watching
 from core.db import Service, Session
 from core.errors import Permanent
 from worker import engine
-from worker.steps import depends_on, folder, gh
+from worker.steps import depends_on, folder, gh, level_of, test_safe
 
 log = logging.getLogger("worker")
 ALIVE = Path("/tmp/worker-alive")   # the liveness probe checks its age
@@ -47,10 +47,10 @@ def watch_health():
     with Session() as s:
         running = engine.services(s, "creating", "live", "deleting", "stuck")
     try:
-        firing = watching.alerts()
+        firing, measured = watching.alerts(), watching.measured()
     except Exception as exc:   # not knowing is not the same as no alerts
         log.warning("can't read the alerts: %s", exc)
-        firing = None
+        firing = measured = None
     for v in running:
         try:
             rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{v.name}/rollouts/{v.name}")
@@ -59,10 +59,14 @@ def watch_health():
             continue
         status = (rollout or {}).get("status", {})
         security = settings(rollout["spec"]["template"]["spec"]) if rollout else {}
+        protection = healer.protection(v.name, level_of(rollout) if rollout else None) | {
+            "test_safe": bool(rollout) and test_safe(rollout),
+            "measured": None if measured is None else f"svc-{v.name}" in measured}
         with Session.begin() as s:
             s.execute(update(Service).where(Service.id == v.id).values(
                 phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now(),
-                security=Service.security.concat(security), depends_on=depends_on(rollout) if rollout else [],
+                security=Service.security.concat(security), protection=protection,
+                depends_on=depends_on(rollout) if rollout else [],
                 alerts=null() if firing is None else firing.get(f"svc-{v.name}", [])))
 
 

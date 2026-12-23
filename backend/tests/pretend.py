@@ -5,6 +5,7 @@ or just after it took effect but before Launchpad could save that. The second is
 """
 import base64
 import json
+from datetime import timedelta
 
 import httpx
 import psycopg
@@ -12,7 +13,7 @@ import pytest
 import yaml
 from sqlalchemy import text
 
-from core import config, outside, watching
+from core import config, healer, outside, watching
 from core.db import Base, Run, Session, engine
 from core.github import GitHub
 from worker import engine as workflows
@@ -23,12 +24,59 @@ class Killed(BaseException):
     """The worker process is gone. Not an Exception, so no code can catch it by accident."""
 
 
+class OneAfterTheOther:
+    def __init__(self, _):
+        self.map = map
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+
+class Healer:
+    """The healer's API, and the service whose test switch it repairs."""
+
+    def __init__(self, world):
+        self.world, self.stories, self.broken, self.answers, self.state = world, [], None, [], "healed"
+
+    def level(self, target):
+        rollout = self.world.cluster(f"/namespaces/{target.split('/')[0]}/rollouts")
+        return steps.level_of(rollout) if rollout else None
+
+    def ask(self, method, path, **more):
+        if path.startswith("/protection/"):
+            level = self.level(path.removeprefix("/protection/"))
+            seen = {"opted_in": True, "level": level, "problem": "", "may_change": True}
+            return seen if level else {"opted_in": False}
+        if path == "/incidents":
+            wanted = more["params"].get("service")
+            return [json.loads(json.dumps(i)) for i in self.stories if wanted in (None, i["service"])]
+        self.answers.append((path, more["json"]))
+        return {"result": "approved"}
+
+    def service(self, job, method, path, **more):
+        """The service itself: broken until the healer or the clean-up helps."""
+        if path.startswith("/faults/"):
+            on = more["params"]["seconds"] > 0
+            self.broken = path.split("/")[-1] if on else None
+            if on:
+                known = {"event": "alert_received", "ts": 9e9, "status": "firing"}
+                self.stories = [{"id": "i1", "started": 9e9, "alert": "ServiceHighErrorRate", "service": healer.target(job.name),
+                                 "state": self.state, "approval": None, "events": [known | {"why": "a reason"}]}]
+        answer = httpx.Response(500 if self.broken and path == "/" else 200, request=httpx.Request(method, "http://x"))
+        answer.elapsed = timedelta(0)
+        return answer
+
+
 class World:
     def __init__(self):
         self.repos, self.files, self.log = {}, {}, []
         self.commits, self.trees, self.count = {}, {}, 0
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
         self.alerts = {}
+        self.healer = Healer(self)
         self.unreachable, self.packages, self.denied, self.tried = set(), 106, None, "new"
         self.container = {"resources": {"limits": {"cpu": "1", "memory": "1Mi"}}, "livenessProbe": {}, "readinessProbe": {},
                           "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True}}
@@ -175,7 +223,14 @@ class World:
         container = {"image": "x@" + steps.DIGEST.search(values)[0]} | self.container
         names = ",".join(yaml.safe_load(values).get("dependsOn", []))
         notes = {"selfheal.launchpad/depends-on": names} if names else {}
-        return {"metadata": {"generation": 2, "annotations": notes}, "status": {"observedGeneration": "2"} | self.rollout,
+        healing, labels = yaml.safe_load(values).get("healing") or {}, {}
+        if healing.get("enabled"):
+            labels["selfheal.launchpad/enabled"] = "true"
+            notes["selfheal.launchpad/level"] = healing["level"]
+        if (yaml.safe_load(values).get("faults") or {}).get("enabled"):
+            container["env"] = [{"name": "FAULTS_TOKEN"}]
+        return {"metadata": {"generation": 2, "annotations": notes, "labels": labels},
+                "status": {"observedGeneration": "2"} | self.rollout,
                 "spec": {"template": {"spec": {"securityContext": {"runAsNonRoot": True}, "containers": [container]}}}}
 
 
@@ -187,9 +242,15 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(outside, "image_digest", wrap("image_digest", lambda name, tag: w.digest_of(tag)))
     monkeypatch.setattr(outside, "verify_signature", wrap("verify", lambda *a: None))
     monkeypatch.setattr(outside, "sbom_packages", wrap("sbom", lambda *a: w.packages))
-    monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: f"sealed {sorted(values)}"))
+    monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: json.dumps(
+        {"kind": "SealedSecret", "spec": {"encryptedData": {key: f"sealed {key}" for key in sorted(values)}}})))
     monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
     monkeypatch.setattr(watching, "alerts", wrap("alerts", lambda: w.alerts))
+    monkeypatch.setattr(watching, "measured", lambda: {"svc-orders"})
+    monkeypatch.setattr(healer, "ask", lambda *a, **more: w.boundary("healer", lambda: w.healer.ask(*a, **more)))
+    monkeypatch.setattr(steps, "call_service", lambda *a, **more: w.boundary("service", lambda: w.healer.service(*a, **more)))
+    monkeypatch.setattr(steps, "faults_token", lambda name: f"token of {name}")
+    monkeypatch.setattr(steps, "ThreadPoolExecutor", OneAfterTheOther)   # a killed worker has no other threads
     fresh = GitHub(transport=httpx.MockTransport(w.github))
     monkeypatch.setattr(GitHub, "_new_token", lambda self, **limits: self._check(self.http.post(
         "/app/installations/1/access_tokens", json=limits))["token"])

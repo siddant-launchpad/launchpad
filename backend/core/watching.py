@@ -44,6 +44,13 @@ def alerts():
     return found
 
 
+def measured():
+    """The namespaces whose service gives numbers that an alert can use."""
+    found = ask(f"{config.PROMETHEUS}/api/v1/query", {"query":
+                'count by (namespace) ({__name__=~"http_requests_total|worker_queue_depth", namespace=~"svc-.+"})'})["result"]
+    return {x["metric"]["namespace"] for x in found}
+
+
 def charts(name, template, window):
     """Title, unit, query, and the line where trouble starts."""
     ns = f'namespace="svc-{name}"'

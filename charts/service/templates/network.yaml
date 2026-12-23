@@ -31,6 +31,10 @@ spec:
         {{- end }}
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
         - namespaceSelector: { matchLabels: { launchpad/service: "true" } }
+        {{- if .Values.faults.enabled }}
+        # Launchpad's worker, for "Test protection"
+        - { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: launchpad } }, podSelector: { matchLabels: { app: worker } } }
+        {{- end }}
       ports: [{ port: 8000, protocol: TCP }]
   egress:
     - to: [{ namespaceSelector: { matchLabels: { launchpad/service: "true" } } }]

@@ -31,3 +31,5 @@ SEAL_CERT = os.getenv("SEAL_CERT", "http://sealed-secrets-controller.kube-system
 KUBE_API = os.getenv("KUBE_API", "https://kubernetes.default.svc")
 PROMETHEUS = os.getenv("PROMETHEUS", "http://kube-prometheus-stack-prometheus.monitoring:9090")
 LOKI = os.getenv("LOKI", "http://loki.logging:3100")
+HEALER = os.getenv("HEALER", "http://healer.healing:8080")
+HEALER_TOKEN = os.getenv("HEALER_TOKEN", "")
