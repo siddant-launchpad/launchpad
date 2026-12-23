@@ -3,7 +3,7 @@ import re
 
 PATTERN = re.compile(r"[a-z][a-z0-9-]{1,28}[a-z0-9]")   # the same rule as templates/render.sh
 RESERVED = {
-    "launchpad", "launchpad-gitops", "launchpad-check",   # existing repos and the website's address
+    "launchpad", "launchpad-gitops", "launchpad-check", "python-base",   # existing repos, images and the website's address
     "postgres", "valkey",                                 # names the chart uses inside every service's namespace
     "api", "admin", "app", "auth", "web", "www", "localhost", "grafana", "prometheus", "argocd", "traefik",
 }
