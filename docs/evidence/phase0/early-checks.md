@@ -5,15 +5,15 @@
 | # | Question | Docs | Live |
 |---|---|---|---|
 | 1 | Can the GitHub App create repos and commit workflow files with few permissions? | Yes | **Yes.** The App created a repo and committed a workflow file. Writing to `launchpad` was refused (403) |
-| 2 | Are new GHCR packages public? | No, private by default | **No, the first image was private.** Still open: does the organisation's "Package creation" setting change that? |
+| 2 | Are new GHCR packages public? | No, private by default | **Yes, if the organisation allows Public packages.** The first image was private; a second one, published after checking that setting, was public at once |
 | 3 | Which identity does Cosign record for a reusable workflow? | The reusable workflow's | **The reusable workflow's.** The wrong identity and the wrong calling repo were both refused |
-| 4 | Does GitHub login work with our localhost address? | Must match exactly | **Not yet**, needs a login attempt |
+| 4 | Does GitHub login work with our localhost address? | Must match exactly | **Yes.** GitHub returned to `http://launchpad.localhost/api/auth/callback` with a code |
 | 5 | Does `*.localhost` resolve? | - | Yes: `curl`, the system resolver and the browser (Chromium-based) |
 
 **1. Permissions.** Creating repos needs only "Repository creation" (write), not the much wider "Administration". Pushing code needs "Contents" (write), and files in `.github/workflows` also need "Workflows" (write). The App automatically gets access to repos it creates.
 Open point for Phase 2: archiving a repo, or deleting one during an undo, needs "Administration". Decide then.
 
-**2. GHCR.** The docs say a first publish is private. In Self-Heal one package linked to a public repo was public straight away, so test it. Making a package public is a web page action, and it can't be reversed. If ours start private, the cluster and Kyverno need a read-only pull secret.
+**2. GHCR.** The docs say a first publish is private. In practice an image published by a workflow in a public repo starts public when Organisation settings > Packages > Package creation allows Public. So the cluster and Kyverno need no pull credential. An image that started private stays private until someone changes it by hand. The template check in Phase 1 must confirm that a new image is public.
 
 **3. Signing identity.** Fulcio uses `job_workflow_ref`, so the certificate should say
 `https://github.com/siddant-launchpad/launchpad/.github/workflows/<file>.yml@refs/heads/main`, issuer `https://token.actions.githubusercontent.com`.

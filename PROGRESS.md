@@ -1,6 +1,6 @@
 # Progress
 
-## Session 1: 2026-12-23 (Phase 0: "Done when" met, early checks 1-4 still open)
+## Session 1: 2026-12-23 (Phase 0: finished)
 
 ### Done
 - Section 3 of `CLAUDE.md` checked against the Self-Heal code and the live cluster: still true. All 13 Self-Heal apps Synced and Healthy.
@@ -18,16 +18,20 @@
 - The page opens from the laptop (`curl` and browser). It is blocked through the laptop's Wi-Fi address and from other pods.
 - RAM: Traefik 31 MiB, test page 13 MiB. 5.0 GB still available.
 
-### Not done
-- Early check 2: the first image was private. Check the organisation's "Package creation" setting, then publish under a new name to compare.
-- Early check 4: one login attempt by hand.
-- Remove `.github/workflows/signing-check.yml` and archive `launchpad-check` once check 2 is settled.
-- `make stop` was not run, because it pauses Self-Heal.
-- The Wi-Fi block was not tried from a second device.
+### Early checks: all five pass live
+Details in `docs/evidence/phase0/early-checks.md`. The two that shape later work:
+- New images are public without a manual step, but only because the organisation allows Public packages.
+- The Kyverno policy must check the shared workflow's identity **and** the calling repository.
+
+### Not tested
+- `make stop`, because it pauses Self-Heal.
+- The Wi-Fi block from a second device.
+
+### Left over
+- `launchpad-check` is archived. It and its two test images can be deleted by hand.
 
 ### Next
-1. Finish early checks 2 and 4 (1 and 3 passed live).
-2. Phase 1.
+Phase 1: golden templates.
 
 ### Decisions
 - **An Argo CD project fences Launchpad in:** its Applications can't deploy into Self-Heal's namespaces by accident.
