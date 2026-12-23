@@ -9,6 +9,7 @@
 - The `siddant-launchpad` organisation exists (free plan).
 - Both repos created with Terraform (6 resources, no drift afterwards) and pushed. `main` can't be deleted or force-pushed. Actions are off in `launchpad-gitops`, and `launchpad` accepts only actions pinned by SHA.
 - Argo CD runs Gateway API, Traefik and the test page.
+- GitHub App `launchpad-siddant` (App ID 6358917) created and installed. It can write to `launchpad-gitops` and is refused on `launchpad` (`docs/evidence/phase0/github-app.txt`). Its key is in `~/.config/launchpad/github-app.pem`, outside the repo.
 
 ### Proof (raw output in `docs/evidence/phase0/`)
 - **A commit changed the page on http://launchpad.localhost after 62 s** (one run). Argo CD checks Git about once a minute.
@@ -18,14 +19,13 @@
 - RAM: Traefik 31 MiB, test page 13 MiB. 5.0 GB still available.
 
 ### Not done
-- Early checks 1 to 4 live: they need the GitHub App and a first image.
+- Early checks 1 to 4 live: they need a throwaway repo, a first signed image and a login attempt.
 - `make stop` was not run, because it pauses Self-Heal.
 - The Wi-Fi block was not tried from a second device.
 
 ### Next
-1. GitHub App (by hand), installed on `launchpad-gitops` only.
-2. Early checks 1 to 4 live, with one throwaway repo (ask first).
-3. Phase 1.
+1. Early checks 1 to 4 live, with one throwaway repo (ask first).
+2. Phase 1.
 
 ### Decisions
 - **An Argo CD project fences Launchpad in:** its Applications can't deploy into Self-Heal's namespaces by accident.

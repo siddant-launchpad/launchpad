@@ -1,0 +1,6 @@
+# GitHub App launchpad-siddant (App ID 6358917), checked 2026-12-23 with a one-hour installation token, revoked afterwards
+permissions: actions=read contents=write metadata=read repository_creation=write workflows=write
+installed on: siddant-launchpad, selected repositories
+reachable repos: siddant-launchpad/launchpad-gitops
+write to launchpad-gitops: 201 (allowed)
+write to launchpad: 403 (refused)
