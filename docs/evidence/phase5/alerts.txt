@@ -1,0 +1,89 @@
+# Alerts on the running system, 2026-12-24. Nobody set up an alert: they come with the shared chart.
+# The services existed already and got the chart by a commit. Each fault was switched on through the service's own test switch.
+
+## orders: every answer 2 s late for 420 s
+orders: every answer 2 s late for 420 s, traffic twice a second
+latency 200
+02:20:24    0.0s health: healthy
+02:20:24    0.0s version: f83b7a4 sha256:43076a4efde9
+02:20:24    0.0s alerts: []
+02:20:24    0.0s run: release 495d320dbc43 succeeded f83b7a4  
+02:21:59   94.7s health: alerting
+02:21:59   94.7s alerts: ['ServiceHighLatency']
+02:28:24  479.7s health: healthy
+02:28:24  479.7s alerts: []
+02:32:22  718.4s health: recovering
+answers: {'/ 200': 720, '/ 503': 10}
+
+## emails: worker stuck for 420 s, 3 jobs waiting
+emails: worker stopped working for 420 s, 3 jobs added
+stuck 200
+job 202
+job 202
+job 202
+02:20:23    0.0s health: healthy
+02:20:23    0.0s version: 85791b8 sha256:0b64f1c46881
+02:20:23    0.0s alerts: []
+02:20:23    0.0s run: release e462d657f555 succeeded 85791b8  
+02:23:55  212.0s health: alerting
+02:23:55  212.0s alerts: ['ServiceQueueStuck']
+02:27:51  448.7s health: healthy
+02:27:51  448.7s alerts: []
+answers: {}
+
+## emails: memory leak
+02:32:05 emails: memory leak on, 5 MiB a second
+memory_leak 200
+02:32:07    0.0s health: healthy
+02:32:07    0.0s version: 85791b8 sha256:0b64f1c46881
+02:32:07    0.0s alerts: []
+02:32:07    0.0s run: release e462d657f555 succeeded 85791b8  
+02:32:42   34.9s health: recovering
+02:32:52   45.2s health: alerting
+02:32:52   45.2s alerts: ['ServiceOutOfMemory']
+answers: {}
+
+## orders: crashed again as soon as it was up
+02:32:17 orders: crashed again as soon as it is up, for 330 s
+02:32:17    0.0s health: healthy
+02:32:17    0.0s version: f83b7a4 sha256:43076a4efde9
+02:32:17    0.0s alerts: []
+02:32:17    0.0s run: release 495d320dbc43 succeeded f83b7a4  
+02:32:21    4.1s health: recovering
+02:33:04   47.3s health: healthy
+02:33:12   55.6s health: recovering
+02:33:52   94.8s alerts: ['ServiceCrashLooping']
+02:34:35  138.2s health: alerting
+02:34:45  148.6s health: recovering
+02:35:35  198.2s alerts: ['ServiceDown', 'ServiceCrashLooping']
+02:37:40  322.8s health: unhealthy
+02:39:25  427.9s health: recovering
+02:42:24  607.0s health: unhealthy
+answers: {'/ 200': 7, '/ 502': 9, '/ 503': 1273}
+when it was crashed:
+02:32:19 crash 1
+02:32:34 crash 2
+02:33:02 crash 3
+02:33:18 crash 4
+02:34:34 crash 5
+02:36:10 crash 6
+
+
+## emails: its Valkey stopped again and again for 150 s
+02:48:49 emails: its Valkey is stopped again and again for 150 s
+02:48:49    0.0s health: healthy
+02:48:49    0.0s version: 85791b8 sha256:0b64f1c46881
+02:48:49    0.0s alerts: []
+02:48:49    0.0s run: release e462d657f555 succeeded 85791b8  
+02:49:08   18.5s health: recovering
+02:50:09   80.1s alerts: ['ServiceCrashLooping', 'ServiceStoreDown']
+02:51:42  173.0s health: alerting
+02:51:52  183.2s alerts: ['ServiceCrashLooping']
+02:53:35  285.9s health: healthy
+02:53:35  285.9s alerts: []
+when it was stopped:
+02:48:49 stopped 1
+02:48:51 stopped 2
+02:49:04 stopped 3
+02:49:29 stopped 4
+02:50:13 stopped 5

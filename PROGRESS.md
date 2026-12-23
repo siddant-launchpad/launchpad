@@ -1,5 +1,44 @@
 # Progress
 
+## Phase 5: observability and rollback (built 2026-12-24, one proof still open)
+
+### Open
+- **"A brand-new service has working alerts with no manual setup" is not proven yet.** All 3 places are taken. A new service needs one of them to be deleted, and that is your decision. The three services from before got their alerts through a commit that changed their chart version, so they don't prove it.
+
+### Done
+- **The shared chart** gives every service eight alerts, one goal (99.5% of requests, or 99% of jobs, succeed) and a Grafana dashboard. Self-Heal needed no change.
+- `docs/healing-contract.md`: the fixed names and labels of the alerts, and what Phase 6 will build on.
+- **On the website:** Metrics and Logs tabs, firing alerts, Roll back, "Which services does it need?", and the Service map. `make grafana` opens Grafana.
+- **Roll back** shows what will change, commits the earlier digest and follows it until healthy. Tested with the worker killed before and after every outside call.
+
+### Proof (`docs/evidence/phase5/`)
+- **A bad release is stopped by the canary check** (`canary-stops-bad-release.txt`): a version that failed every request got half of the traffic and was stopped after 58 s. The old digest was put back in Git.
+- **Rollback through Git** (`rollback.txt`): a fault that nobody touched during the canary went live. The alert fired 95 s after people started to use the broken page. Roll back took 95 s, about 3 s of it in the cluster. The version I left was not released again. One run.
+- **Alerts** (`alerts.txt`): fired by a real fault. Slow answers after 95 s, stuck queue after 212 s, out of memory after 45 s, crash loop after 95 s, no pod ready after 198 s, failing requests after 95 s, Valkey not ready after 80 s, and the error budget. So all eight.
+
+### Decisions
+- **A rollback skips the canary** (ADR 8). It goes to a version that was already healthy, while users see errors.
+- **The worker asks for the alerts, the API asks for charts and logs.** The API builds every query itself. The browser sends only a time range and a search text.
+- **Our own small charts, no chart library.** Each chart is one line. React Flow (MIT, free) draws the map.
+- **No answer from Prometheus means "unknown", never "healthy".**
+
+### Problems and how they were solved
+- **The goal stayed empty on every quiet service.** It is an average of short windows, and a window without traffic was 0/0 = NaN, which spoils the whole average. Found on the page, not by a test. Now such a window records nothing.
+- **A crashed service was killed again by its own health check,** 1 s after it had started. Kubernetes still counted the failed checks from before the crash. After six crashes `orders` needed 8 min 29 s to come back, and 2 min 49 s with a startup check (`startup-check.txt`, one run each).
+- **The budget alert showed twice,** once as critical and once as warning. Now once.
+- **The dashboard said "No data" when nothing failed.** Now 0%.
+
+### Known limits
+- Alerts show on the website only. Nobody gets a message until Phase 6.
+- With little traffic, a single failure can set off the budget alert. That one never changes the health word.
+- The goal covers the two days that Prometheus keeps here.
+- **The goal doesn't see an outage.** The service counts its own requests, and one that is down counts nothing. `orders` was down for minutes and still had 100% of its allowed failures left. `ServiceDown` and `ServiceCrashLooping` cover that. Counting at Traefik would be the real fix.
+- A job that runs longer than about 4 minutes sets off "queue stuck".
+- "No pod is ready" can fire during a very slow first launch.
+- Everybody who is signed in can read the logs of all services. The database's own logs are not shown.
+- A service from before Launchpad has no earlier version to roll back to until its second release.
+- The map shows what developers declare, not measured traffic.
+
 ## Checkpoint: portfolio ready (2026-12-24)
 
 ### Done

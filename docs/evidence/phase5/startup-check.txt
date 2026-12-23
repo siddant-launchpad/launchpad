@@ -1,0 +1,24 @@
+# orders crashed six times on purpose, before and after the startup check. 2026-12-24, one run each
+
+## Before (pod orders-74f98dfdf8-nk5j9): last crash 02:36:10, ready again 02:44:39 = 8 min 29 s
+02:32:19 crash 1
+02:32:34 crash 2
+02:33:02 crash 3
+02:33:18 crash 4
+02:34:34 crash 5
+02:36:10 crash 6
+
+## After (pod orders-7bcd9ccc74-znjtl): last crash 02:52:49, ready again by 02:55:38 = 2 min 49 s
+02:48:52 crash 1
+02:49:03 crash 2
+02:49:25 crash 3
+02:50:06 crash 4
+02:51:05 crash 5
+02:52:49 crash 6
+orders-7bcd9ccc74-znjtl   1/1   Running   6 (3m1s ago)   9m12s
+postgres-0                1/1   Running   2 (109m ago)   9h
+
+## Kills by a failed health check, from the events of svc-orders (UTC). None for the pod with the startup check
+orders-74f98dfdf8-nk5j9 count 2 last 2026-12-23T21:09:11Z Container orders failed liveness probe, will be restarted
+
+Most of the remaining wait is Kubernetes' own growing pause after repeated crashes.

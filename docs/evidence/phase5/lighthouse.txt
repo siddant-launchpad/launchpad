@@ -1,0 +1,13 @@
+# Lighthouse 13.9.1, accessibility only, 2026-12-24, website of commit ed8d487
+# Local preview with a copy of the live database, signed in as admin. The report's own page pictures were checked: none is the sign-in page
+page form score failed-audits shown-address
+/map desktop 100 [] /map
+/services/orders/deployments desktop 100 [] /services/orders/deployments
+/services/orders/logs desktop 100 [] /services/orders/logs
+/services/orders/metrics desktop 100 [] /services/orders/metrics
+/services/orders/settings desktop 100 [] /services/orders/settings
+/map mobile 100 [] /map
+/services/orders/deployments mobile 100 [] /services/orders/deployments
+/services/orders/logs mobile 100 [] /services/orders/logs
+/services/orders/metrics mobile 100 [] /services/orders/metrics
+/services/orders/settings mobile 100 [] /services/orders/settings

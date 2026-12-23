@@ -1,0 +1,39 @@
+# A release that fails under traffic is stopped by the canary check. tickets, 2026-12-24
+# Commit 824146e writes a file on every request. That works in the tests on GitHub and is forbidden in the container.
+
+02:31:52 pushed 824146e
+02:31:52    0.0s health: healthy
+02:31:52    0.0s version: 858732f sha256:c44f50902f0a
+02:31:52    0.0s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:31:52    0.0s run: rollback b31c0acc8c82 succeeded 858732f  
+02:33:29   96.9s health: releasing
+02:33:29   96.9s run: release b4f85ce36218 running 824146e image 
+02:33:41  109.3s run: release b4f85ce36218 running 824146e gitops 
+02:33:45  113.4s run: release b4f85ce36218 running 824146e healthy 
+02:37:41  348.8s run: release b4f85ce36218 undoing 824146e restore healthy: The new version was stopped: RolloutAborted: Rollout aborted update to revision 4: Background analysis phase error/failed: Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+02:37:45  352.9s run: release b4f85ce36218 undoing 824146e  healthy: The new version was stopped: RolloutAborted: Rollout aborted update to revision 4: Background analysis phase error/failed: Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+02:37:47  354.9s health: unhealthy
+02:37:47  354.9s run: release b4f85ce36218 undone 824146e  healthy: The new version was stopped: RolloutAborted: Rollout aborted update to revision 4: Background analysis phase error/failed: Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+02:38:01  369.4s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:38:22  390.0s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:38:32  400.3s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:39:55  482.8s health: healthy
+02:39:59  486.9s alerts: ['ServiceErrorBudgetBurn']
+answers: {'/ 200': 993, '/ 500': 58}
+
+## The Rollout meanwhile: phase | pods of each version | canary checks
+02:35:53 Healthy step=2  | tickets-5cc47cd6d8:0/0 tickets-d6f7cf569:1/1 | tickets-5cc47cd6d8-2:Successful
+02:36:24 Progressing step=0 old replicas are pending termination | tickets-5cc47cd6d8:0/0 tickets-76765f7bb:1/0 tickets-d6f7cf569:1/1 | tickets-5cc47cd6d8-2:Successful
+02:36:37 Paused step=1 CanaryPauseStep | tickets-5cc47cd6d8:0/0 tickets-76765f7bb:1/1 tickets-d6f7cf569:1/1 | tickets-5cc47cd6d8-2:Successful tickets-76765f7bb-4:Running
+02:37:23 Paused step=1 CanaryPauseStep | tickets-5cc47cd6d8:0/0 tickets-76765f7bb:1/1 tickets-d6f7cf569:1/1 | tickets-5cc47cd6d8-2:Successful tickets-76765f7bb-4:Running
+02:37:35 Degraded step=0 RolloutAborted: Rollout aborted update to revision 4: Background analysis phase error/failed: Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1) | tickets-5cc47cd6d8:0/0 tickets-76765f7bb:0/0 tickets-d6f7cf569:1/1 | tickets-5cc47cd6d8-2:Successful tickets-76765f7bb-4:Failed
+Failed Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+p95-latency Successful [('[0]', 'Successful'), ('[0.009881427789934354]', 'Successful'), ('[0.009759500059074722]', 'Successful')]
+error-rate Failed [('[0]', 'Successful'), ('[1]', 'Failed'), ('[1]', 'Failed')]
+
+## launchpad-gitops
+51fb805 Thu Dec 24 02:44:42 2026 Chart 1595adb for every service: a startup check
+c52affb Thu Dec 24 02:39:22 2026 Chart 875fee5 for every service: the goal counts on quiet services too. Launchpad ed8d487
+7a3d162 Thu Dec 24 02:37:42 2026 tickets: back to c44f50902f0a
+a02ba48 Thu Dec 24 02:33:42 2026 tickets: release 1d62cc4d5f0f
+2004c9a Thu Dec 24 02:27:13 2026 tickets: rollback c44f50902f0a

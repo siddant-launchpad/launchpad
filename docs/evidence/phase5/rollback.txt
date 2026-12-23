@@ -1,0 +1,76 @@
+# A release with a fault that the canary can't see, the alert, and Roll back. tickets, 2026-12-24
+# Commit f4dda77 adds GET /report, which divides by zero. Nobody calls it during the canary.
+
+## The release
+pushed f4dda77 at 02:19:57
+02:19:59    0.0s health: healthy
+02:19:59    0.0s version: 858732f sha256:c44f50902f0a
+02:19:59    0.0s alerts: []
+02:19:59    0.0s run: create 398e4077c21f succeeded 858732f  
+02:21:44  105.0s health: releasing
+02:21:44  105.0s run: release 2f48c9e7b3da running f4dda77 image 
+02:21:58  119.4s run: release 2f48c9e7b3da running f4dda77 gitops 
+02:22:04  125.6s run: release 2f48c9e7b3da running f4dda77 healthy 
+02:25:04  304.9s health: healthy
+02:25:04  304.9s version: f4dda77 sha256:b2930e918b83
+02:25:04  304.9s run: release 2f48c9e7b3da succeeded f4dda77  
+02:26:04  364.7s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:26:55  416.3s health: alerting
+02:26:55  416.3s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:27:03  424.5s health: rolling back
+02:27:03  424.5s run: rollback b31c0acc8c82 running 858732f image 
+02:27:12  432.7s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:27:12  432.7s run: rollback b31c0acc8c82 running 858732f gitops 
+02:27:16  436.9s run: rollback b31c0acc8c82 running 858732f healthy 
+02:27:22  443.0s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+answers: {'/ 200': 937}
+
+## People start using /report. The alert fires, then Roll back
+02:25:21  people start using /report, twice a second
+02:25:21    0.0s health: healthy
+02:25:21    0.0s version: f4dda77 sha256:b2930e918b83
+02:25:21    0.0s alerts: []
+02:25:21    0.0s run: release 2f48c9e7b3da succeeded f4dda77  
+02:26:04   43.2s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:26:55   94.8s health: alerting
+02:26:55   94.8s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:27:04  103.0s health: rolling back
+02:27:04  103.0s run: rollback b31c0acc8c82 running 858732f image 
+02:27:12  111.3s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:27:12  111.3s run: rollback b31c0acc8c82 running 858732f gitops 
+02:27:16  115.4s run: rollback b31c0acc8c82 running 858732f healthy 
+02:27:22  121.6s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:28:03  162.7s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:28:12  171.0s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:28:39  197.8s health: recovering
+02:28:39  197.8s version: 858732f sha256:c44f50902f0a
+02:28:39  197.8s run: rollback b31c0acc8c82 succeeded 858732f  
+02:28:43  201.9s health: alerting
+02:29:08  226.8s alerts: ['ServiceHighErrorRate', 'ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+02:29:18  237.1s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn', 'ServiceHighErrorRate']
+02:29:28  247.4s health: healthy
+02:29:28  247.4s alerts: ['ServiceErrorBudgetBurn', 'ServiceErrorBudgetBurn']
+answers: {'/ 200': 797, '/report 404': 427, '/report 500': 370}
+
+## The plan the website shows, and the start of the rollback
+plan:
+{
+    "from": {
+        "commit": "f4dda77e6eb9f1c4a586649c76b96c231232421f",
+        "digest": "sha256:b2930e918b83f4bf610b20b3d6261a52e371a9157b12136274d17775a1992b87"
+    },
+    "to": {
+        "commit": "858732f112482ee5fb2ffde3614b413a7cb96be7",
+        "digest": "sha256:c44f50902f0a0196a3cad05a73585001cf04d53d5fdfda57af1c63679a1c2655"
+    },
+    "will": [
+        "Commit the earlier image to services/tickets/values.yaml in launchpad-gitops. Nothing else in there changes.",
+        "Start that image and stop the one that runs now. The old one keeps answering until the new one is ready.",
+        "Leave the code alone. The next push to main releases again, so fix the fault there first."
+    ]
+}
+02:27:03.606
+started b31c0acc8c82 rollback 
+
+started 02:27:03.6, healthy 02:28:39 = 95 s. In the cluster: 02:28:34 the old version starts, 02:28:37 it has replaced the bad one.
+Analysis runs in svc-tickets afterwards: only the one of the release. The rollback had no canary.

@@ -194,6 +194,7 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 **Trade-offs and limits**
 - Alerts are shown on the website, but nobody gets a message. The healer listens from Phase 6 on.
 - Prometheus here keeps two days, so the goal counts two days, not the usual 30.
+- The goal is measured inside the service, so it doesn't see an outage: a service that is down counts nothing. Other alerts catch that. Measuring at the front door (Traefik) would be better.
 - With little traffic one failure is a large share. A single error can set off the budget alert.
 - The goal's average counts every five minutes the same, however many requests they had. That is how Sloth keeps the query cheap.
 - A rollback changes the image only. It doesn't undo a change to the database.
