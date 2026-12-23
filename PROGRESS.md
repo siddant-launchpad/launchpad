@@ -1,5 +1,21 @@
 # Progress
 
+## Checkpoint: portfolio ready (2026-12-24)
+
+### Done
+- `README.md`: what it is, diagram, screenshots, results with their raw output, how to run it, what is not built yet, honest limits.
+- `docs/video-script.md`: about 2 minutes. Create a service, then try to sneak in an unsigned image. The command was run for real: refused after 5 s, `orders` kept answering.
+- **Screenshots show real data.** They come from this website on a copy of the live database (without the sign-in sessions), taken in Brave.
+- Checked: `make up`, `make test` in its five parts, the README's links and its public signature check with Docker.
+
+### Not done
+- **The video itself.** Only you can record it.
+- **A brand-new service with the cluster's rules on.** All 10 timed launches were before them, and only a new version of `orders` was released since. It needs a free place, so one service has to go first. Do this before recording.
+- Running it from a clean clone, on another computer (Phase 8).
+
+### Next
+Phase 5: dashboards, alerts, logs and rollback.
+
 ## Phase 4: supply-chain security (finished 2026-12-24)
 
 ### Done
@@ -32,9 +48,6 @@
 - Whoever can write to the GitOps repo or the shared workflow can change the rules.
 - `kubectl debug` containers are not covered. Only a cluster admin can add them.
 - `emails` and `security` have no SBOM: they were built before. A commit to each closes the gap.
-
-### Next
-Checkpoint "portfolio ready": a short README with diagram and screenshots, and the video script. Then Phase 5.
 
 ## Phase 3: website (finished 2026-12-23)
 
