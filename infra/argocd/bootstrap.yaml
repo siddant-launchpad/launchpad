@@ -20,6 +20,7 @@ spec:
     - { server: https://kubernetes.default.svc, namespace: kyverno }
     - { server: https://kubernetes.default.svc, namespace: healing }
     - { server: https://kubernetes.default.svc, namespace: "svc-*" }   # one namespace per service
+    - { server: https://kubernetes.default.svc, namespace: "pre-*" }   # and one per preview of a pull request
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }
     - { group: apiextensions.k8s.io, kind: CustomResourceDefinition }
