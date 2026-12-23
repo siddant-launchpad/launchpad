@@ -3,21 +3,24 @@ import json
 import time
 from datetime import timedelta
 
+import httpx
 import pytest
 from sqlalchemy import func, update
 
 from core import config
 from core.db import Run, Service, Session
+from core.errors import Permanent
 from tests.pretend import work
 from tests.test_create import client, create, live_service
-from worker.main import find_releases, watch_health
+from worker.main import find_releases, watch_health, watch_supply_chain
 
 
 def test_the_build_shows_its_parts_and_logs(world):
     run_id = create()
     work()
     run = client.get(f"/api/runs/{run_id}").json()
-    assert [(p["name"], p["status"]) for p in run["parts"]] == [(n, "done") for n in ("Test", "Build", "Scan", "Push", "Sign")]
+    parts = ("Test", "Build", "Scan", "Push", "SBOM", "Sign")
+    assert [(p["name"], p["status"]) for p in run["parts"]] == [(n, "done") for n in parts]
     assert client.get(f"/api/runs/{run_id}/log/test").text == "1 passed\n"   # no colour codes, no times
     assert client.get(f"/api/runs/{run_id}/log/nothing").status_code == 404
 
@@ -28,7 +31,7 @@ def test_a_failed_test_keeps_its_log_after_the_repo_is_gone(world):
     work()
     run = client.get(f"/api/runs/{run_id}").json()
     assert "orders" not in world.repos
-    assert [p["status"] for p in run["parts"]] == ["failed"] + ["skipped"] * 4
+    assert [p["status"] for p in run["parts"]] == ["failed"] + ["skipped"] * 5
     assert client.get(f"/api/runs/{run_id}/log/test").text == "1 passed\n"
 
 
@@ -119,3 +122,49 @@ def test_a_slow_first_start_is_explained_and_waited_for(world, monkeypatch):
         run = s.get(Run, run_id)
         step = next(step for step in run.steps if step.name == "healthy")
         assert run.status == "running" and "may still be downloading" in step.error
+
+
+def test_the_scorecard_is_about_the_running_version(world):
+    card = lambda: client.get("/api/services/orders").json()["security"]  # noqa: E731
+    live_service(world)
+    assert set(card().values()) == {None}   # nothing checked yet is not the same as bad
+    watch_health()
+    watch_supply_chain()
+    assert card() == {"signed": True, "scanned": True, "sbom": True, "packages": 106,
+                      "limits": True, "probes": True, "locked": True}
+    find_releases()
+    work()
+    assert (card()["signed"], card()["sbom"], card()["limits"]) == (None, None, True)   # a new image: old proof doesn't count
+    world.packages = None
+    watch_supply_chain()
+    assert (card()["signed"], card()["sbom"]) == (True, False)
+
+
+def test_the_scorecard_shows_every_gap(world, monkeypatch):
+    create()
+    work()
+    world.container = {"resources": {"limits": {"cpu": "1"}}, "livenessProbe": {}, "securityContext": {"runAsNonRoot": False}}
+    monkeypatch.setattr("core.outside.verify_signature", lambda *a: (_ for _ in ()).throw(Permanent("refused")))
+    watch_health()
+    watch_supply_chain()
+    card = client.get("/api/services/orders").json()["security"]
+    assert [card[check] for check in ("signed", "scanned", "limits", "probes", "locked")] == [False] * 5
+
+
+def test_no_answer_about_an_image_is_not_a_verdict(world):
+    create()
+    work()
+    world.offline = True
+    with pytest.raises(httpx.ConnectError):
+        watch_supply_chain()
+    assert client.get("/api/services/orders").json()["security"]["signed"] is None
+
+
+def test_a_refusal_by_the_cluster_is_shown(world):
+    world.denied = 'admission webhook "x" denied the request: Policy safe-pods failed: Refused: no limits.'
+    run_id = create()
+    with pytest.raises(AssertionError, match="never ended"):
+        work(limit=60)
+    with Session() as s:
+        step = next(step for step in s.get(Run, run_id).steps if step.name == "healthy")
+        assert step.error == "The cluster refused this version: Policy safe-pods failed: Refused: no limits."

@@ -36,6 +36,8 @@ class Service(Base):
     phase: Mapped[str | None]
     phase_message: Mapped[str | None]
     phase_at: Mapped[datetime | None]
+    # The scorecard, also from the worker. `digest` says which version `signed` and `packages` are about
+    security: Mapped[dict] = mapped_column(default=dict, server_default="{}")
 
     # Two requests for one name can't both win, whatever the code does
     __table_args__ = (Index("one_service_per_name", "name", unique=True, postgresql_where=text("status <> 'gone'")),)

@@ -1,0 +1,15 @@
+# 2026-12-24T00:24:27+05:30 The same bad pod (unsigned, privileged, no limits), as a dry run in other namespaces
+Kyverno running:
+  demo: pod/check created (server dry run)
+  monitoring: pod/check created (server dry run)
+  kube-system: pod/check created (server dry run)
+  launchpad: pod/check created (server dry run)
+  remediation: pod/check created (server dry run)
+  svc-security: Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: image busybox does not have a digest
+Kyverno's pod just deleted (ready pods: ):
+  demo: pod/check created (server dry run)
+  monitoring: pod/check created (server dry run)
+  kube-system: pod/check created (server dry run)
+  launchpad: pod/check created (server dry run)
+  remediation: pod/check created (server dry run)
+  svc-security: Error from server (InternalError): error when creating "STDIN": Internal error occurred: failed calling webhook "vpol.validate.kyverno.svc-fail": failed to call webhook: Post "https://kyverno-svc.kyverno.svc:443/vpol/safe-pods?tim

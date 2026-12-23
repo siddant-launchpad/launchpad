@@ -19,6 +19,7 @@ const PATHS = {
   warn: <path d="M10 3 18 17H2zM10 8.500v4M10 14.700v.1" />,
   theme: <><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></>,
   out: <path d="M8 4H4v12h12v-4M11 3h6v6M17 3 9 11" />,
+  shield: <path d="M10 2.500 16.500 5v5c0 4-2.700 6.500-6.500 7.700C6.200 16.500 3.500 14 3.500 10V5zM7 10l2.200 2.200L13 8.300" />,
   search: <><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></>,
 };
 export type IconName = keyof typeof PATHS;

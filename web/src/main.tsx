@@ -6,6 +6,7 @@ import { ApiError } from "./api";
 import { ActivityPage } from "./pages/activity";
 import { Create } from "./pages/create";
 import { Launch } from "./pages/launch";
+import { SecurityPage } from "./pages/security";
 import { ServicePage } from "./pages/service";
 import { Services } from "./pages/services";
 import { Shell } from "./shell";
@@ -19,7 +20,7 @@ const root = createRootRoute({
 const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
 const routeTree = root.addChildren([
   page("/", Services), page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage),
-  page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage),
+  page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage), page("/security", SecurityPage),
 ]);
 const router = createRouter({ routeTree, scrollRestoration: true });
 

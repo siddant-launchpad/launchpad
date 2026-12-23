@@ -58,7 +58,7 @@ A status is always a shape, a word and a colour, never colour alone.
 - **Mouse:** opens on hover, and stays open while the pointer moves from the item to the panel.
 - **Keyboard:** Enter or Down opens it, arrows move, Esc closes it and returns the focus.
 - **Phone:** one Menu button with the same items, each with its explanation.
-- A menu item appears only when its page works. Security arrives in Phase 4, Map in Phase 5, Incidents in Phase 6, Previews in Phase 7.
+- A menu item appears only when its page works. Security came in Phase 4, under Services. Map arrives in Phase 5, Incidents in Phase 6, Previews in Phase 7.
 
 ## Screens
 
@@ -68,7 +68,8 @@ A status is always a shape, a word and a colour, never colour alone.
 | **Create service** | Template, name, extras. Beside it, a list of exactly what will be created, updated while typing |
 | **Launch** | The curve, the seven steps with their durations, the log |
 | **My services** | One row per service: health, version, owner, last deploy. Shows how many of the 3 places are used |
-| **Service page** | Overview, Deployments, Settings. Logs, metrics and rollback join in Phase 5 |
+| **Service page** | Overview, Deployments, Security, Settings. Logs, metrics and rollback join in Phase 5 |
+| **Security** | One row per service: six checks, and for each gap how to close it |
 | **Activity** | Who did what |
 
 ## States
@@ -85,4 +86,4 @@ A status is always a shape, a word and a colour, never colour alone.
 
 - The API serves the website itself: one image, one address, no separate web server.
 - The list of services asks again every 5 seconds. A run's page gets Server-Sent Events, and reconnects when they stop.
-- The parts inside "build" (test, build, scan, push, sign) come from GitHub's job steps and light up live. **Checked:** GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended. The page says so.
+- The parts inside "build" (test, build, scan, push, SBOM, sign) come from GitHub's job steps and light up live. **Checked:** GitHub answers 404 for the log of a job that still runs, so a log appears when its job has ended. The page says so.

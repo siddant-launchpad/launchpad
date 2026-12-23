@@ -1,5 +1,6 @@
 """The worker process: runs the saved workflows, and turns new builds into releases."""
 import logging
+import random
 import signal
 import time
 from pathlib import Path
@@ -9,6 +10,7 @@ from sqlalchemy import func, update
 
 from core import config, outside
 from core.db import Service, Session
+from core.errors import Permanent
 from worker import engine
 from worker.steps import folder, gh
 
@@ -51,9 +53,40 @@ def watch_health():
             log.warning("%s: can't read its health: %s", v.name, exc)
             continue
         status = (rollout or {}).get("status", {})
+        security = settings(rollout["spec"]["template"]["spec"]) if rollout else {}
         with Session.begin() as s:
             s.execute(update(Service).where(Service.id == v.id).values(
-                phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now()))
+                phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now(),
+                security=Service.security.concat(security)))
+
+
+def settings(pod):
+    """The part of the scorecard that is set in the cluster, for the service's own container."""
+    container = pod["containers"][0]
+    own = pod.get("securityContext", {}) | container.get("securityContext", {})
+    return {"limits": {"cpu", "memory"} <= container.get("resources", {}).get("limits", {}).keys(),
+            "probes": "livenessProbe" in container and "readinessProbe" in container,
+            "locked": own.get("runAsNonRoot") is True and own.get("allowPrivilegeEscalation") is False
+                      and own.get("readOnlyRootFilesystem") is True}
+
+
+def watch_supply_chain():
+    """The part that comes with the image, once per version. It is slow, so one service at a time, and a random one:
+    trouble with one image must not hold up the others."""
+    with Session() as s:
+        new = [v for v in engine.services(s, "live") if v.digest and v.security.get("digest") != v.digest]
+    if not new:
+        return
+    v = random.choice(new)
+    try:
+        outside.verify_signature(v.name, v.digest, v.commit)
+        signed = True
+    except Permanent as exc:
+        log.warning("%s: %s", v.name, exc)
+        signed = False
+    found = {"digest": v.digest, "signed": signed, "packages": outside.sbom_packages(v.name, v.digest)}
+    with Session.begin() as s:
+        s.execute(update(Service).where(Service.id == v.id).values(security=Service.security.concat(found)))
 
 
 def adopt():
@@ -92,6 +125,7 @@ def main():
                     adopt()
                     adopted = True
                 find_releases()
+                watch_supply_chain()
         except Exception as exc:   # the database or GitHub is away: keep the worker alive and try again
             log.warning("%s: %s", type(exc).__name__, str(exc).splitlines()[0] if str(exc) else "")
             time.sleep(5)

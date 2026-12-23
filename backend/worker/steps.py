@@ -81,7 +81,7 @@ def build(job):
     return {"build_id": run["id"], "build_url": run["html_url"]}
 
 
-PARTS = [("Test", "test"), ("Build", "image"), ("Scan", "image"), ("Push", "image"), ("Sign", "image")]
+PARTS = [("Test", "test"), ("Build", "image"), ("Scan", "image"), ("Push", "image"), ("SBOM", "image"), ("Sign", "image")]
 NOISE = re.compile(r"\x1b\[[0-9;]*m|\x00|^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 LOG_SIZE = 100_000
 
@@ -159,15 +159,23 @@ valkey: {{ enabled: {str(job.valkey).lower()} }}
     return files
 
 
+def refusal(app):
+    """Why the cluster's rules refused the last deploy. Argo CD tries again by itself, so this may still pass."""
+    message = app.get("status", {}).get("operationState", {}).get("message", "")
+    _, denied, why = message.partition("denied the request: ")
+    return f"The cluster refused this version: {why}" if denied else None
+
+
 def healthy(job):
     name = job.name
+    app = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/svc-{name}") or {}
     rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{name}/rollouts/{name}")
     if rollout is None:
-        raise NotYet("Waiting for Argo CD to pick up the commit")
+        raise NotYet(refusal(app) or "Waiting for Argo CD to pick up the commit")
     status = rollout.get("status", {})
     if (not rollout["spec"]["template"]["spec"]["containers"][0]["image"].endswith(job.data["digest"])
             or status.get("observedGeneration") != str(rollout["metadata"]["generation"])):
-        raise NotYet("Waiting for Argo CD to deploy this version")
+        raise NotYet(refusal(app) or "Waiting for Argo CD to deploy this version")
     # A first version has nothing to fall back to and may only be waiting for its database, so there only time decides
     if status.get("abort") and job.kind == "release":
         raise Permanent(f"The new version was stopped: {status.get('message')}")
@@ -176,7 +184,6 @@ def healthy(job):
                      "downloading. Launchpad keeps waiting")
     if status.get("phase") != "Healthy":
         raise NotYet(f"{status.get('phase', 'Starting')}: {status.get('message', 'waiting for the first pod')}")
-    app = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/svc-{name}") or {}
     state = [app.get("status", {}).get(key, {}).get("status") for key in ("sync", "health")]
     if state != ["Synced", "Healthy"]:
         raise NotYet(f"The new version runs. Argo CD says: {state[0]}, {state[1]}")

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import * as api from "../api";
+import { ServiceSecurity } from "./security";
 import { Ago, duration, Go, HealthBadge, Icon, kindName, Status, stores, Title, type Tone, Trouble } from "../ui";
 
 export function outcome(run: api.Run): [Tone, string, string] {
@@ -19,7 +20,7 @@ function Overview({ of: v }: { of: api.Service }) {
       <dl className="facts">
         <dt>Commit</dt><dd>{v.commit ? <a className="mono underline underline-offset-4" href={`${v.repo}/commit/${v.commit}`} target="_blank" rel="noopener">{v.commit.slice(0, 7)}</a> : v.status === "creating" ? "None yet" : "Not known"}</dd>
         <dt>Image</dt><dd>{v.digest ? <code title={v.digest}>{v.digest.slice(0, 19)}</code> : "None yet"}</dd>
-        <dt>Signature</dt><dd>{v.commit ? <Status tone="good">Checked before it was deployed</Status> : v.status === "creating" ? "Checked before it is deployed" : "Not checked by Launchpad: this version was here before it"}</dd>
+        <dt>Signature</dt><dd>{v.security.signed === null ? (v.digest ? "Being checked" : "Checked before it is deployed") : v.security.signed ? <Status tone="good">Signed by the pipeline</Status> : <Status tone="bad">Not signed by the pipeline</Status>}</dd>
         <dt>Data</dt><dd>{stores(v) ? `${stores(v)}, reachable only by ${v.name}` : "None"}</dd>
         <dt>Owner</dt><dd>{v.owner}</dd>
       </dl></div>
@@ -66,7 +67,7 @@ export function ServicePage() {
   if (query.error instanceof api.ApiError && query.error.status === 404) return <><Title text="It may have been deleted. Activity shows what happened.">There is no service named {name}</Title><Go to="/services" className="btn">See my services</Go></>;
   if (!v) return query.isPending ? <div aria-busy="true" aria-label="Loading"><span className="skeleton h-10 w-60" /><span className="skeleton mt-9 h-60" /></div> : <Trouble query={query} />;
   const run = v.latest_run;
-  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments name={name} />, settings: <Settings of={v} /> };
+  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments name={name} />, security: <ServiceSecurity of={v} />, settings: <Settings of={v} /> };
   const names = Object.keys(tabs), current = names.includes(tab) ? tab : "overview";
   const path = (t: string) => `/services/${name}${t === "overview" ? "" : `/${t}`}`;
   return (
@@ -80,7 +81,7 @@ export function ServicePage() {
           {v.url && v.status === "live" && <a className="btn btn-main" href={v.url} target="_blank" rel="noopener">Open {v.name} <Icon name="out" /></a>}
         </div>
       </div>
-      <div role="tablist" aria-label={v.name} className="mb-8 flex gap-7 border-b border-line">{names.map((t, i) => (
+      <div role="tablist" aria-label={v.name} className="tabs mb-8">{names.map((t, i) => (
         <button key={t} role="tab" id={`tab-${t}`} aria-selected={t === current} aria-controls="tab" tabIndex={t === current ? 0 : -1} className="tab capitalize" onClick={() => history.replace(path(t))}
           onKeyDown={(e) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return; const next = names[(i + step + names.length) % names.length]!; history.replace(path(next)); document.getElementById(`tab-${next}`)?.focus(); }}>{t}</button>
       ))}</div>

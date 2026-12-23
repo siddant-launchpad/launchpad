@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { AllServices, OneService, Recent, WHAT } from "./glimpses";
 import { Front } from "./pages/front";
+import { SecurityGlimpse } from "./pages/security";
 import { Glimpse, Go, Icon, type IconName, kindIcon, kindName, Trouble, useExplain } from "./ui";
 
 type Entry = { id: string; icon: IconName; title: string; text: string; to: string; glimpse: ReactNode };
@@ -33,6 +34,7 @@ function useMenus(me: api.Me | undefined): Menus {
     Services: [
       { id: "all", icon: "list", title: "All services", text: "Search, filter and open", to: "/services", glimpse: <AllServices services={services} max={me.max_services} /> },
       ...services.map((v): Entry => ({ id: `service-${v.name}`, icon: kindIcon(v), title: v.name, text: kindName(v), to: `/services/${v.name}`, glimpse: <OneService of={v} /> })),
+      { id: "security", icon: "shield", title: "Security", text: "What is proven, and what is missing", to: "/security", glimpse: <SecurityGlimpse services={services} /> },
     ],
     Activity: [
       { id: "launches", icon: "up", title: "Launches", text: "New services and how they went", to: "/activity?show=create", glimpse: <Recent title="Every service that was started" foot="With the person, the time and the result." entries={recent("create")} /> },

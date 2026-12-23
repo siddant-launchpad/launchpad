@@ -9,10 +9,12 @@ export type Run = {
   created_at: string; finished_at: string | null; parts: Part[]; steps: Step[];
 };
 export type Health = "healthy" | "launching" | "releasing" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+/** Per check: true, false, or null while it is not checked yet. */
+export type Security = { signed: boolean | null; scanned: boolean | null; sbom: boolean | null; packages: number | null; limits: boolean | null; probes: boolean | null; locked: boolean | null };
 export type Service = {
   name: string; template: "python-api" | "python-worker"; postgres: boolean; valkey: boolean; owner: string; status: string; health: Health;
   health_message: string | null; may_manage: boolean; commit: string | null; digest: string | null; created_at: string; url: string | null; repo: string;
-  latest_run: Run | null;
+  security: Security; latest_run: Run | null;
 };
 export type Activity = { id: number; at: string; actor: string; action: string; service: string; detail: { error?: string | null; leftovers?: Run["leftovers"]; run?: string } };
 export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string };

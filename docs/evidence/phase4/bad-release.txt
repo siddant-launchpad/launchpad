@@ -1,0 +1,9 @@
+# 2026-12-24T00:22:10+05:30 An unsigned image put in GitOps by hand, past Launchpad. orders is asked twice a second meanwhile
+after 8 s: sync OutOfSync, health Healthy
+Argo CD says: one or more synchronization tasks completed unsuccessfully, reason: error when patching "/dev/shm/2990630150": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:6a574d4124812a578b79cefe3e0cba76a430b7a0fadb746a94f7b509d4a8a797", attestor "launchpad": failed to verify cosign signatures: no signatures found. Retrying attempt #1 at 2026-12-23T18:52:29Z.
+the Rollout still names: ghcr.io/siddant-launchpad/orders@sha256:be020cc4bcbb86f1cbefb6768da2376b9ffd2fc578550ee8523eb62e7aa47655 phase Healthy
+orders-599c9c4fbd-tqgjb   1/1   Running   1 (5h13m ago)   6h23m
+postgres-0                1/1   Running   1 (5h13m ago)   6h32m
+reverted: Synced Healthy after 124 s
+answers from orders during all this:
+    253 200

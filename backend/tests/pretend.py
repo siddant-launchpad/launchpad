@@ -27,7 +27,9 @@ class World:
         self.repos, self.files, self.log = {}, {}, []
         self.commits, self.trees, self.count = {}, {}, 0
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
-        self.unreachable = set()
+        self.unreachable, self.packages, self.denied = set(), 106, None
+        self.container = {"resources": {"limits": {"cpu": "1", "memory": "1Mi"}}, "livenessProbe": {}, "readinessProbe": {},
+                          "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True}}
         self.admin_allowed, self.rollout, self.offline = True, {"phase": "Healthy"}, False
         self.make_repo("launchpad-gitops", "")
 
@@ -141,12 +143,12 @@ class World:
             return reply(200, {"workflow_runs": [{"id": int(sha, 16), "head_sha": sha, "status": "completed",
                                                   "conclusion": self.build, "html_url": "https://build"}]})
         if rest.endswith("/jobs"):
-            ok = self.build == "success"
+            ok, built = self.build == "success", ("Build", "Scan (fails)", "Push", "SBOM (all)", "Sign")
             done = {"status": "completed", "started_at": "2026-12-23T10:00:00Z", "completed_at": "2026-12-23T10:00:30Z"}
             return reply(200, {"jobs": [
                 done | {"id": 1, "name": "service / test", "conclusion": self.build},
                 done | {"id": 2, "name": "service / image", "conclusion": "success" if ok else "skipped", "steps": [
-                    done | {"name": st, "conclusion": "success"} for st in ("Build", "Scan (fails)", "Push", "Sign") if ok]}]})
+                    done | {"name": st, "conclusion": "success"} for st in built if ok]}]})
         if rest.endswith("/logs"):
             return httpx.Response(200, text="2026-12-23T10:00:00.1234567Z \x1b[32m1 passed\x1b[0m\n")
         raise AssertionError(f"the pretend GitHub doesn't know {method} {path}")
@@ -163,9 +165,13 @@ class World:
         if "/namespaces/svc-" in path and "rollouts" not in path:
             return {}
         if "applications" in path:
-            return {"status": {"sync": {"status": "Synced"}, "health": {"status": "Healthy"}}}
+            return {"status": {"sync": {"status": "Synced"}, "health": {"status": "Healthy"},
+                               "operationState": {"message": self.denied or "successfully synced"}}}
+        if self.denied:
+            return None
+        container = {"image": "x@" + steps.DIGEST.search(values)[0]} | self.container
         return {"metadata": {"generation": 2}, "status": {"observedGeneration": "2"} | self.rollout,
-                "spec": {"template": {"spec": {"containers": [{"image": "x@" + steps.DIGEST.search(values)[0]}]}}}}
+                "spec": {"template": {"spec": {"securityContext": {"runAsNonRoot": True}, "containers": [container]}}}}
 
 
 @pytest.fixture
@@ -175,6 +181,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(outside, "image_exists", wrap("image_exists", lambda name: name in w.images))
     monkeypatch.setattr(outside, "image_digest", wrap("image_digest", lambda name, tag: w.digest_of(tag)))
     monkeypatch.setattr(outside, "verify_signature", wrap("verify", lambda *a: None))
+    monkeypatch.setattr(outside, "sbom_packages", wrap("sbom", lambda *a: w.packages))
     monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: f"sealed {sorted(values)}"))
     monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
     fresh = GitHub(transport=httpx.MockTransport(w.github))

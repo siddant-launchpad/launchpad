@@ -1,4 +1,5 @@
 """Everything else Launchpad talks to: the image registry, Cosign, kubeseal and the cluster (read only)."""
+import base64
 import json
 import ssl
 import subprocess
@@ -36,20 +37,35 @@ def image_exists(name):
     return r.status_code == 200
 
 
-def verify_signature(name, digest, commit):
-    """Signed by the shared workflow, called by this service's repo, for exactly this commit on main."""
-    done = subprocess.run(
-        ["cosign", "verify", f"ghcr.io/{config.ORG}/{name}@{digest}",
+def cosign(command, name, digest, *more):
+    """Accepts only what the shared workflow signed, called by this service's repo, on main."""
+    return subprocess.run(
+        ["cosign", command, f"ghcr.io/{config.ORG}/{name}@{digest}",
          "--certificate-identity", config.SIGNER,
          "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com",
          "--certificate-github-workflow-repository", f"{config.ORG}/{name}",
-         "--certificate-github-workflow-ref", config.MAIN,
-         "--certificate-github-workflow-sha", commit],
+         "--certificate-github-workflow-ref", config.MAIN, *more],
         capture_output=True, text=True, timeout=90)
+
+
+def verify_signature(name, digest, commit):
+    """Signed by our pipeline, for exactly this commit. No commit: a service from before Launchpad, whose commit isn't known."""
+    done = cosign("verify", name, digest, *(["--certificate-github-workflow-sha", commit] if commit else []))
     if done.returncode == 0:
         return
     if "no matching" in done.stderr or "no signatures" in done.stderr:
         raise Permanent(f"The image's signature was refused: {done.stderr.strip()[-300:]}")
+    raise RuntimeError(f"cosign: {done.stderr.strip()[-300:]}")
+
+
+def sbom_packages(name, digest):
+    """How many packages the image's signed SBOM lists. None: it has no SBOM from our pipeline."""
+    done = cosign("verify-attestation", name, digest, "--type", "cyclonedx")
+    if done.returncode == 0:
+        statement = json.loads(base64.b64decode(json.loads(done.stdout.splitlines()[0])["payload"]))
+        return sum(part["type"] == "library" for part in statement["predicate"]["components"])
+    if "no matching attestations" in done.stderr or "none of the attestations matched" in done.stderr:
+        return None
     raise RuntimeError(f"cosign: {done.stderr.strip()[-300:]}")
 
 

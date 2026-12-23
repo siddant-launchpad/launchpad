@@ -4,7 +4,7 @@ const PER_NAME: Record<string, [string, string]> = {
   check: ["Check", "Makes sure nothing with this name exists on GitHub, in the registry or in the cluster."],
   repo: ["Repo", "Creates the public GitHub repo and waits until Launchpad may use it."],
   code: ["Code", "Commits the starter code, its tests, the Dockerfile and the pipeline."],
-  build: ["Build", "GitHub Actions tests, builds, scans, pushes and signs the image."],
+  build: ["Build", "GitHub Actions tests, builds and scans the image, lists its packages (SBOM) and signs it."],
   image: ["Verify", "Checks that our own pipeline signed exactly this image from exactly this commit."],
   gitops: ["Deploy", "Commits the image digest to the GitOps repo. Git is the only way into the cluster."],
   healthy: ["Healthy", "Follows Argo CD until the new version answers its health checks."],

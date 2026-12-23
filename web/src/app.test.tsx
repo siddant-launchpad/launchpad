@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Me, Run, Service } from "./api";
 import { Create } from "./pages/create";
 import { Launch } from "./pages/launch";
+import { SecurityPage } from "./pages/security";
 import { ServicePage } from "./pages/service";
 import { Services } from "./pages/services";
 import { Shell } from "./shell";
@@ -19,7 +20,7 @@ const RUN: Run = {
 };
 const ORDERS: Service = {
   name: "orders", template: "python-api", postgres: true, valkey: false, owner: "riya", status: "live", health: "healthy", health_message: null, may_manage: true,
-  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", latest_run: RUN,
+  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, latest_run: RUN,
 };
 type Reply = [number, unknown] | "offline";
 let replies: Record<string, Reply>, sent: [string, string][];
@@ -43,7 +44,7 @@ afterEach(cleanup);
 function open(path: string) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
-  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch)]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/security", SecurityPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router as never} /></QueryClientProvider>);
   return { user: userEvent.setup(), router };
 }
@@ -115,6 +116,17 @@ test("a viewer sees no button that would be refused", async () => {
   expect(screen.queryByRole("button", { name: "Create" })).toBeNull();
 });
 
+test("the scorecard tells a gap from a check that isn't done, and says how to close the gap", async () => {
+  open("/security");
+  await screen.findByText("1 gap");
+  expect(screen.getByText(/This version was built without a list/)).toBeTruthy();
+  expect(screen.queryByText(/It needs runAsNonRoot/)).toBeNull();
+  cleanup();
+  replies["/api/services"] = [200, [{ ...ORDERS, security: { ...ORDERS.security, sbom: true, packages: 106 } }]];
+  open("/security");
+  await screen.findByText("Being checked");
+});
+
 test("without a connection the page says so", async () => {
   replies["/api/services"] = "offline";
   open("/services");
@@ -136,7 +148,7 @@ test("live updates come back after the API refused them, as it does while it res
 }, 10_000);
 
 // Contrast needs a real browser: docs/design.md has the measured values
-test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
   open(path);
   await screen.findByText(text);
   const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });

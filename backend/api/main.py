@@ -61,12 +61,21 @@ def health(v, active):
     return HEALTH.get(v.phase, "unhealthy"), v.phase_message
 
 
+def scorecard(v):
+    """Per check: true, false, or null for not checked yet. The pipeline scans before it signs, so its signature proves both."""
+    image = v.security if v.digest and v.security.get("digest") == v.digest else {}
+    return {"signed": image.get("signed"), "scanned": image.get("signed"),
+            "sbom": image["packages"] is not None if image else None, "packages": image.get("packages"),
+            **{check: v.security.get(check) for check in ("limits", "probes", "locked")}}
+
+
 def show_service(s, v, user):
     latest = s.scalar(select(Run).where(Run.service_id == v.id).order_by(Run.created_at.desc()).limit(1))
     word, message = health(v, latest if latest and latest.finished_at is None else None)
     return {"health": word, "health_message": message, "may_manage": user.may_manage(v),
             "name": v.name, "template": v.template, "postgres": v.postgres, "valkey": v.valkey, "owner": v.owner,
             "status": v.status, "commit": v.commit, "digest": v.digest, "created_at": v.created_at,
+            "security": scorecard(v),
             "url": f"http://{v.name}.localhost" if v.template == "python-api" else None,
             "repo": f"https://github.com/{config.ORG}/{v.name}", "latest_run": latest and show_run(latest)}
 
