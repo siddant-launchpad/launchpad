@@ -40,7 +40,9 @@ metadata:
   namespace: argocd
 spec:
   description: Healing for apps that Launchpad didn't create
-  sourceRepos: [https://github.com/siddant-launchpad/launchpad.git]   # charts/enrolment
+  sourceRepos:
+    - https://github.com/siddant-launchpad/launchpad.git          # charts/enrolment
+    - https://github.com/siddant-launchpad/launchpad-gitops.git   # its values
   destinations:
     - { server: https://kubernetes.default.svc, namespace: healing }
     - { server: https://kubernetes.default.svc, namespace: demo }
