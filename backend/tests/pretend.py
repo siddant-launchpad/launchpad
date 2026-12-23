@@ -27,7 +27,7 @@ class World:
         self.repos, self.files, self.log = {}, {}, []
         self.commits, self.trees, self.count = {}, {}, 0
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
-        self.unreachable, self.packages, self.denied = set(), 106, None
+        self.unreachable, self.packages, self.denied, self.tried = set(), 106, None, "new"
         self.container = {"resources": {"limits": {"cpu": "1", "memory": "1Mi"}}, "livenessProbe": {}, "readinessProbe": {},
                           "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True}}
         self.admin_allowed, self.rollout, self.offline = True, {"phase": "Healthy"}, False
@@ -165,8 +165,9 @@ class World:
         if "/namespaces/svc-" in path and "rollouts" not in path:
             return {}
         if "applications" in path:
-            return {"status": {"sync": {"status": "Synced"}, "health": {"status": "Healthy"},
-                               "operationState": {"message": self.denied or "successfully synced"}}}
+            return {"status": {"sync": {"status": "Synced", "revisions": ["chart", "new"]}, "health": {"status": "Healthy"},
+                               "operationState": {"message": self.denied or "successfully synced",
+                                                  "syncResult": {"revisions": ["chart", self.tried]}}}}
         if self.denied:
             return None
         container = {"image": "x@" + steps.DIGEST.search(values)[0]} | self.container

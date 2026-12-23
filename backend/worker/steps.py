@@ -161,8 +161,11 @@ valkey: {{ enabled: {str(job.valkey).lower()} }}
 
 def refusal(app):
     """Why the cluster's rules refused the last deploy. Argo CD tries again by itself, so this may still pass."""
-    message = app.get("status", {}).get("operationState", {}).get("message", "")
-    _, denied, why = message.partition("denied the request: ")
+    status = app.get("status", {})
+    last = status.get("operationState", {})
+    if (last.get("syncResult") or {}).get("revisions") != status.get("sync", {}).get("revisions"):
+        return None   # that was about an older commit
+    _, denied, why = last.get("message", "").partition("denied the request: ")
     return f"The cluster refused this version: {why}" if denied else None
 
 

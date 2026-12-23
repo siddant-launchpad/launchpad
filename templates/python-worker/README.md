@@ -10,7 +10,7 @@ docker run -d --rm -p 127.0.0.1:6379:6379 valkey/valkey:9-alpine
 curl -X POST localhost:8000/jobs -H 'Content-Type: application/json' -d '{"order": 1}'
 ```
 
-Push to `main` to release. The build tests, scans and signs the image.
+Push to `main` to release. The build tests, scans and signs the image, and attaches a signed list of its packages (SBOM).
 
 - Other services add jobs with `POST http://__SERVICE__.svc-__SERVICE__:8000/jobs`.
 - **A job can run twice** (after a crash, for example), so make `handle()` safe to repeat.

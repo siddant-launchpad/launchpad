@@ -1,5 +1,5 @@
-# The build itself lives in Launchpad's shared workflow. The cluster only runs images signed by it,
-# so steps added here can test more, but can't publish an image.
+# The build itself lives in Launchpad's shared workflow. The cluster only runs images signed by it:
+# steps added here can test more, but an image they publish is refused.
 name: build
 on:
   push: { branches: [main] }

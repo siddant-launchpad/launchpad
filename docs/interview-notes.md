@@ -125,3 +125,35 @@
 - Each open launch page asks the database once a second. For hundreds of viewers I would use Postgres `LISTEN/NOTIFY`.
 - It only works on this laptop, because GitHub sends people back to `launchpad.localhost`. A public demo comes in Phase 8.
 - The site has no HTTPS, so the cookie isn't marked `Secure`. It never leaves the laptop. On a real address it is marked by itself.
+
+## Phase 4: Supply-chain security
+
+**In plain words:** between a commit and a running container there are many places to slip something in. So the pipeline signs what it built, and the cluster itself refuses everything else. It doesn't matter who asks: Launchpad, Argo CD or a person with `kubectl`.
+
+**Main ideas**
+- **SBOM:** a list of every package inside an image, like the ingredients on food. When a new vulnerability is announced, you search the lists instead of opening every image. Syft writes it, and Cosign signs it and attaches it to the image's digest.
+- **Keyless signing:** there is no private key to steal. GitHub vouches for the running workflow, Sigstore gives a certificate that is valid for minutes, and a public log records it. The certificate names the workflow: that name is what we trust.
+- **Admission control:** every new pod passes the Kubernetes API. Kyverno is asked there, before anything is stored, and can say no.
+- **Two rules.** `signed-by-launchpad`: the image has our workflow's signature and is named by digest. `safe-pods`: only the service's own image, no root, no extra rights, CPU and memory limits.
+- **Signed is not enough:** the image of service A is properly signed too, but has no business in the namespace of service B. So each namespace may only run its own image.
+- **The rules check the Rollout too, not only the pod.** A bad release is refused when Argo CD applies it, so the old version keeps running and the reason is in Argo CD and on the website.
+- **Audit first, then enforce.** In audit mode Kyverno only reports. All 8 running objects passed, and only then did the rules start to refuse.
+
+**Likely questions**
+- Q: Launchpad already checks the signature before a deploy. Why check again?
+  A: That check only covers deploys through Launchpad. Someone who can write to the GitOps repo goes around it. I tried exactly that with an unsigned image: refused after 8 seconds, and all 253 requests to the old version were answered.
+- Q: What if Kyverno is down?
+  A: Then no new pod starts in the service namespaces: it fails closed. Running pods stay. Other namespaces never ask Kyverno, so the cluster and Kyverno itself can always recover. I tested both, with Kyverno's pod deleted.
+- Q: How do you know the rules work?
+  A: `make policies` asks the real cluster to accept 1 good and 15 bad pods, as a dry run. Each bad pod is wrong in one way only. At first 4 of the 16 were refused by the wrong rule: a foreign image was stopped for being foreign, before anybody looked at its signature. So I published an unsigned and a wrongly signed image under the service's own name, to test the signature rule by itself.
+- Q: Does a signature mean the image is safe?
+  A: No. It proves where the image comes from and that nobody changed it. Our pipeline would also sign bad code that someone merged. The scan catches known holes on the day of the build, not the ones found later.
+- Q: What would an attacker still try?
+  A: The GitOps repo and the shared workflow. Whoever can change those can change the rules or the thing we trust. On a team I would require a second person's review for both.
+
+**Trade-offs and limits**
+- One Kyverno pod, to save memory. On a real cluster: three.
+- Kyverno remembers a checked image for a week. Without internet, an image it has never seen can't start.
+- Kyverno 1.20.0 can't check which repo called our workflow. Launchpad does check it, but only for deploys through Launchpad.
+- Debug containers (`kubectl debug`) are not covered. Only a cluster admin can add them.
+- "Scanned" on the scorecard follows from the signature: the pipeline scans first and only then signs.

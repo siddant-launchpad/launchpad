@@ -23,7 +23,10 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | actions/checkout, setup-python, setup-node | v7.0.1, v7.1.0, v7.2.0 | `.github/workflows/`, by commit SHA |
 | aquasecurity/trivy-action | v0.36.0 | `.github/workflows/service.yml`, by commit SHA |
 | sigstore/cosign-installer / Cosign | v4.1.4 / v3.1.7 | same file |
+| Syft (writes the SBOM) | v1.58.0 `sha256:1be4f32a…` | `.github/workflows/service.yml`, `ci.yml` |
+| Kyverno chart / Kyverno | 3.10.0 / 1.20.0, three images by digest | `launchpad-gitops/apps/kyverno.yaml` |
 
 Notes
+- **Kyverno 1.20.1 is worth the update when it is out:** it can also check which GitHub organisation called the build. The rule has a `shortcut:` comment for it.
 - **Traefik 3.8 needs Gateway API 1.7.0.** The `traefik-crds` 1.18.0 chart still ships 1.5.1, so we use the official release file.
 - **Traefik 3.8.3, not the chart's default 3.8.2:** 3.8.3 (2026-12-17) fixes security advisories, one rated high (GHSA-jh7r-pf92-7jp8).

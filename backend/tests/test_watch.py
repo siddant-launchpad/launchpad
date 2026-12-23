@@ -160,11 +160,14 @@ def test_no_answer_about_an_image_is_not_a_verdict(world):
     assert client.get("/api/services/orders").json()["security"]["signed"] is None
 
 
-def test_a_refusal_by_the_cluster_is_shown(world):
-    world.denied = 'admission webhook "x" denied the request: Policy safe-pods failed: Refused: no limits.'
+@pytest.mark.parametrize("tried, shown", [
+    ("new", "The cluster refused this version: Policy safe-pods failed: Refused: no limits."),
+    ("old", "Waiting for Argo CD to pick up the commit")])   # Argo CD still talks about the commit before this one
+def test_a_refusal_by_the_cluster_is_shown(world, tried, shown):
+    world.denied, world.tried = 'admission webhook "x" denied the request: Policy safe-pods failed: Refused: no limits.', tried
     run_id = create()
     with pytest.raises(AssertionError, match="never ended"):
         work(limit=60)
     with Session() as s:
         step = next(step for step in s.get(Run, run_id).steps if step.name == "healthy")
-        assert step.error == "The cluster refused this version: Policy safe-pods failed: Refused: no limits."
+        assert step.error == shown
