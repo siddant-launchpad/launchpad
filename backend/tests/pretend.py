@@ -42,6 +42,11 @@ class Healer:
         self.world, self.stories, self.broken, self.answers, self.state = world, [], None, [], "healed"
 
     def level(self, target):
+        namespace, name = target.split("/")
+        if file := self.world.content("launchpad-gitops").get(f"enrolments/{namespace}.{name}.yaml"):
+            return yaml.safe_load(file)["level"]
+        if not namespace.startswith("svc-"):
+            return None
         rollout = self.world.cluster(f"/namespaces/{target.split('/')[0]}/rollouts")
         return steps.level_of(rollout) if rollout else None
 
@@ -77,6 +82,8 @@ class World:
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
         self.alerts = {}
         self.healer = Healer(self)
+        self.apps = {"rollouts": [("shop", "cart"), ("demo", "api"), ("svc-orders", "orders")],
+                     "deployments": [("shop", "mail"), ("kube-system", "coredns")]}
         self.unreachable, self.packages, self.denied, self.tried = set(), 106, None, "new"
         self.container = {"resources": {"limits": {"cpu": "1", "memory": "1Mi"}}, "livenessProbe": {}, "readinessProbe": {},
                           "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True}}
@@ -204,10 +211,16 @@ class World:
         raise AssertionError(f"the pretend GitHub doesn't know {method} {path}")
 
     # ---- registry and cluster ----
+    def app(self, namespace, name):
+        pod = {"containers": [self.container]}
+        return {"metadata": {"namespace": namespace, "name": name}, "spec": {"template": {"spec": pod}}}
+
     def digest_of(self, commit):
         return "sha256:" + commit.rjust(64, "f")
 
     def cluster(self, path):
+        if path in ("/apis/argoproj.io/v1alpha1/rollouts", "/apis/apps/v1/deployments"):
+            return {"items": [self.app(*app) for app in self.apps.get(path.split("/")[-1], ())]}
         name = next(part for part in path.split("/") if part.startswith("svc-"))[4:]
         values = self.content("launchpad-gitops").get(f"services/{name}/values.yaml")
         if values is None:
@@ -246,7 +259,7 @@ def world(monkeypatch, tmp_path):
         {"kind": "SealedSecret", "spec": {"encryptedData": {key: f"sealed {key}" for key in sorted(values)}}})))
     monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
     monkeypatch.setattr(watching, "alerts", wrap("alerts", lambda: w.alerts))
-    monkeypatch.setattr(watching, "measured", lambda: {"svc-orders"})
+    monkeypatch.setattr(watching, "measured", lambda: {("svc-orders", "orders"): "api", ("shop", "cart"): "api"})
     monkeypatch.setattr(healer, "ask", lambda *a, **more: w.boundary("healer", lambda: w.healer.ask(*a, **more)))
     monkeypatch.setattr(steps, "call_service", lambda *a, **more: w.boundary("service", lambda: w.healer.service(*a, **more)))
     monkeypatch.setattr(steps, "faults_token", lambda name: f"token of {name}")
@@ -257,7 +270,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(steps, "gh", fresh)
     monkeypatch.setattr("worker.main.gh", fresh)
     with engine.begin() as c:
-        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit RESTART IDENTITY CASCADE"))
+        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit, apps RESTART IDENTITY CASCADE"))
     return w
 
 

@@ -43,7 +43,8 @@ templates: .venv/ready ## Render both templates like real services, then run the
 
 chart: ## Lint and render the service chart for both kinds
 	@set -e; for k in api worker; do helm lint --strict charts/service -f charts/service/ci/$$k.yaml; \
-	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml >/dev/null; done
+	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml >/dev/null; \
+	  helm lint --strict charts/enrolment --set namespace=demo,name=app,kind=$$k,level=auto; done
 
 backend/.venv/ready: backend/requirements.txt backend/requirements-dev.txt
 	python3 -m venv backend/.venv

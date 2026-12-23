@@ -1,0 +1,4 @@
+apiVersion: v2
+name: enrolment
+description: Lets the healer look after an app that Launchpad didn't create. Nothing in the app itself is changed
+version: 0.1.0

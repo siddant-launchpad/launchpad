@@ -45,10 +45,15 @@ def alerts():
 
 
 def measured():
-    """The namespaces whose service gives numbers that an alert can use."""
+    """{(namespace, container): "api" or "worker"} for everything that gives numbers an alert can use."""
     found = ask(f"{config.PROMETHEUS}/api/v1/query", {"query":
-                'count by (namespace) ({__name__=~"http_requests_total|worker_queue_depth", namespace=~"svc-.+"})'})["result"]
-    return {x["metric"]["namespace"] for x in found}
+                'count by (__name__, namespace, container) ({__name__=~"http_requests_total|worker_queue_depth"})'})["result"]
+    kinds = {}
+    for x in found:   # a worker answers requests too, for its probes and new jobs
+        m = x["metric"]
+        key = m.get("namespace"), m.get("container")
+        kinds[key] = "worker" if m["__name__"] == "worker_queue_depth" else kinds.get(key, "api")
+    return kinds
 
 
 def charts(name, template, window):

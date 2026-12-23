@@ -3,13 +3,15 @@
 import httpx
 import pytest
 import yaml
+from sqlalchemy import text
 
 from core import healer
-from tests.pretend import run_of, work
+from core.db import engine as db
+from tests.pretend import Killed, run_of, work
 from tests.test_auth import HERE, github, sign_in  # noqa: F401
 from tests.test_change import VALUES, values
 from tests.test_create import both, client, kill_everywhere, live_service, reset
-from worker.main import watch_health
+from worker.main import enrol, watch_apps, watch_health
 from worker.steps import with_level
 
 
@@ -216,3 +218,76 @@ def test_the_healer_is_away(world, monkeypatch):
     monkeypatch.setattr(healer, "ask", lambda *a, **more: (_ for _ in ()).throw(httpx.ConnectError("down")))
     answer = client.get("/api/incidents")
     assert answer.status_code == 503 and "doesn't answer" in answer.json()["detail"]
+
+
+# ---- apps that Launchpad didn't create ----
+def found():
+    watch_apps()
+    return {f"{a['namespace']}/{a['name']}": a for a in client.get("/api/apps").json()}
+
+
+def wish(app, level):
+    return client.put(f"/api/apps/{app}/healing", json={"level": level})
+
+
+def test_other_apps_are_found_with_what_is_missing(world):
+    apps = found()
+    assert set(apps) == {"shop/cart", "shop/mail", "demo/api"}   # not our services, not the cluster's own tools
+    assert apps["shop/cart"]["readiness"]["metrics"] is True and apps["shop/cart"]["only_watch"] is None
+    assert apps["shop/mail"]["readiness"]["rollout"] is False and "Deployment" in apps["shop/mail"]["only_watch"]
+    assert "Self-Heal" in apps["demo/api"]["only_watch"]
+
+
+def test_an_app_is_enrolled_by_a_commit_and_taken_out_again(world):
+    found()
+    before = dict(world.content("launchpad-gitops"))
+    assert wish("shop/cart", "auto").status_code == 202
+    enrol()
+    file = yaml.safe_load(world.content("launchpad-gitops")["enrolments/shop.cart.yaml"])
+    assert (file["namespace"], file["name"], file["kind"], file["level"]) == ("shop", "cart", "api", "auto")
+    app = found()["shop/cart"]
+    assert (app["level"], app["confirmed"], app["wanted"]) == ("auto", True, None)
+    head = world.repos["launchpad-gitops"]["head"]
+    wish("shop/cart", "auto")
+    enrol()
+    assert world.repos["launchpad-gitops"]["head"] == head   # nothing new, no commit
+    wish("shop/cart", None)
+    enrol()
+    assert world.content("launchpad-gitops") == before and found()["shop/cart"]["level"] is None
+
+
+@both
+def test_killed_while_enrolling(world, when):
+    for moment in range(1, 40):
+        world.kill_at = None
+        world.make_repo("launchpad-gitops", "")
+        found()
+        wish("shop/cart", "watch")
+        world.crossed, world.kill_at = 0, (moment, when)
+        try:
+            enrol()
+        except Killed:
+            world.kill_at = None
+            enrol()
+        else:
+            break
+        assert "enrolments/shop.cart.yaml" in world.content("launchpad-gitops") and found()["shop/cart"]["wanted"] is None
+    assert moment > 4
+
+
+def test_who_and_what_may_be_enrolled(world, github, monkeypatch):  # noqa: F811
+    from core import config
+
+    monkeypatch.setattr(config, "ROLES", {2: "developer"})
+    found()
+    assert wish("shop/mail", "auto").status_code == wish("demo/api", "ask").status_code == 409
+    assert wish("shop/mail", "watch").status_code == 202 and wish("shop/nothing", "watch").status_code == 404
+    assert sign_in(2).put("/api/apps/shop/cart/healing", json={"level": "watch"}, headers=HERE).status_code == 403
+
+
+def test_an_app_that_is_gone_is_forgotten(world):
+    found()
+    world.apps = {}
+    with db.begin() as c:
+        c.execute(text("UPDATE apps SET seen_at = now() - interval '11 minutes'"))
+    assert found() == {}

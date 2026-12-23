@@ -295,7 +295,7 @@ def applied(job):
     elif "healing" in job.data:
         if level_of(rollout) != job.data["healing"]:
             raise waiting
-        seen = healer.protection(job.name, job.data["healing"])
+        seen = healer.protection(healer.target(job.name), job.data["healing"])
         if job.data["healing"] and not seen["confirmed"]:
             raise NotYet(seen["problem"])
     else:   # this one starts a new pod

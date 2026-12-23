@@ -1,0 +1,35 @@
+# Self-Heal's own live latency and error tests, before anything was changed. 2026-12-24, its main at 21c9dc3
+# Run with a copy of its docs/test-evidence/livetest.py
+03:37:15 === pre6: latency on api
+03:37:42   fault ON in api-74bccd894f-5fcwj at 2026-12-23T22:07:40Z
+03:39:07   +86s FIRING DemoHighLatency/api
+03:39:19   +99s FIRING DemoHighLatency/frontend
+03:40:05   +145s cleared DemoHighLatency/api
+03:40:18   +157s cleared DemoHighLatency/frontend
+03:41:35   PASS: alert +86s, recovered +121.3s, switches {'frontend': [], 'api': [], 'worker': []}
+03:41:35     98.2 triage DemoHighLatency restart-service api groq/openai/gpt-oss-120b Transient internal slowdown in the API service (no clear upstream dependency issue)
+03:41:35     98.7 action_started DemoHighLatency restart-service api  
+03:41:35     98.7 action_done DemoHighLatency restart-service api  
+03:41:35     108.9 triage DemoHighLatency restart-service api groq/openai/gpt-oss-120b API pod readiness probe failing (connection refused), causing connection errors from frontend
+03:41:35     109.3 blocked DemoHighLatency restart-service api  another action on this service is still running
+03:41:35     109.3 action_started DemoHighLatency restart-service frontend  
+03:41:35     109.3 action_done DemoHighLatency restart-service frontend  
+03:41:35     203.8 verified DemoHighLatency restart-service api  
+03:41:35     229.4 verified DemoHighLatency restart-service frontend  
+03:41:40 === pre6: errors on api
+03:41:40 waiting: cooldown from the previous run
+03:50:13   fault ON in api-74bccd894f-njq4r at 2026-12-23T22:20:11Z
+03:51:50   +98s FIRING DemoHighErrorRate/api
+03:51:50   +98s FIRING DemoHighErrorRate/frontend
+03:52:49   +157s cleared DemoHighErrorRate/api
+03:52:49   +157s cleared DemoHighErrorRate/frontend
+03:54:10   PASS: alert +98s, recovered +117.1s, switches {'frontend': [], 'api': [], 'worker': []}
+03:54:10     109.2 triage DemoHighErrorRate restart-service api groq/openai/gpt-oss-120b API service is returning 500 Internal Server Errors, inflating error_ratio for both API and frontend
+03:54:10     109.3 triage DemoHighErrorRate restart-service api groq/openai/gpt-oss-120b api service returning 500 errors, likely a code bug or mis‑configuration causing request failures
+03:54:10     109.6 action_started DemoHighErrorRate restart-service api  
+03:54:10     109.6 action_done DemoHighErrorRate restart-service api  
+03:54:10     109.6 blocked DemoHighErrorRate restart-service api  another action on this service is still running
+03:54:10     109.6 action_started DemoHighErrorRate restart-service frontend  
+03:54:10     109.6 action_done DemoHighErrorRate restart-service frontend  
+03:54:10     229.7 verified DemoHighErrorRate restart-service api  
+03:54:10     229.8 verified DemoHighErrorRate restart-service frontend  

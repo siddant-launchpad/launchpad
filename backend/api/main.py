@@ -13,9 +13,9 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import func, select, text
 
 from api import auth
-from api.auth import Developer, Viewer
+from api.auth import Admin, Developer, Viewer
 from core import config, healer, names, watching
-from core.db import Audit, Log, Run, Service, Session
+from core.db import App, Audit, Log, Run, Service, Session
 from worker import engine
 
 app = FastAPI(title="Launchpad", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
@@ -386,6 +386,40 @@ def test_protection(name: str, body: Drill, user: Developer):
         return {"fault": body.fault, "level": v.protection["level"]}
     with Session.begin() as s:
         return start_change(s, name, user, "drill", data)
+
+
+def level_problem(app, level):
+    """Why this app can't have this level, or None."""
+    if level in (None, "watch"):
+        return None
+    if app.namespace in config.OTHER_HEALER:
+        return "Self-Heal's own healer repairs this app already. Two would work against each other, so this one may only watch."
+    if app.kind != "Rollout":
+        return f"It is a {app.kind}. The healer can only change Argo Rollouts, so it may only watch."
+    return None
+
+
+@app.get("/api/apps")
+def list_apps(_: Viewer):
+    """What else runs in the cluster, and whether it is ready for a healer."""
+    with Session() as s:
+        return [{"namespace": a.namespace, "name": a.name, "kind": a.kind, "wanted": a.wanted, "level": a.protection["level"],
+                 "confirmed": a.protection["confirmed"], "problem": a.protection["problem"], "readiness": a.checks,
+                 "only_watch": level_problem(a, "auto")} for a in s.scalars(select(App).order_by(App.namespace, App.name))]
+
+
+@app.put("/api/apps/{namespace}/{name}/healing", status_code=202)
+def enrol_app(namespace: str, name: str, body: Healing, user: Admin):
+    """The worker writes the wish into the GitOps repo. The app itself is never changed."""
+    with Session.begin() as s:
+        a = s.get(App, (namespace, name), with_for_update=True)
+        if a is None:
+            raise HTTPException(404, f"There is no app named {name} in {namespace}.")
+        if why := level_problem(a, body.level):
+            raise HTTPException(409, why)
+        a.wanted = body.level or "off"
+        s.add(Audit(actor=user.login, action="settings", service=f"{namespace}/{name}", detail={"healing": body.level}))
+    return {"wanted": body.level or "off"}
 
 
 def from_healer(ask, *args):

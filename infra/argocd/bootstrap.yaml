@@ -31,6 +31,26 @@ spec:
     - { group: rbac.authorization.k8s.io, kind: ClusterRole }
     - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
 ---
+# For apps that Launchpad didn't create: it may add the healer's settings, rights and alerts beside them, and nothing else.
+# To let the healer look after apps in another namespace, add that namespace here.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: enrolments
+  namespace: argocd
+spec:
+  description: Healing for apps that Launchpad didn't create
+  sourceRepos: [https://github.com/siddant-launchpad/launchpad.git]   # charts/enrolment
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: healing }
+    - { server: https://kubernetes.default.svc, namespace: demo }
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+    - { group: monitoring.coreos.com, kind: AlertmanagerConfig }
+    - { group: monitoring.coreos.com, kind: PrometheusRule }
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

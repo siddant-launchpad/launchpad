@@ -1,0 +1,8 @@
+# One file per app in launchpad-gitops/enrolments/. The app keeps its owner: this only adds the healer's settings, its
+# rights in that namespace, and the alerts of docs/healing-contract.md
+namespace: ""        # where the app runs
+name: ""             # its Rollout. Its container has the same name, and its pods the label app=<name>
+kind: api            # api | worker. Its metrics must have the names of service_kit.py
+level: watch         # watch | ask | auto
+maxReplicas: 1
+dependsOn: []        # other apps it needs: "name" for a Launchpad service, "namespace/name" for any other

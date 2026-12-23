@@ -1,0 +1,7 @@
+03:45:19   orders: healing off
+03:45:20   emails: healing off
+03:45:21   invoices: healing off
+03:45:45 control: latency on orders-7bcd9ccc74-znjtl with healing off
+03:46:58   +75s alert ServiceHighLatency on invoices
+03:47:14   +91s alert ServiceHighLatency on orders
+03:55:23   scenario control: RIGHT. actions [], alerts {'ServiceHighLatency invoices': 75, 'ServiceHighLatency orders': 91}, users {'orders': {'bad_from_s': 2, 'good_again_s': None, 'bad': '284 of 288'}, 'invoices': {'bad_from_s': 2, 'good_again_s': None, 'bad': '283 of 287'}}, human told 0x  

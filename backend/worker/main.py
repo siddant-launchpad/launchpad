@@ -1,15 +1,18 @@
 """The worker process: runs the saved workflows, and turns new builds into releases."""
+import base64
 import logging
 import random
 import signal
 import time
+from datetime import timedelta
 from pathlib import Path
 
 import yaml
-from sqlalchemy import func, null, update
+from sqlalchemy import delete, func, null, select, update
+from sqlalchemy.dialects.postgresql import insert
 
 from core import config, healer, outside, watching
-from core.db import Service, Session
+from core.db import App, Service, Session
 from core.errors import Permanent
 from worker import engine
 from worker.steps import depends_on, folder, gh, level_of, test_safe
@@ -59,15 +62,64 @@ def watch_health():
             continue
         status = (rollout or {}).get("status", {})
         security = settings(rollout["spec"]["template"]["spec"]) if rollout else {}
-        protection = healer.protection(v.name, level_of(rollout) if rollout else None) | {
+        protection = healer.protection(healer.target(v.name), level_of(rollout) if rollout else None) | {
             "test_safe": bool(rollout) and test_safe(rollout),
-            "measured": None if measured is None else f"svc-{v.name}" in measured}
+            "measured": None if measured is None else (f"svc-{v.name}", v.name) in measured}
         with Session.begin() as s:
             s.execute(update(Service).where(Service.id == v.id).values(
                 phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now(),
                 security=Service.security.concat(security), protection=protection,
                 depends_on=depends_on(rollout) if rollout else [],
                 alerts=null() if firing is None else firing.get(f"svc-{v.name}", [])))
+
+
+def watch_apps():
+    """Find what else runs in the cluster, and whether it is ready for a healer."""
+    measured, files = watching.measured(), enrolments()
+    for kind, path in (("Rollout", "/apis/argoproj.io/v1alpha1/rollouts"), ("Deployment", "/apis/apps/v1/deployments")):
+        for item in outside.cluster(path)["items"]:
+            namespace, name = item["metadata"]["namespace"], item["metadata"]["name"]
+            if namespace in config.PLATFORM or namespace.startswith("svc-"):
+                continue
+            pod = settings(item["spec"]["template"]["spec"])
+            numbers = measured.get((namespace, name))
+            checks = {"rollout": kind == "Rollout", "probes": pod["probes"], "limits": pod["limits"],
+                      "metrics": numbers is not None, "tests": False, "worker": numbers == "worker"}
+            level = files.get((namespace, name), {}).get("level")
+            values = dict(kind=kind, checks=checks, seen_at=func.now(),
+                          protection=healer.protection(f"{namespace}/{name}", level))
+            with Session.begin() as s:
+                s.execute(insert(App).values(namespace=namespace, name=name, **values)
+                          .on_conflict_do_update(index_elements=["namespace", "name"], set_=values))
+    with Session.begin() as s:
+        s.execute(delete(App).where(App.seen_at < func.now() - timedelta(minutes=10)))
+
+
+def enrolments():
+    """{(namespace, name): the enrolment} from the GitOps repo."""
+    base = f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents"
+    listing = gh.poll(f"{base}/enrolments?ref=main") or []
+    files = [yaml.safe_load(base64.b64decode(gh.poll(f"{base}/{entry['path']}?ref=main")["content"])) for entry in listing]
+    return {(f["namespace"], f["name"]): f for f in files}
+
+
+def enrol():
+    """Write the levels that somebody chose for other apps into the GitOps repo. Safe to repeat: it writes the wish itself."""
+    with Session() as s:
+        waiting = s.scalars(select(App).where(App.wanted.is_not(None))).all()
+    for app in waiting:
+        path, head = f"enrolments/{app.namespace}.{app.name}.yaml", gh.head(config.GITOPS_REPO)
+        old = gh.read(config.GITOPS_REPO, path, head)
+        new = None
+        if app.wanted != "off":
+            # What somebody wrote there by hand, such as dependsOn, stays
+            new = yaml.safe_dump({"kind": "worker" if app.checks["worker"] else "api"} | yaml.safe_load(old or "{}") | {
+                "namespace": app.namespace, "name": app.name, "level": app.wanted, "chart": config.CHART_COMMIT}, sort_keys=False)
+        if new != old:
+            gh.commit(config.GITOPS_REPO, head, {path: new}, f"{app.namespace}/{app.name}: healing {app.wanted}")
+        with Session.begin() as s:   # a newer wish, made meanwhile, stays
+            s.execute(update(App).where(App.namespace == app.namespace, App.name == app.name, App.wanted == app.wanted)
+                      .values(wanted=None))
 
 
 def settings(pod):
@@ -136,6 +188,8 @@ def main():
                     adopted = True
                 find_releases()
                 watch_supply_chain()
+                enrol()
+                watch_apps()
         except Exception as exc:   # the database or GitHub is away: keep the worker alive and try again
             log.warning("%s: %s", type(exc).__name__, str(exc).splitlines()[0] if str(exc) else "")
             time.sleep(5)

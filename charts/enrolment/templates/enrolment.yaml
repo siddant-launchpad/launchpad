@@ -1,0 +1,102 @@
+{{- if not (has .Values.level (list "watch" "ask" "auto")) }}{{ fail "level must be watch, ask or auto" }}{{ end }}
+{{- if not (has .Values.kind (list "api" "worker")) }}{{ fail "kind must be api or worker" }}{{ end }}
+{{- $name := .Values.name }}
+{{- $id := printf "healer-%s" $name }}
+{{- $labels := dict "namespace" .Values.namespace "service" $name "kind" .Values.kind }}
+{{- $critical := merge (dict "severity" "critical") $labels }}
+{{- $warning := merge (dict "severity" "warning") $labels }}
+{{- $app := printf `namespace="%s",container="%s"` .Values.namespace $name }}
+{{- $real := printf `%s,path!~"/healthz|/readyz|/metrics|/faults.*"` $app }}
+{{- $box := printf `namespace="%s",container="%s"` .Values.namespace $name }}
+# The settings. The healer reads them here, because the app's own objects belong to somebody else
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.namespace }}.{{ $name }}
+  namespace: healing
+  labels: { selfheal.launchpad/enabled: "true", selfheal.launchpad/service: {{ $name }}, selfheal.launchpad/kind: {{ .Values.kind }} }
+  annotations:
+    selfheal.launchpad/level: {{ .Values.level }}
+    selfheal.launchpad/max-replicas: {{ .Values.maxReplicas | quote }}
+    {{- with .Values.dependsOn }}
+    selfheal.launchpad/depends-on: {{ join "," . | quote }}
+    {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: {{ $id }}, namespace: {{ .Values.namespace }} }
+rules:
+  - { apiGroups: [argoproj.io], resources: [rollouts], resourceNames: [{{ $name }}], verbs: [get{{ if ne .Values.level "watch" }}, patch{{ end }}] }
+  {{- if ne .Values.level "watch" }}
+  - { apiGroups: [argoproj.io], resources: [rollouts/status], resourceNames: [{{ $name }}], verbs: [patch] }
+  - { apiGroups: [""], resources: [pods], verbs: [deletecollection] }
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: {{ $id }}, namespace: {{ .Values.namespace }} }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $id }} }
+subjects: [{ kind: ServiceAccount, name: healer, namespace: healing }]
+---
+# Alertmanager only takes alerts of this namespace from here
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata: { name: {{ $id }}, namespace: {{ .Values.namespace }} }
+spec:
+  route:
+    receiver: healer
+    groupBy: [alertname, service]
+    groupWait: 10s
+    groupInterval: 1m
+    repeatInterval: 15m
+    matchers: [{ name: alertname, matchType: "=~", value: Service.* }, { name: service, matchType: "=", value: {{ $name }} }]
+  receivers:
+    - name: healer
+      webhookConfigs: [{ url: "http://healer.healing:8080/alerts", sendResolved: true }]
+---
+# The same alerts as in charts/service, for one app in a shared namespace
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: { name: {{ $id }}, namespace: {{ .Values.namespace }} }
+spec:
+  groups:
+    - name: {{ .Values.namespace }}-{{ $id }}
+      interval: 15s
+      rules:
+        {{- if eq .Values.kind "api" }}
+        - alert: ServiceHighErrorRate
+          expr: {{ printf `sum(rate(http_requests_total{%s,status=~"5.."}[1m])) / sum(rate(http_requests_total{%s}[1m])) > 0.05` $real $real | quote }}
+          for: 1m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: {{ $value | humanizePercentage }} of requests fail` $name | quote }} }
+        - alert: ServiceHighLatency
+          expr: {{ printf `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{%s}[1m]))) > 1` $real | quote }}
+          for: 1m
+          labels: {{- toYaml $warning | nindent 12 }}
+          annotations: { summary: {{ printf `%s: the slowest 5%% of requests take {{ $value | humanizeDuration }} or more` $name | quote }} }
+        {{- else }}
+        - alert: ServiceQueueStuck
+          expr: {{ printf `sum(max by (queue) (worker_queue_depth{%s,queue=~"jobs|processing"})) > 0 unless sum(increase(worker_jobs_processed_total{%s}[1m])) > 0` $app $app | quote }}
+          for: 3m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: {{ $value }} jobs wait and none finishes` $name | quote }} }
+        {{- end }}
+        - alert: ServiceDown
+          expr: {{ printf `sum(kube_pod_container_status_ready{%s}) == 0` $box | quote }}
+          for: 3m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: no pod is ready` $name | quote }} }
+        - alert: ServiceCrashLooping
+          expr: {{ printf `max(max_over_time(kube_pod_container_status_waiting_reason{%s,reason="CrashLoopBackOff"}[2m])) == 1` $box | quote }}
+          for: 1m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s keeps crashing` $name | quote }} }
+        - alert: ServiceOutOfMemory
+          expr: |
+            max(
+              increase(kube_pod_container_status_restarts_total{ {{- $box }}}[5m]) > 0
+              and on (namespace, pod, container) (
+                kube_pod_container_status_last_terminated_reason{ {{- $box }},reason="OOMKilled"} == 1
+                or on (namespace, pod, container) kube_pod_container_status_last_terminated_exitcode{ {{- $box }}} == 137))
+          labels: {{- toYaml $warning | nindent 12 }}
+          annotations: { summary: {{ printf `%s was killed, most likely at its memory limit` $name | quote }} }

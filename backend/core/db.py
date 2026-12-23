@@ -47,6 +47,18 @@ class Service(Base):
     __table_args__ = (Index("one_service_per_name", "name", unique=True, postgresql_where=text("status <> 'gone'")),)
 
 
+class App(Base):
+    """Something that runs in the cluster and that Launchpad didn't create. The worker writes what it sees."""
+    __tablename__ = "apps"
+    namespace: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str]              # Rollout, Deployment
+    checks: Mapped[dict]           # what a healer needs, like the readiness of a service
+    protection: Mapped[dict]       # as in Service
+    seen_at: Mapped[datetime]
+    wanted: Mapped[str | None]     # a level somebody chose, or "off", until the GitOps repo has it. NULL: nothing to do
+
+
 class Run(Base):
     __tablename__ = "runs"
     # Also written into the repo and the GitOps folder, which is how a restarted worker recognises its own work

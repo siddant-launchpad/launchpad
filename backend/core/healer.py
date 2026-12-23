@@ -25,12 +25,12 @@ def answer(approval, approve, by):
     return ask("POST", f"/approvals/{approval}", json={"approve": approve, "by": by})["result"]
 
 
-def protection(name, wanted):
+def protection(service, wanted):
     """Does the healer itself confirm the level that the cluster shows? Only then may the website say "Protected"."""
     if wanted is None:
         return {"level": None, "confirmed": False, "problem": None}
     try:
-        seen = ask("GET", f"/protection/{target(name)}")
+        seen = ask("GET", f"/protection/{service}")
     except (httpx.HTTPError, ValueError):
         problem = "The healer doesn't answer."
     else:

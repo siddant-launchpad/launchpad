@@ -32,4 +32,9 @@ KUBE_API = os.getenv("KUBE_API", "https://kubernetes.default.svc")
 PROMETHEUS = os.getenv("PROMETHEUS", "http://kube-prometheus-stack-prometheus.monitoring:9090")
 LOKI = os.getenv("LOKI", "http://loki.logging:3100")
 HEALER = os.getenv("HEALER", "http://healer.healing:8080")
+# Not offered under "Other apps": the cluster itself and the tools that Launchpad stands on
+PLATFORM = {"kube-system", "local-path-storage", "argocd", "argo-rollouts", "monitoring", "logging", "kyverno", "traefik",
+            "remediation", "healing", "launchpad"}
+# Another healer repairs these already. Two of them would work against each other, so ours may only watch
+OTHER_HEALER = {"demo"}
 HEALER_TOKEN = os.getenv("HEALER_TOKEN", "")

@@ -62,7 +62,7 @@ def at_least(role):
     return Depends(check)
 
 
-Viewer, Developer = Annotated[User, at_least("viewer")], Annotated[User, at_least("developer")]
+Viewer, Developer, Admin = (Annotated[User, at_least(role)] for role in ("viewer", "developer", "admin"))
 
 
 def safe(path):
