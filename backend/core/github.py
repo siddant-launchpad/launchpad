@@ -118,6 +118,15 @@ class GitHub:
         self.call("PATCH", f"{base}/refs/heads/main", {"sha": sha, "force": False})
         return sha
 
+    def jobs(self, repo, build_id):
+        return (self.poll(f"/repos/{config.ORG}/{repo}/actions/runs/{build_id}/jobs") or {"jobs": []})["jobs"]
+
+    def log(self, repo, job_id):
+        """The text, or None: GitHub has no log for a job that still runs."""
+        r = self.http.get(f"/repos/{config.ORG}/{repo}/actions/jobs/{job_id}/logs",
+                          headers={"Authorization": f"Bearer {self._everyday_token()}"})
+        return r.text if r.is_success else None
+
     def builds(self, repo, query):
         found = self.poll(f"/repos/{config.ORG}/{repo}/actions/workflows/build.yml/runs?event=push&{query}")
         return found["workflow_runs"] if found else []

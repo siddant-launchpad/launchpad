@@ -9,11 +9,12 @@ from datetime import timedelta
 
 from sqlalchemy import func, select
 
-from core.db import Audit, Run, Service, Session, Step
+from core.db import Audit, Log, Run, Service, Session, Step
 from core.errors import NotYet, Permanent
 from worker import steps
 
 log = logging.getLogger("worker")
+ENDED = func.clock_timestamp()   # now() is when the transaction began, which is before the attempt
 
 FLOWS = {"create": ["check", "repo", "code", "build", "image", "gitops", "healthy"],
          "release": ["image", "gitops", "healthy"],
@@ -63,6 +64,7 @@ def tick():
         begin(run.id, step.position)   # its own transaction, so everyone sees the step running, and a kill can't undo it
         s.refresh(step)
         attempt(s, run, step)
+        watch_build(s, run)
         return True
 
 
@@ -96,15 +98,32 @@ def attempt(s, run, step):
         else:
             run.run_after = func.now() + timedelta(seconds=exc.seconds if waiting else min(60, 2 ** step.errors))
     else:
-        step.status, step.error, step.result, step.finished_at = "done", None, result, func.now()
+        step.status, step.error, step.result, step.finished_at = "done", None, result, ENDED
         run.data = run.data | result
         run.run_after = func.now()
         log.info("%s %s: done %s", v.name, step.name, result)
 
 
+def watch_build(s, run):
+    """Save the build's parts and logs for the website. Only for show, so trouble here never touches the run itself."""
+    if run.kind == "delete" or "commit" not in run.data:
+        return
+    v = run.service
+    job = Job(run.id, run.kind, v.name, v.template, v.postgres, v.valkey, None, None, run.data)
+    try:
+        parts, ended = steps.build_parts(job)
+        run.parts = parts or run.parts
+        known = set(s.scalars(select(Log.job).where(Log.run_id == run.id)))
+        for name in ended.keys() - known:
+            if text := steps.build_log(job, ended[name]):
+                s.add(Log(run_id=run.id, job=name, text=text))
+    except Exception as exc:
+        log.warning("%s: can't read the build's progress: %s", v.name, exc)
+
+
 def fail(s, run, step, message):
     log.error("%s %s: failed: %s", run.service.name, step.name, message)
-    step.status, step.error, step.finished_at = "failed", message, func.now()
+    step.status, step.error, step.finished_at = "failed", message, ENDED
     run.run_after = func.now()
     if step.name in CLEANUPS:   # say what is left, and go on with the rest of the cleanup
         run.leftovers = run.leftovers + [{"step": step.name, "message": message}]
@@ -131,7 +150,7 @@ def finish(s, run):
         in_cluster = any(left["step"] != "remove_repo" for left in run.leftovers)
         v.status = "stuck" if in_cluster else "gone"
     v.repo_id = data.get("repo_id") or v.repo_id
-    run.finished_at = func.now()
+    run.finished_at = ENDED
     s.add(Audit(actor="launchpad", action=f"{run.kind} {run.status}", service=v.name,
                 detail={"run": run.id, "error": run.error, "leftovers": run.leftovers}))
 

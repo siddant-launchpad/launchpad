@@ -140,6 +140,15 @@ class World:
                 self.images.add(name)
             return reply(200, {"workflow_runs": [{"id": int(sha, 16), "head_sha": sha, "status": "completed",
                                                   "conclusion": self.build, "html_url": "https://build"}]})
+        if rest.endswith("/jobs"):
+            ok = self.build == "success"
+            done = {"status": "completed", "started_at": "2026-12-23T10:00:00Z", "completed_at": "2026-12-23T10:00:30Z"}
+            return reply(200, {"jobs": [
+                done | {"id": 1, "name": "service / test", "conclusion": self.build},
+                done | {"id": 2, "name": "service / image", "conclusion": "success" if ok else "skipped", "steps": [
+                    done | {"name": st, "conclusion": "success"} for st in ("Build", "Scan (fails)", "Push", "Sign") if ok]}]})
+        if rest.endswith("/logs"):
+            return httpx.Response(200, text="2026-12-23T10:00:00.1234567Z \x1b[32m1 passed\x1b[0m\n")
         raise AssertionError(f"the pretend GitHub doesn't know {method} {path}")
 
     # ---- registry and cluster ----
@@ -174,7 +183,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(steps, "gh", fresh)
     monkeypatch.setattr("worker.main.gh", fresh)
     with engine.begin() as c:
-        c.execute(text("TRUNCATE services, runs, steps, audit RESTART IDENTITY CASCADE"))
+        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit RESTART IDENTITY CASCADE"))
     return w
 
 

@@ -1,4 +1,5 @@
-"""Launchpad's memory: services, runs (the saved workflows, which are also the job queue), their steps, and the audit log."""
+"""Launchpad's memory: services, runs (the saved workflows, which are also the job queue), their steps and build logs,
+sign-ins and the audit log."""
 import secrets
 from datetime import datetime
 
@@ -31,6 +32,10 @@ class Service(Base):
     digest: Mapped[str | None]
     build_id: Mapped[int | None] = mapped_column(BigInteger)   # the newest build already dealt with
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # What the cluster says, written by the worker every few seconds: the API has no access to the cluster
+    phase: Mapped[str | None]
+    phase_message: Mapped[str | None]
+    phase_at: Mapped[datetime | None]
 
     # Two requests for one name can't both win, whatever the code does
     __table_args__ = (Index("one_service_per_name", "name", unique=True, postgresql_where=text("status <> 'gone'")),)
@@ -46,6 +51,7 @@ class Run(Base):
     actor: Mapped[str]
     data: Mapped[dict] = mapped_column(default=dict)          # what the finished steps found out
     error: Mapped[str | None]
+    parts: Mapped[list] = mapped_column(default=list, server_default="[]")   # the build's parts, as GitHub reports them
     leftovers: Mapped[list] = mapped_column(default=list)     # what a cleanup could not remove
     run_after: Mapped[datetime] = mapped_column(server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -71,6 +77,22 @@ class Step(Base):
     started_at: Mapped[datetime | None]
     touched_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
+
+
+class Log(Base):
+    """The end of a build job's log. GitHub gives it out only once the job has ended."""
+    __tablename__ = "logs"
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), primary_key=True)
+    job: Mapped[str] = mapped_column(primary_key=True)
+    text: Mapped[str]
+
+
+class Login(Base):
+    __tablename__ = "logins"
+    key: Mapped[str] = mapped_column(primary_key=True)   # a hash, so a leaked database opens no session
+    github_id: Mapped[int] = mapped_column(BigInteger)
+    login: Mapped[str]
+    expires_at: Mapped[datetime]
 
 
 class Audit(Base):

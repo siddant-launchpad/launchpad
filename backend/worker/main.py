@@ -5,8 +5,9 @@ import time
 from pathlib import Path
 
 import yaml
+from sqlalchemy import func, update
 
-from core import config
+from core import config, outside
 from core.db import Service, Session
 from worker import engine
 from worker.steps import folder, gh
@@ -14,6 +15,7 @@ from worker.steps import folder, gh
 log = logging.getLogger("worker")
 ALIVE = Path("/tmp/worker-alive")   # the liveness probe checks its age
 RELEASE_CHECK_SECONDS = 30
+HEALTH_CHECK_SECONDS = 10
 
 
 def find_releases():
@@ -38,6 +40,22 @@ def find_release(service_id):
             engine.start(s, v, "release", "launchpad", {"commit": builds[0]["head_sha"], "build_id": v.build_id})
 
 
+def watch_health():
+    """Copy what the cluster says about each service into the database, for the website."""
+    with Session() as s:
+        running = engine.services(s, "creating", "live", "deleting", "stuck")
+    for v in running:
+        try:
+            rollout = outside.cluster(f"/apis/argoproj.io/v1alpha1/namespaces/svc-{v.name}/rollouts/{v.name}")
+        except Exception as exc:   # the old answer stays, and gets old: the API says so
+            log.warning("%s: can't read its health: %s", v.name, exc)
+            continue
+        status = (rollout or {}).get("status", {})
+        with Session.begin() as s:
+            s.execute(update(Service).where(Service.id == v.id).values(
+                phase=status.get("phase", "Missing"), phase_message=status.get("message"), phase_at=func.now()))
+
+
 def adopt():
     """Add services that are in the GitOps repo but not in the database: made by hand, or the database was lost."""
     listing = gh.get(f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents/services") or []
@@ -59,12 +77,15 @@ def main():
     logging.getLogger("httpx").setLevel(logging.WARNING)
     stopping = []
     signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))   # finish the current attempt, then stop
-    adopted, next_check = False, 0.0
+    adopted, next_check, next_health = False, 0.0, 0.0
     while not stopping:
         ALIVE.touch()
         busy = False
         try:
             busy = engine.tick()
+            if time.monotonic() > next_health:
+                next_health = time.monotonic() + HEALTH_CHECK_SECONDS
+                watch_health()
             if time.monotonic() > next_check:
                 next_check = time.monotonic() + RELEASE_CHECK_SECONDS
                 if not adopted:

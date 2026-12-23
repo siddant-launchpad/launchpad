@@ -5,5 +5,7 @@ os.environ["DATABASE_URL"] = ("postgresql+psycopg://launchpad:test@127.0.0.1:554
                               + os.getenv("PYTEST_XDIST_WORKER", "main"))
 os.environ["API_TOKEN"] = "test-token"
 os.environ["CHART_COMMIT"] = "c" * 40
+os.environ["GITHUB_CLIENT_SECRET"] = "test-secret"
+os.environ["ROLES"] = "1:admin,2:developer,3:developer"
 
 from tests.pretend import tables, world  # noqa: E402, F401  (fixtures)

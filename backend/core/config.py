@@ -12,6 +12,15 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://launchpad@postgre
 MAX_SERVICES = int(os.getenv("MAX_SERVICES", "3"))   # RAM on the laptop is the limit
 API_TOKEN = os.getenv("API_TOKEN", "")
 
+PUBLIC_URL = os.getenv("PUBLIC_URL", "http://launchpad.localhost")
+WEB = Path(os.getenv("WEB", Path(__file__).parents[2] / "web/dist"))   # the built website
+SESSION_DAYS = 7
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "Iv23liC1dVhtxdPg7oDY")   # public: it is in the sign-in link
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
+# GitHub user number -> role, for example "77923058:admin,123:developer". The number survives a rename, and nobody
+# can take it over. Everyone else who signs in is a viewer
+ROLES = {int(number): role for number, role in (entry.split(":") for entry in os.getenv("ROLES", "").split(",") if entry)}
+
 GITHUB_APP_ID = os.getenv("GITHUB_APP_ID", "6358917")
 GITHUB_INSTALLATION_ID = os.getenv("GITHUB_INSTALLATION_ID", "196455227")
 GITHUB_KEY_FILE = Path(os.getenv("GITHUB_KEY_FILE", "/secrets/github-app.pem"))

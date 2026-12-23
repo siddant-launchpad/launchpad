@@ -81,6 +81,39 @@ def build(job):
     return {"build_id": run["id"], "build_url": run["html_url"]}
 
 
+PARTS = [("Test", "test"), ("Build", "image"), ("Scan", "image"), ("Push", "image"), ("Sign", "image")]
+NOISE = re.compile(r"\x1b\[[0-9;]*m|\x00|^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
+LOG_SIZE = 100_000
+
+
+def progress(thing):
+    if thing.get("status") != "completed":
+        return "running" if thing.get("status") == "in_progress" else "waiting"
+    return {"success": "done", "skipped": "skipped"}.get(thing["conclusion"], "failed")
+
+
+def build_parts(job):
+    """What GitHub reports about the build: its parts, and the ids of the jobs that have ended."""
+    runs = gh.builds(job.name, f"head_sha={job.data['commit']}")
+    if not runs:   # not started yet, or the repo is gone again
+        return [], {}
+    jobs = {found["name"].split(" / ")[-1]: found for found in gh.jobs(job.name, runs[0]["id"])}
+    parts = []
+    for name, job_name in PARTS:
+        inside = jobs.get(job_name, {})
+        part = inside if job_name == "test" else next((st for st in inside.get("steps", []) if st["name"].startswith(name)), {})
+        # A job that is skipped, or that stops early, never lists its later steps
+        status = progress(part) if part or inside.get("status") != "completed" else "skipped"
+        parts.append({"name": name, "job": job_name, "status": status, "started_at": part.get("started_at"),
+                      "finished_at": part.get("completed_at")})
+    return parts, {name: found["id"] for name, found in jobs.items() if progress(found) in ("done", "failed")}
+
+
+def build_log(job, job_id):
+    text = gh.log(job.name, job_id)
+    return text and NOISE.sub("", text)[-LOG_SIZE:]
+
+
 # ---- create and release ----
 def image(job):
     """The tag only finds the image. The signature proves that our workflow built it from this commit."""

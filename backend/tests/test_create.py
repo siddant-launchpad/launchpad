@@ -65,7 +65,7 @@ def reset(world, **settings):
 
     from core.db import engine as db
     with db.begin() as c:
-        c.execute(text("TRUNCATE services, runs, steps, audit RESTART IDENTITY CASCADE"))
+        c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit RESTART IDENTITY CASCADE"))
     world.__init__()   # the same object, because the pretend GitHub is wired to it
     for name, value in settings.items():
         setattr(world, name, value)

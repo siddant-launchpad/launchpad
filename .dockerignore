@@ -1,6 +1,9 @@
 *
 !backend
 !templates
+!web
+web/node_modules
+web/dist
 **/.venv
 **/__pycache__
 **/.pytest_cache
