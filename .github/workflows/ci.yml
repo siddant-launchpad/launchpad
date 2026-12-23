@@ -1,4 +1,5 @@
-# Launchpad's own checks: both templates must work as a real service would use them, and the chart must render.
+# Launchpad's own checks: both templates must work as a real service would use them, the chart must render,
+# and the backend must survive being killed anywhere. Then main becomes a signed image.
 name: ci
 on:
   push: { branches: [main] }
@@ -21,3 +22,51 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: make chart
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - run: make backend
+
+  # Launchpad's own image (API and worker), with the same care as a service's image
+  image:
+    needs: [templates, chart, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write   # push the image and its signature
+      id-token: write   # prove to Sigstore which workflow is signing
+    env: { IMAGE: "ghcr.io/${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build
+        run: |
+          docker build -t "$IMAGE:$GITHUB_SHA" -f backend/Dockerfile \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Scan (fails on critical vulnerabilities that have a fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Push
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          echo "REF=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with: { cosign-release: v3.1.7 }
+      - name: Sign
+        run: |
+          cosign sign --yes "$REF"
+          echo "Signed \`$REF\`" >> "$GITHUB_STEP_SUMMARY"

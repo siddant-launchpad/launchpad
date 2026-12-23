@@ -1,0 +1,198 @@
+"""A pretend GitHub, registry and cluster around the real engine and a real Postgres.
+
+Every call to the outside goes through World.boundary(), where a test can kill the worker: just before the call,
+or just after it took effect but before Launchpad could save that. The second is the dangerous one.
+"""
+import base64
+import json
+
+import httpx
+import psycopg
+import pytest
+from sqlalchemy import text
+
+from core import config, outside
+from core.db import Base, Run, Session, engine
+from core.github import GitHub
+from worker import engine as workflows
+from worker import steps
+
+
+class Killed(BaseException):
+    """The worker process is gone. Not an Exception, so no code can catch it by accident."""
+
+
+class World:
+    def __init__(self):
+        self.repos, self.files, self.log = {}, {}, []
+        self.commits, self.trees, self.count = {}, {}, 0
+        self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
+        self.admin_allowed, self.rollout, self.offline = True, {"phase": "Healthy"}, False
+        self.make_repo("launchpad-gitops", "")
+
+    def boundary(self, name, act):
+        self.crossed += 1
+        if self.kill_at == (self.crossed, "before"):
+            raise Killed(name)
+        if self.offline:
+            raise httpx.ConnectError("no network")
+        answer = act()
+        if self.kill_at == (self.crossed, "after"):
+            raise Killed(name)
+        return answer
+
+    # ---- GitHub ----
+    def sha(self):
+        self.count += 1
+        return f"{self.count:040x}"
+
+    def make_repo(self, name, description):
+        root = self.sha()
+        self.commits[root] = {"message": "Initial commit", "parents": [], "files": {"README.md": "x"}}
+        self.repos[name] = {"id": 1000 + self.count, "name": name, "description": description, "archived": False,
+                            "html_url": f"https://github.com/{config.ORG}/{name}", "head": root}
+        self.log.append(f"made {name}")
+
+    def push(self, name, message, files):
+        repo, sha = self.repos[name], self.sha()
+        self.commits[sha] = {"message": message, "parents": [repo["head"]],
+                             "files": self.commits[repo["head"]]["files"] | files}
+        repo["head"] = sha
+        return sha
+
+    def content(self, name):
+        return self.commits[self.repos[name]["head"]]["files"]
+
+    def github(self, request):
+        return self.boundary(f"{request.method} {request.url.path}", lambda: self.answer(request))
+
+    def answer(self, request):
+        reply = lambda code, body=None: httpx.Response(code, json=body if body is not None else {})  # noqa: E731
+        method, path, body = request.method, request.url.path, json.loads(request.content or b"{}")
+        if path.endswith("/access_tokens"):
+            if "administration" in body["permissions"] and not self.admin_allowed:
+                return reply(422, {"message": "The permissions requested are not granted to this installation."})
+            return reply(201, {"token": "t"})
+        if path == f"/orgs/{config.ORG}/repos":
+            if body["name"] in self.repos:
+                return reply(422, {"message": "name already exists on this account"})
+            self.make_repo(body["name"], body["description"])
+            return reply(201, self.repos[body["name"]])
+        _, _, _, name, *rest = path.split("/")
+        repo, rest = self.repos.get(name), "/".join(rest)
+        if repo is None:
+            return reply(404, {"message": "Not Found"})
+        if not rest:
+            if method == "DELETE":
+                del self.repos[name]
+                self.log.append(f"deleted {name}")
+            elif method == "PATCH":
+                repo["archived"] = body["archived"]
+                self.log.append(f"archived {name}")
+            return reply(200, repo)
+        if rest == "git/ref/heads/main":
+            return reply(200, {"object": {"sha": repo["head"]}})
+        if rest == "commits":
+            found, sha = [], repo["head"]
+            while sha:
+                commit = self.commits[sha]
+                found.append({"sha": sha, "commit": {"message": commit["message"]}, "parents": commit["parents"]})
+                sha = commit["parents"][0] if commit["parents"] else None
+            return reply(200, found)
+        if rest.startswith("git/commits/"):
+            return reply(200, {"tree": {"sha": "tree-" + rest.split("/")[-1]}})
+        if rest == "git/trees":
+            files = dict(self.commits[body["base_tree"][5:]]["files"])
+            for entry in body["tree"]:
+                if "content" in entry:
+                    files[entry["path"]] = entry["content"]
+                else:
+                    del files[entry["path"]]
+            sha = self.sha()
+            self.trees[sha] = files
+            return reply(201, {"sha": sha})
+        if rest == "git/commits":
+            sha = self.sha()
+            self.commits[sha] = {"message": body["message"], "parents": body["parents"], "files": self.trees[body["tree"]]}
+            return reply(201, {"sha": sha})
+        if rest == "git/refs/heads/main":
+            if self.commits[body["sha"]]["parents"] != [repo["head"]]:
+                return reply(422, {"message": "Update is not a fast forward"})
+            repo["head"] = body["sha"]
+            self.log.append(f"commit {name}")
+            return reply(200)
+        if rest.startswith("contents/"):
+            files, wanted = self.content(name), rest.removeprefix("contents/")
+            if wanted in files:
+                return reply(200, {"content": base64.b64encode(files[wanted].encode()).decode()})
+            inside = {f for f in files if f.startswith(wanted + "/")}
+            return reply(200, [{"path": f, "name": f.split("/")[-1], "type": "file"} for f in inside]) if inside else reply(404)
+        if rest == "actions/workflows/build.yml/runs":
+            sha = request.url.params.get("head_sha", repo["head"])
+            if self.build == "success":
+                self.images.add(name)
+            return reply(200, {"workflow_runs": [{"id": int(sha, 16), "head_sha": sha, "status": "completed",
+                                                  "conclusion": self.build, "html_url": "https://build"}]})
+        raise AssertionError(f"the pretend GitHub doesn't know {method} {path}")
+
+    # ---- registry and cluster ----
+    def digest_of(self, commit):
+        return "sha256:" + commit.rjust(64, "f")
+
+    def cluster(self, path):
+        name = next(part for part in path.split("/") if part.startswith("svc-"))[4:]
+        values = self.content("launchpad-gitops").get(f"services/{name}/values.yaml")
+        if values is None:
+            return None
+        if "/namespaces/svc-" in path and "rollouts" not in path:
+            return {}
+        if "applications" in path:
+            return {"status": {"sync": {"status": "Synced"}, "health": {"status": "Healthy"}}}
+        return {"metadata": {"generation": 2}, "status": {"observedGeneration": "2"} | self.rollout,
+                "spec": {"template": {"spec": {"containers": [{"image": "x@" + steps.DIGEST.search(values)[0]}]}}}}
+
+
+@pytest.fixture
+def world(monkeypatch, tmp_path):
+    w = World()
+    wrap = lambda name, act: lambda *a: w.boundary(name, lambda: act(*a))  # noqa: E731
+    monkeypatch.setattr(outside, "image_exists", wrap("image_exists", lambda name: name in w.images))
+    monkeypatch.setattr(outside, "image_digest", wrap("image_digest", lambda name, tag: w.digest_of(tag)))
+    monkeypatch.setattr(outside, "verify_signature", wrap("verify", lambda *a: None))
+    monkeypatch.setattr(outside, "seal", wrap("seal", lambda name, values: f"sealed {sorted(values)}"))
+    monkeypatch.setattr(outside, "cluster", wrap("cluster", w.cluster))
+    fresh = GitHub(transport=httpx.MockTransport(w.github))
+    monkeypatch.setattr(GitHub, "_new_token", lambda self, **limits: self._check(self.http.post(
+        "/app/installations/1/access_tokens", json=limits))["token"])
+    monkeypatch.setattr(steps, "gh", fresh)
+    monkeypatch.setattr("worker.main.gh", fresh)
+    with engine.begin() as c:
+        c.execute(text("TRUNCATE services, runs, steps, audit RESTART IDENTITY CASCADE"))
+    return w
+
+
+@pytest.fixture(scope="session", autouse=True)
+def tables():
+    url = engine.url
+    with psycopg.connect(host=url.host, port=url.port, user=url.username, password=url.password, dbname="launchpad",
+                         autocommit=True) as c:
+        c.execute(f"DROP DATABASE IF EXISTS {url.database} WITH (FORCE)")
+        c.execute(f"CREATE DATABASE {url.database}")
+    Base.metadata.create_all(engine)
+
+
+def work(limit=200):
+    """Run the worker until nothing is left to do, without the waiting times."""
+    for _ in range(limit):
+        with engine.begin() as c:
+            c.execute(text("UPDATE runs SET run_after = now()"))
+        if not workflows.tick():
+            return
+    raise AssertionError("the run never ended")
+
+
+def run_of(run_id):
+    with Session() as s:
+        run = s.get(Run, run_id)
+        _ = run.service, run.steps
+        return run

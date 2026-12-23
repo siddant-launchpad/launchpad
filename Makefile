@@ -4,7 +4,7 @@ NODE  := self-heal-control-plane
 K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 
-.PHONY: up status test templates chart stop
+.PHONY: up status test templates chart backend stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -24,7 +24,7 @@ status: ## Apps (Self-Heal's too), pods that are not running, free RAM and the w
 	@awk '/MemAvailable/ {printf "RAM available: %.1f GB%s\n", $$2/1048576, ($$2 < 3145728 ? "  <- below the 3 GB floor" : "")}' /proc/meminfo
 	@curl -sS -m 5 -o /dev/null -w '$(URL): HTTP %{http_code}\n' $(URL) || true
 
-test: templates chart ## All offline checks
+test: templates chart backend ## All offline checks
 	terraform fmt -check -recursive infra
 	terraform -chdir=infra/github init -backend=false -input=false >/dev/null
 	terraform -chdir=infra/github validate
@@ -43,6 +43,18 @@ templates: .venv/ready ## Render both templates like real services, then run the
 chart: ## Lint and render the service chart for both kinds
 	@set -e; for k in api worker; do helm lint --strict charts/service -f charts/service/ci/$$k.yaml; \
 	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml >/dev/null; done
+
+backend/.venv/ready: backend/requirements.txt backend/requirements-dev.txt
+	python3 -m venv backend/.venv
+	backend/.venv/bin/pip install -q -r backend/requirements-dev.txt
+	@touch $@
+
+backend: backend/.venv/ready ## Lint and test the backend. Starts a small Postgres in Docker and leaves it running for next time
+	@docker start launchpad-test-db >/dev/null 2>&1 || docker run -d --name launchpad-test-db -p 127.0.0.1:55432:5432 \
+	  -e POSTGRES_USER=launchpad -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql \
+	  $$(awk '/image: postgres/ {print $$2}' charts/service/values.yaml) -c fsync=off >/dev/null
+	@for i in {1..30}; do docker exec launchpad-test-db pg_isready -q -h 127.0.0.1 -U launchpad && break; sleep 1; done
+	cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q -n 4
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)

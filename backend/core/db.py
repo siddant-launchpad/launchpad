@@ -1,0 +1,83 @@
+"""Launchpad's memory: services, runs (the saved workflows, which are also the job queue), their steps, and the audit log."""
+import secrets
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, create_engine, func, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+
+from core import config
+
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
+Session = sessionmaker(engine, expire_on_commit=False)
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime: DateTime(timezone=True), dict: JSONB, list: JSONB}
+
+
+class Service(Base):
+    __tablename__ = "services"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    template: Mapped[str]
+    postgres: Mapped[bool]
+    valkey: Mapped[bool]
+    owner: Mapped[str]
+    # creating, live, deleting, gone, or stuck: a cleanup could not finish, and deleting again retries it
+    status: Mapped[str]
+    repo_id: Mapped[int | None] = mapped_column(BigInteger)   # GitHub's number: it survives a rename, a name doesn't
+    commit: Mapped[str | None]       # what is live: the last version that became healthy
+    digest: Mapped[str | None]
+    build_id: Mapped[int | None] = mapped_column(BigInteger)   # the newest build already dealt with
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    # Two requests for one name can't both win, whatever the code does
+    __table_args__ = (Index("one_service_per_name", "name", unique=True, postgresql_where=text("status <> 'gone'")),)
+
+
+class Run(Base):
+    __tablename__ = "runs"
+    # Also written into the repo and the GitOps folder, which is how a restarted worker recognises its own work
+    id: Mapped[str] = mapped_column(primary_key=True, default=lambda: secrets.token_hex(6))
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
+    kind: Mapped[str]                # create, release, delete
+    status: Mapped[str] = mapped_column(default="running")   # running, undoing, succeeded, undone, failed
+    actor: Mapped[str]
+    data: Mapped[dict] = mapped_column(default=dict)          # what the finished steps found out
+    error: Mapped[str | None]
+    leftovers: Mapped[list] = mapped_column(default=list)     # what a cleanup could not remove
+    run_after: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+    service: Mapped[Service] = relationship()
+    steps: Mapped[list["Step"]] = relationship(order_by="Step.position")
+
+    __table_args__ = (Index("one_active_run_per_service", "service_id", unique=True,
+                            postgresql_where=text("finished_at IS NULL")),)
+
+
+class Step(Base):
+    __tablename__ = "steps"
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    status: Mapped[str] = mapped_column(default="waiting")   # waiting, running, done, failed, skipped
+    attempts: Mapped[int] = mapped_column(default=0)
+    errors: Mapped[int] = mapped_column(default=0)
+    spent: Mapped[float] = mapped_column(default=0)          # seconds, not counting time Launchpad was off
+    error: Mapped[str | None]
+    result: Mapped[dict] = mapped_column(default=dict)
+    started_at: Mapped[datetime | None]
+    touched_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+
+
+class Audit(Base):
+    __tablename__ = "audit"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(server_default=func.now())
+    actor: Mapped[str]
+    action: Mapped[str]
+    service: Mapped[str]
+    detail: Mapped[dict] = mapped_column(default=dict)
