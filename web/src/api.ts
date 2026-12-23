@@ -42,8 +42,12 @@ export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
+/** The public demo on GitHub Pages. In the real build this is false, and nothing of the demo is in it. */
+export const DEMO = import.meta.env.MODE === "demo";
+
 /** Status 0 means that no answer came at all. */
 export async function call<T>(path: string, method = "GET", body?: object): Promise<T> {
+  if (DEMO) return (await import("./demo")).answer<T>(path, method, body);
   let answer: Response;
   try {
     answer = await fetch(`/api${path}`, { method, headers: body && { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
@@ -79,6 +83,10 @@ export function useRun(id: string) {
   const follow = query.data !== undefined && !query.data.finished_at;
   useEffect(() => {
     if (!follow) return;
+    if (DEMO) {
+      const timer = setInterval(async () => client.setQueryData(["run", id], await call<Run>(`/runs/${id}`)), 250);
+      return () => clearInterval(timer);
+    }
     let again = 0;
     const events = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
     events.onopen = () => setCut(false);

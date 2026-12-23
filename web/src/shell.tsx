@@ -110,7 +110,8 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
       requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>("#menu .item")?.focus());
     },
   });
-  return (
+  return (<>
+    {api.DEMO && <p role="note" className="bg-accent px-4 py-2 text-center text-sm font-medium text-on-accent">Demo with sample data, recorded on the real system. Nothing here is live. <a className="underline underline-offset-4" href="https://github.com/siddant-launchpad/launchpad">How it works</a></p>}
     <header ref={bar} className="sticky top-0 z-10 border-b border-line bg-bg" onPointerEnter={() => clearTimeout(closing.current)}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") closing.current = window.setTimeout(close, 180); }}>
       <div className="wrap flex h-16 items-center gap-3 md:h-18 md:gap-8">
@@ -131,7 +132,7 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
           <button className="grid size-11 place-items-center rounded-full hover:bg-soft" onClick={toggleTheme} aria-label="Switch between dark and light"><Icon name="theme" /></button>
           {me ? <>
             <div className="text-sm leading-tight max-[860px]:hidden">{me.login}<br /><span className="text-muted capitalize">{me.role}</span></div>
-            <button className="btn text-sm max-[480px]:hidden" onClick={() => signOut.mutate()}>Sign out</button>
+            {!api.DEMO && <button className="btn text-sm max-[480px]:hidden" onClick={() => signOut.mutate()}>Sign out</button>}
           </> : <a className="btn btn-main max-[860px]:hidden" href={signIn(href)}>Sign in with GitHub</a>}
           <button className="btn min-[861px]:hidden" {...button("*")}>Menu</button>
         </div>
@@ -142,7 +143,7 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
             : <a className="btn btn-main" href={signIn(href)}>Sign in with GitHub</a>)}
         </Panel>}
       </div>
-    </header>
+    </header></>
   );
 }
 

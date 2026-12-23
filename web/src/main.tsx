@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent, RouterProvider } from "@tanstack/react-router";
+import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { ApiError } from "./api";
+import { ApiError, DEMO } from "./api";
 import { ActivityPage } from "./pages/activity";
 import { AppsPage } from "./pages/apps";
 import { Create } from "./pages/create";
@@ -25,7 +25,8 @@ const routeTree = root.addChildren([
   page("/", Services), page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage),
   page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage), page("/incidents", IncidentsPage), page("/apps", AppsPage), page("/previews", PreviewsPage), page("/security", SecurityPage), page("/map", lazyRouteComponent(() => import("./pages/map"), "MapPage")),
 ]);
-const router = createRouter({ routeTree, scrollRestoration: true });
+// GitHub Pages knows only one page, so the demo keeps its address behind a #
+const router = createRouter({ routeTree, scrollRestoration: true, ...(DEMO && { history: createHashHistory() }) });
 
 const client: QueryClient = new QueryClient({
   defaultOptions: {

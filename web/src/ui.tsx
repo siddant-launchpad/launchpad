@@ -31,7 +31,7 @@ export const Icon = ({ name, label }: { name: IconName; label?: string }) => (
 /** A link inside the website. Opening it in a new tab still works. */
 export function Go({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
   const { history } = useRouter();
-  return <a {...rest} href={to} onClick={(e) => {
+  return <a {...rest} href={history.createHref(to)} onClick={(e) => {
     onClick?.(e);
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

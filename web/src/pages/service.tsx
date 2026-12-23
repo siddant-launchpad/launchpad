@@ -31,7 +31,7 @@ function Overview({ of: v }: { of: api.Service }) {
         <dt>Protection</dt><dd><ProtectionBadge of={v} /></dd>
         <dt>Owner</dt><dd>{v.owner}</dd>
       </dl></div>
-      <div className="glimpse">{v.url ? <><h2>Call it</h2><div className="term">curl {v.url}</div></> : <><h2>Give it work</h2><p>It takes jobs from its own queue, in the Valkey beside it. The README in its repo shows how.</p></>}
+      <div className="glimpse">{v.template === "python-api" ? <><h2>Call it</h2><div className="term">curl {v.url ?? `http://${v.name}.localhost`}</div></> : <><h2>Give it work</h2><p>It takes jobs from its own queue, in the Valkey beside it. The README in its repo shows how.</p></>}
         <h2>Change it</h2><div className="term">git clone {v.repo}</div><p className="foot">Push to main, and Launchpad releases it. A version that crashes is stopped, and the old one is put back. For a fault that shows later, go to Deployments and roll back.</p></div></div>
   );
 }
