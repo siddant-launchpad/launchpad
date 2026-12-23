@@ -74,3 +74,17 @@ started b31c0acc8c82 rollback
 
 started 02:27:03.6, healthy 02:28:39 = 95 s. In the cluster: 02:28:34 the old version starts, 02:28:37 it has replaced the bad one.
 Analysis runs in svc-tickets afterwards: only the one of the release. The rollback had no canary.
+
+## Six more on invoices, back and forth, with traffic on /. 2026-12-24
+# 22708ea is the older version: no canary. c736d5e is the newer one: going there runs the canary (an analysis run each time).
+# Launchpad itself was updated, and so restarted, during the first ones.
+03:17:51 1 c736d5e -> 22708ea succeeded 114.8 s {'image': 7.6, 'gitops': 4.0, 'healthy': 102.3} live: 22708ea answers so far: {'200': 367}
+03:21:00 2 22708ea -> c736d5e succeeded 182.9 s {'image': 6.2, 'gitops': 3.7, 'healthy': 172.4} live: c736d5e answers so far: {'200': 969}
+03:23:32 3 c736d5e -> 22708ea succeeded 146.7 s {'image': 5.8, 'gitops': 3.7, 'healthy': 122.7} live: 22708ea answers so far: {'200': 1452}
+03:28:02 4 22708ea -> c736d5e succeeded 264.4 s {'image': 6.5, 'gitops': 3.5, 'healthy': 241.4} live: c736d5e answers so far: {'200': 2312}
+03:30:36 5 c736d5e -> 22708ea succeeded 148.1 s {'image': 6.4, 'gitops': 3.8, 'healthy': 137.7} live: 22708ea answers so far: {'200': 2802}
+03:34:18 6 22708ea -> c736d5e succeeded 215.7 s {'image': 7.2, 'gitops': 4.4, 'healthy': 189.4} live: c736d5e answers so far: {'200': 3507}
+invoices-56767d4c74-2   Successful   27m
+invoices-56767d4c74-4   Successful   15m
+invoices-56767d4c74-6   Successful   8m48s
+invoices-56767d4c74-8   Successful   2m32s

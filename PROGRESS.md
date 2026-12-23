@@ -11,15 +11,21 @@
 ### Proof (`docs/evidence/phase5/`)
 - **A brand-new service has working alerts without any setup** (`brand-new-service.txt`): `invoices` was created with one request and healthy after 151 s. It had its alerts, its goal and its dashboard at once. 107 s after I began to crash `orders`, which it needs, its own alert `ServiceHighErrorRate` fired.
 - **A bad release is stopped by the canary check** (`canary-stops-bad-release.txt`): a version that failed every request got half of the traffic and was stopped after 58 s. The old digest was put back in Git.
-- **Rollback through Git** (`rollback.txt`): a fault that nobody touched during the canary went live. The alert fired 95 s after people started to use the broken page. Roll back took 95 s, about 3 s of it in the cluster. The version I left was not released again. One run.
+- **Rollback through Git** (`rollback.txt`): a fault that nobody touched during the canary went live. The alert fired 95 s after people started to use the broken page. Roll back took 95 s, about 3 s of it in the cluster. The version I left was not released again. Six more on `invoices`, back and forth: all succeeded, 3507 of 3507 requests answered. To the older version 115 to 148 s, to the newer one 183 to 264 s, because that one gets the canary again.
 - **Alerts** (`alerts.txt`): fired by a real fault. Slow answers after 95 s, stuck queue after 212 s, out of memory after 45 s, crash loop after 95 s, no pod ready after 198 s, failing requests after 95 s, Valkey not ready after 80 s, and the error budget. So all eight.
 
 - **The map and the dependencies** were tested with that real dependency. Nothing restarted. The Roll back button was clicked in a real browser on a copy of the live data, and saved the right run.
 - **Accessibility** (`lighthouse.txt`): 100 on all five new pages, desktop and phone.
 - 99 backend and 26 website tests.
 
+### Needs you
+Nothing blocks. When you are awake: sign in at http://launchpad.localhost and look at `invoices`: Deployments, Metrics, and the Service map. I can't sign in as you, so I tested the pages on a copy of the live data.
+
+### Next
+Phase 6: self-healing for any service.
+
 ### Decisions
-- **A rollback skips the canary** (ADR 8). It goes to a version that was already healthy, while users see errors.
+- **A rollback to an older version skips the canary** (ADR 8). It goes to a version that was already healthy, while users see errors.
 - **The worker asks for the alerts, the API asks for charts and logs.** The API builds every query itself. The browser sends only a time range and a search text.
 - **Our own small charts, no chart library.** Each chart is one line. React Flow (MIT, free) draws the map.
 - **No answer from Prometheus means "unknown", never "healthy".**

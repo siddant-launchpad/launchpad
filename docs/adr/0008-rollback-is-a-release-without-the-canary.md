@@ -12,6 +12,6 @@
 - The two-minute canary protects against an unknown version. A rollback goes to a known one, while users see errors.
 
 **The price**
-- Slower than `undo`: 95 s in the first measured run. About 3 s of that is the change in the cluster, most of the rest is waiting for Argo CD to look at Git.
+- Slower than `undo`: 95 to 148 s in four measured runs. In the first one, the change in the cluster took about 3 s of it. Most of the rest is waiting for Argo CD to look at Git.
 - A version that was healthy a week ago may not fit today's database. The page says so when the service has one, but nothing checks it.
-- An older version than the last three still gets the canary.
+- An older version than the last three still gets the canary. So does going forward again to a newer version, which took 183 to 264 s. That is right: somebody just left it for a reason.

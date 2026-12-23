@@ -65,7 +65,7 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | A brand-new service, and then a fault in the service it needs | It had its alerts, goal and dashboard without any setup. Its alert fired 107 s after the fault began ([output](docs/evidence/phase5/brand-new-service.txt)) |
 | A release that fails under traffic | The canary check stopped it 58 s after half of the traffic went to it, and the old version is back in Git ([output](docs/evidence/phase5/canary-stops-bad-release.txt)) |
 | A release with a fault nobody touched at first | Not seen by the canary. The alert fired 95 s after people started to use the broken page ([output](docs/evidence/phase5/rollback.txt)) |
-| Rolling that release back through Git | Healthy after 95 s, about 3 s of it in the cluster. 797 of 797 requests to the other page answered. One run ([output](docs/evidence/phase5/rollback.txt)) |
+| Rolling back through Git | 4 rollbacks to an older version took 95, 115, 147 and 148 s, most of it waiting for Argo CD to look at Git. No other request failed ([output](docs/evidence/phase5/rollback.txt)) |
 | The eight alerts, each set off by a real fault | All eight fired. The slowest took 3.5 minutes ([output](docs/evidence/phase5/alerts.txt)) |
 | A release that crashes | Stopped, and the old version put back in Git. 0 of 691 requests failed ([output](docs/evidence/phase2/release-bad.txt)) |
 

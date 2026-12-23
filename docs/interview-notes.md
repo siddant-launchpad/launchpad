@@ -181,7 +181,7 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - Q: Why did the canary not stop your first bad release?
   A: Because nobody called the broken page in those two minutes. The canary compares real answers, and without requests there is nothing to compare. I built that case on purpose: 95 seconds after people started to use the page, the alert fired, and I rolled back.
 - Q: How long does a rollback take, and where does the time go?
-  A: 95 seconds in the one run I measured. The change in the cluster took about 3 of them. Most of the rest was waiting for Argo CD, which looks at Git once a minute. A webhook would make it faster, but GitHub can't reach my laptop. A rollback also skips the canary pause, because that version has already proven itself.
+  A: Between 95 and 148 seconds in four runs. In the first one, the change in the cluster took about 3 of them. Most of the rest was waiting for Argo CD, which looks at Git every one to two minutes. A webhook would make it faster, but GitHub can't reach my laptop. Going back to an older version also skips the canary, because it has already proven itself. My first test was a single run and said 95 seconds. Six more showed the real range, and that going forward again does get the canary.
 - Q: Why not `kubectl argo rollouts undo`? That takes seconds.
   A: Git would still name the bad version, and Argo CD would put it back at the next sync. And nobody could see later who did it.
 - Q: Doesn't Launchpad release the bad version again? It is still the newest build.
