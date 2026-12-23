@@ -1,0 +1,19 @@
+2026-12-23T19:17:25+0530 delete kill-test, run 222243822b7b, kill=True
+   0.9s remove_gitops: started
+   0.9s remove_gitops: worker killed: True
+  10.2s wait_gone: started
+  10.2s wait_gone: worker killed: True
+  10.4s wait_gone: Waiting for Argo CD to remove the namespace svc-kill-test
+  56.3s remove_repo: started
+  56.3s remove_repo: worker killed: True
+  62.6s succeeded  error=None  leftovers=[]
+  remove_gitops done     attempts=2   {}
+  wait_gone     done     attempts=10  {}
+  remove_repo   done     attempts=2   {"repo_note": "https://github.com/siddant-launchpad/kill-test is archived"}
+# Afterwards, 2026-12-23T19:18:27+0530
+namespace: Error from server (NotFound): namespaces "svc-kill-test" not found
+volumes: 0
+Argo CD app: Error from server (NotFound): applications.argoproj.io "svc-kill-test" not found
+repo archived: true
+GitOps folder: emails orders
+commits: kill-test: deleted | kill-test: back to f67eeaeb58d4

@@ -57,9 +57,11 @@ class GitHub:
             raise Permanent(text)
         raise GitHubError(r.status_code, text)
 
-    def call(self, method, path, body=None, admin_of=None):
+    def call(self, method, path, body=None, admin_of=None, all_rights=False):
         if admin_of:
             token = self._new_token(repositories=[admin_of], permissions={"administration": "write", "metadata": "read"})
+        elif all_rights:
+            token = self._new_token()
         else:
             token = self._everyday_token()
         return self._check(self.http.request(method, path, json=body, headers={"Authorization": f"Bearer {token}"}))
@@ -86,6 +88,15 @@ class GitHub:
         return answer
 
     # ---- repos and files ----
+    def can_reach(self, name):
+        """Is this repo on the App's list? GitHub only gives out a token for one that is."""
+        try:
+            return bool(self._new_token(repositories=[name]))
+        except GitHubError as exc:
+            if exc.status == 422:
+                return False
+            raise
+
     def repo(self, name):
         return self.get(f"/repos/{config.ORG}/{name}")
 

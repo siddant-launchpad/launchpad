@@ -27,6 +27,7 @@ class World:
         self.repos, self.files, self.log = {}, {}, []
         self.commits, self.trees, self.count = {}, {}, 0
         self.images, self.build, self.kill_at, self.crossed = set(), "success", None, 0
+        self.unreachable = set()
         self.admin_allowed, self.rollout, self.offline = True, {"phase": "Healthy"}, False
         self.make_repo("launchpad-gitops", "")
 
@@ -70,18 +71,24 @@ class World:
         reply = lambda code, body=None: httpx.Response(code, json=body if body is not None else {})  # noqa: E731
         method, path, body = request.method, request.url.path, json.loads(request.content or b"{}")
         if path.endswith("/access_tokens"):
-            if "administration" in body["permissions"] and not self.admin_allowed:
+            if "administration" in body.get("permissions", {}) and not self.admin_allowed:
                 return reply(422, {"message": "The permissions requested are not granted to this installation."})
-            return reply(201, {"token": "t"})
+            if any(name in self.unreachable for name in body.get("repositories", [])):
+                return reply(422, {"message": "There is at least one repository that is not accessible to the installation."})
+            return reply(201, {"token": "trimmed" if body else "full"})
         if path == f"/orgs/{config.ORG}/repos":
             if body["name"] in self.repos:
                 return reply(422, {"message": "name already exists on this account"})
             self.make_repo(body["name"], body["description"])
+            if request.headers["Authorization"] != "Bearer full":   # seen live on 2026-12-23
+                self.unreachable.add(body["name"])
             return reply(201, self.repos[body["name"]])
         _, _, _, name, *rest = path.split("/")
         repo, rest = self.repos.get(name), "/".join(rest)
         if repo is None:
             return reply(404, {"message": "Not Found"})
+        if method != "GET" and name in self.unreachable:
+            return reply(403, {"message": "Resource not accessible by integration"})
         if not rest:
             if method == "DELETE":
                 del self.repos[name]

@@ -1,0 +1,14 @@
+2026-12-23T19:21:10+0530 create undo-build, run 9090f3b111d3, kill=False
+   0.9s check: started
+   2.3s repo: started
+   6.5s code: started
+   8.1s remove_repo: started
+   9.9s failed  error=code: GitHub refused POST /repos/siddant-launchpad/undo-build/git/trees: 403 Resource not accessible by integration  leftovers=[{'step': 'remove_repo', 'message': 'https://github.com/siddant-launchpad/undo-build is still there, archive or delete it by hand. GitHub refused POST /app/installations/196455227/access_tokens: 422 There is at least one repository that does not exist or is not accessible to the parent installation.'}]
+  check         done     attempts=1   {}
+  repo          done     attempts=1   {"repo_id": 1508728730, "repo_url": "https://github.com/siddant-launchpad/undo-build"}
+  code          failed   attempts=1   {}
+  build         skipped  attempts=0   {}
+  image         skipped  attempts=0   {}
+  gitops        skipped  attempts=0   {}
+  healthy       skipped  attempts=0   {}
+  remove_repo   failed   attempts=1   {}

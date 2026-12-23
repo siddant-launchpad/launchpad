@@ -44,13 +44,16 @@ def repo(job):
     try:
         made = gh.call("POST", f"/orgs/{config.ORG}/repos", {
             "name": job.name, "description": description, "visibility": "public", "auto_init": True,
-            "has_wiki": False, "has_projects": False, "delete_branch_on_merge": True})
+            "has_wiki": False, "has_projects": False, "delete_branch_on_merge": True},
+            all_rights=True)   # with a token that has fewer rights, GitHub doesn't put the new repo on the App's list
     except GitHubError as exc:
         made = gh.repo(job.name) if exc.status == 422 else None
         if made is None:
             raise
         if job.run_id not in (made["description"] or ""):
             raise Permanent(f"A GitHub repo named {job.name} appeared meanwhile. Launchpad didn't touch it.") from exc
+    if not gh.can_reach(job.name):
+        raise NotYet(f"Waiting for GitHub to give the Launchpad App access to {made['html_url']}")
     return {"repo_id": made["id"], "repo_url": made["html_url"]}
 
 

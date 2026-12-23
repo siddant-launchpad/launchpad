@@ -135,6 +135,17 @@ def test_undo_archives_a_repo_somebody_already_pushed_to(world):
     assert run_of(run_id).status == "undone" and world.repos["orders"]["archived"]
 
 
+def test_waits_until_github_gives_access_to_the_new_repo(world):
+    run_id = create()
+    engine.tick()   # check
+    real, world.unreachable = world.unreachable, {"orders"}
+    engine.tick()
+    assert "Waiting for GitHub to give" in run_of(run_id).steps[1].error
+    world.unreachable = real
+    work()
+    assert_live_once(world, run_of(run_id))
+
+
 def test_undo_says_what_is_left_without_the_admin_permission(world):
     world.build, world.admin_allowed = "failure", False
     run_id = create()

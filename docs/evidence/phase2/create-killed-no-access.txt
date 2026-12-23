@@ -1,0 +1,18 @@
+2026-12-23T19:18:38+0530 create undo-early, run 7de87e898e23, kill=True
+   0.7s check: started
+   0.7s check: worker killed: True
+   6.6s repo: started
+   6.6s repo: worker killed: True
+  12.4s code: started
+  12.4s code: worker killed: True
+  20.0s remove_repo: started
+  20.0s remove_repo: worker killed: True
+  27.8s failed  error=code: GitHub refused POST /repos/siddant-launchpad/undo-early/git/trees: 403 Resource not accessible by integration  leftovers=[{'step': 'remove_repo', 'message': 'https://github.com/siddant-launchpad/undo-early is still there, archive or delete it by hand. GitHub refused POST /app/installations/196455227/access_tokens: 422 There is at least one repository that does not exist or is not accessible to the parent installation.'}]
+  check         done     attempts=2   {}
+  repo          done     attempts=2   {"repo_id": 1508725623, "repo_url": "https://github.com/siddant-launchpad/undo-early"}
+  code          failed   attempts=2   {}
+  build         skipped  attempts=0   {}
+  image         skipped  attempts=0   {}
+  gitops        skipped  attempts=0   {}
+  healthy       skipped  attempts=0   {}
+  remove_repo   failed   attempts=2   {}
