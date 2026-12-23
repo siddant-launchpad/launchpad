@@ -7,9 +7,14 @@ kind: Rollout
 metadata:
   name: {{ $name }}
   labels: {{- include "labels" . | nindent 4 }}
+  {{- with .Values.dependsOn }}
+  annotations: { selfheal.launchpad/depends-on: {{ join "," . | quote }} }
+  {{- end }}
 spec:
   replicas: {{ .Values.replicas }}
   revisionHistoryLimit: 3
+  # One of the last 3 versions goes live at once: it already passed its trial, and a rollback is in a hurry
+  rollbackWindow: { revisions: 3 }
   # A new version that never becomes ready is rolled back instead of hanging forever
   progressDeadlineSeconds: 180
   progressDeadlineAbort: true

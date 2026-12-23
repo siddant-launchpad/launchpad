@@ -2,3 +2,4 @@ kind: api
 image: { repository: ghcr.io/siddant-launchpad/demo-api, digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
 postgres: { enabled: true }
 faults: { enabled: true }
+dependsOn: [emails, payments]

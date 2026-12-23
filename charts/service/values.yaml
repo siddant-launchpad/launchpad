@@ -5,6 +5,8 @@ image:
   repository: ""          # ghcr.io/siddant-launchpad/<name>
   digest: ""              # sha256:... Always a digest, never a tag: a tag can be moved to another image
 
+dependsOn: []             # names of other services this one calls, for the service map and the healer
+
 replicas: 1
 resources:
   requests: { cpu: 25m, memory: 64Mi }

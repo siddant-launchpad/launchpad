@@ -1,0 +1,134 @@
+{{- /* Alerts, one goal (SLO) and a dashboard. Names and labels are fixed in docs/healing-contract.md: a healer relies on them.
+   Double braces inside backticks are for Prometheus, Sloth and Grafana: Helm leaves them alone. */ -}}
+{{- $name := .Release.Name }}
+{{- $ns := printf `namespace="%s"` .Release.Namespace }}
+{{- $real := printf `%s,path!~"/healthz|/readyz|/metrics|/faults.*"` $ns }}
+{{- $api := eq .Values.kind "api" }}
+{{- $labels := dict "namespace" .Release.Namespace "service" $name "kind" .Values.kind }}
+{{- $critical := merge (dict "severity" "critical") $labels }}
+{{- $warning := merge (dict "severity" "warning") $labels }}
+{{- $errors := printf `sum(rate(http_requests_total{%s,status=~"5.."}[1m])) / sum(rate(http_requests_total{%s}[1m]))` $real $real }}
+{{- $p95 := printf `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{%s}[1m])))` $real }}
+{{- $waiting := printf `sum(max by (queue) (worker_queue_depth{%s,queue=~"jobs|processing"}))` $ns }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alerts
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ .Release.Namespace }}
+      interval: 15s
+      rules:
+        {{- if $api }}
+        - alert: ServiceHighErrorRate
+          expr: {{ printf "%s > 0.05" $errors | quote }}
+          for: 1m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: {{ $value | humanizePercentage }} of requests fail` $name | quote }} }
+        - alert: ServiceHighLatency
+          expr: {{ printf "%s > 1" $p95 | quote }}
+          for: 1m
+          labels: {{- toYaml $warning | nindent 12 }}
+          annotations: { summary: {{ printf `%s: the slowest 5%% of requests take {{ $value | humanizeDuration }} or more` $name | quote }} }
+        {{- else }}
+        # Jobs that take longer than about 4 minutes each would set this off
+        - alert: ServiceQueueStuck
+          expr: {{ printf `%s > 0 unless sum(increase(worker_jobs_processed_total{%s}[1m])) > 0` $waiting $ns | quote }}
+          for: 3m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: {{ $value }} jobs wait and none finishes` $name | quote }} }
+        {{- end }}
+        - alert: ServiceDown
+          expr: {{ printf `sum(kube_replicaset_status_ready_replicas{%s}) == 0` $ns | quote }}
+          for: 3m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: no pod is ready` $name | quote }} }
+        - alert: ServiceCrashLooping
+          expr: {{ printf `max by (container) (max_over_time(kube_pod_container_status_waiting_reason{%s,reason="CrashLoopBackOff"}[2m])) == 1` $ns | quote }}
+          for: 1m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: the container {{ $labels.container }} keeps crashing` $name | quote }} }
+        # Exit code 137 too: on kind the reason of a real memory kill is sometimes just "Error" (seen in Self-Heal)
+        - alert: ServiceOutOfMemory
+          expr: |
+            max by (container) (
+              increase(kube_pod_container_status_restarts_total{ {{- $ns }}}[5m]) > 0
+              and on (namespace, pod, container) (
+                kube_pod_container_status_last_terminated_reason{ {{- $ns }},reason="OOMKilled"} == 1
+                or on (namespace, pod, container) kube_pod_container_status_last_terminated_exitcode{ {{- $ns }}} == 137))
+          labels: {{- toYaml $warning | nindent 12 }}
+          annotations: { summary: {{ printf `%s: the container {{ $labels.container }} was killed, most likely at its memory limit` $name | quote }} }
+        {{- if or .Values.postgres.enabled .Values.valkey.enabled }}
+        - alert: ServiceStoreDown
+          expr: {{ printf `label_replace(sum by (statefulset) (kube_statefulset_status_replicas_ready{%s}) == 0, "store", "$1", "statefulset", "(.*)")` $ns | quote }}
+          for: 1m
+          labels: {{- toYaml $critical | nindent 12 }}
+          annotations: { summary: {{ printf `%s: its {{ $labels.store }} is not ready` $name | quote }} }
+        {{- end }}
+---
+# Sloth (Self-Heal's) turns this into recording rules and the alert. Its service name is the namespace, because Self-Heal
+# has services of its own there, like `frontend`. The period is Sloth's 7 days, but Prometheus here keeps only 2.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: goal
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  service: {{ .Release.Namespace }}
+  slos:
+    {{- if $api }}
+    - name: availability
+      objective: 99.5
+      description: Requests that don't fail (5xx)
+      sli:
+        events:
+          errorQuery: {{ printf `sum(rate(http_requests_total{%s,status=~"5.."}[{{.window}}])) or 0 * sum(rate(http_requests_total{%s}[{{.window}}]))` $real $real | quote }}
+          totalQuery: {{ printf `sum(rate(http_requests_total{%s}[{{.window}}]))` $real | quote }}
+    {{- else }}
+    - name: job-success
+      objective: 99
+      description: Jobs that finish without an error
+      sli:
+        events:
+          errorQuery: {{ printf `sum(rate(worker_jobs_processed_total{%s,result="error"}[{{.window}}])) or 0 * sum(rate(worker_jobs_processed_total{%s}[{{.window}}]))` $ns $ns | quote }}
+          totalQuery: {{ printf `sum(rate(worker_jobs_processed_total{%s}[{{.window}}]))` $ns | quote }}
+    {{- end }}
+      alerting:
+        name: ServiceErrorBudgetBurn
+        labels: {{- toYaml $labels | nindent 10 }}
+        annotations: { summary: {{ printf `%s: it fails so often that it will miss its goal` $name | quote }} }
+        pageAlert: { labels: { severity: critical } }
+        ticketAlert: { labels: { severity: warning } }
+---
+{{- $panels := list }}
+{{- if $api }}
+{{- $panels = append $panels (dict "title" "Requests per second" "unit" "reqps" "expr" (printf `sum by (status) (rate(http_requests_total{%s}[1m]))` $real) "legend" "{{status}}") }}
+{{- $panels = append $panels (dict "title" "Failed requests (alert above 5%)" "unit" "percentunit" "expr" $errors "legend" "failed") }}
+{{- $panels = append $panels (dict "title" "Slowest 5% take at least (alert above 1 s)" "unit" "s" "expr" $p95 "legend" "p95") }}
+{{- else }}
+{{- $panels = append $panels (dict "title" "Jobs finished per second" "unit" "short" "expr" (printf `sum by (result) (rate(worker_jobs_processed_total{%s}[1m]))` $ns) "legend" "{{result}}") }}
+{{- $panels = append $panels (dict "title" "Jobs waiting" "unit" "short" "expr" (printf `max by (queue) (worker_queue_depth{%s})` $ns) "legend" "{{queue}}") }}
+{{- end }}
+{{- $panels = append $panels (dict "title" "Error budget left (7 days)" "unit" "percentunit" "expr" (printf `slo:period_error_budget_remaining:ratio{sloth_service="%s"}` .Release.Namespace) "legend" "{{sloth_slo}}") }}
+{{- $panels = append $panels (dict "title" "Memory" "unit" "bytes" "expr" (printf `sum by (pod) (container_memory_working_set_bytes{%s,container!=""})` $ns) "legend" "{{pod}}") }}
+{{- $panels = append $panels (dict "title" "CPU" "unit" "cores" "expr" (printf `sum by (pod) (rate(container_cpu_usage_seconds_total{%s,container!=""}[1m]))` $ns) "legend" "{{pod}}") }}
+{{- $panels = append $panels (dict "title" "Container restarts (15 min)" "unit" "short" "expr" (printf `sum by (container) (increase(kube_pod_container_status_restarts_total{%s}[15m]))` $ns) "legend" "{{container}}") }}
+{{- $drawn := list }}
+{{- range $i, $p := $panels }}
+{{- $drawn = append $drawn (dict "type" "timeseries" "title" $p.title "gridPos" (dict "x" (mul 8 (mod $i 3)) "y" (mul 8 (div $i 3)) "w" 8 "h" 8)
+      "datasource" (dict "type" "prometheus" "uid" "prometheus") "fieldConfig" (dict "defaults" (dict "unit" $p.unit "min" 0))
+      "targets" (list (dict "refId" "A" "expr" $p.expr "legendFormat" $p.legend))) }}
+{{- end }}
+{{- $drawn = append $drawn (dict "type" "logs" "title" "Logs" "gridPos" (dict "x" 0 "y" 24 "w" 24 "h" 10) "datasource" (dict "type" "loki" "uid" "loki")
+      "targets" (list (dict "refId" "A" "expr" (printf `{%s}` $ns)))) }}
+# Grafana's sidecar loads every ConfigMap with this label, from any namespace
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard
+  labels: {{- include "labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  {{ .Release.Namespace }}.json: {{ dict "uid" .Release.Namespace "title" (printf "Launchpad: %s" $name) "tags" (list "launchpad") "refresh" "10s"
+      "schemaVersion" 39 "time" (dict "from" "now-1h" "to" "now") "panels" $drawn | toJson | quote }}
