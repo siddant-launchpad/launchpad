@@ -2,9 +2,9 @@
 
 **A website where a developer launches a tested, scanned and signed service on Kubernetes from one form, without knowing Kubernetes.**
 
-![The launch page: seven steps from Check to Healthy, each with its real duration, 2 min 32 s in total](docs/images/launch.png)
+![The launch page: seven steps from Check to Healthy, each with its real duration, 3 min 9 s in total](docs/images/launch.png)
 
-*A real launch, recorded on 23 December 2026. Every light on this page is a real step, and the page survives a refresh.*
+*A real launch, recorded on 24 December 2026. Every light on this page is a real step, and the page survives a refresh.*
 
 You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign.
 
@@ -53,7 +53,8 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | 8 identical requests at once, and the worker killed in all 7 steps | One service, no duplicates, live after 192 s ([output](docs/evidence/phase2/identical-and-killed.txt)) |
 | 16 pods offered to the cluster: 1 good, 15 bad | The good one accepted, all 15 bad ones refused ([output](docs/evidence/phase4/policies.txt)) |
 | An unsigned image put into the GitOps repo by hand | Refused after 8 s. The old version answered 253 of 253 requests ([output](docs/evidence/phase4/bad-release.txt)) |
-| A normal release with those rules on | Healthy. 1435 of 1435 requests answered meanwhile ([output](docs/evidence/phase4/normal-release.txt)) |
+| A brand-new service with those rules on | Healthy after 3 min 9 s, all 6 security checks pass. One run ([output](docs/evidence/phase4/new-service.txt)) |
+| A new release with those rules on | Healthy. 1435 of 1435 requests answered meanwhile ([output](docs/evidence/phase4/normal-release.txt)) |
 | A release that crashes | Stopped, and the old version put back in Git. 0 of 691 requests failed ([output](docs/evidence/phase2/release-bad.txt)) |
 
 **What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. And one refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Both are fixed, and [PROGRESS.md](PROGRESS.md) has the details. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.

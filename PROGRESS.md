@@ -8,9 +8,10 @@
 - **Screenshots show real data.** They come from this website on a copy of the live database (without the sign-in sessions), taken in Brave.
 - Checked: `make up`, `make test` in its five parts, the README's links and its public signature check with Docker.
 
+- **A brand-new service with the cluster's rules on:** `tickets`, healthy after 3 min 9 s without help, all 6 security checks pass (`docs/evidence/phase4/new-service.txt`). `security` was deleted for it: nothing left over, repo archived. One run.
+
 ### Not done
 - **The video itself.** Only you can record it.
-- **A brand-new service with the cluster's rules on.** All 10 timed launches were before them, and only a new version of `orders` was released since. It needs a free place, so one service has to go first. Do this before recording.
 - Running it from a clean clone, on another computer (Phase 8).
 
 ### Next
@@ -25,7 +26,7 @@ Phase 5: dashboards, alerts, logs and rollback.
 - A refused release shows the cluster's own reason in the launch steps.
 
 ### Proof of "Done when" (`docs/evidence/phase4/`)
-- **A normal service deploys** (`normal-release.txt`): a commit to `orders` was built, admitted and healthy with both rules enforced. 1435 of 1435 requests were answered meanwhile, and all 6 checks pass. This was a new version of an existing service, not a brand-new one: all 3 places are taken.
+- **A normal service deploys** (`normal-release.txt`): a commit to `orders` was built, admitted and healthy with both rules enforced. 1435 of 1435 requests were answered meanwhile, and all 6 checks pass. This was a new version of an existing service, not a brand-new one. That was tested later the same day with `tickets` (`new-service.txt`).
 - **Blocked with a clear message** (`policies.txt`, `make policies`): an unsigned image, an image signed by someone else, a privileged pod, and 12 more. 16 of 16 as expected.
 - **Around Launchpad** (`bad-release.txt`): an unsigned image put into the GitOps repo by hand was refused after 8 s. The old version kept answering, 253 of 253.
 - **System namespaces are not locked out** (`outside.txt`): 5 other namespaces accept pods, also with Kyverno's pod deleted. Service namespaces then refuse everything.
@@ -47,7 +48,7 @@ Phase 5: dashboards, alerts, logs and rollback.
 - Kyverno can't yet check which repo called our workflow. That needs 1.20.1. Launchpad checks it before its own deploys.
 - Whoever can write to the GitOps repo or the shared workflow can change the rules.
 - `kubectl debug` containers are not covered. Only a cluster admin can add them.
-- `emails` and `security` have no SBOM: they were built before. A commit to each closes the gap.
+- `emails` has no SBOM: it was built before. A commit to it closes the gap.
 
 ## Phase 3: website (finished 2026-12-23)
 

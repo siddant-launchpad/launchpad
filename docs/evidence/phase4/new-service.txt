@@ -1,0 +1,19 @@
+# A brand-new service with both rules on Deny, 2026-12-24T01:38:30+05:30
+signed-by-launchpad   [Deny]
+safe-pods             [Deny]
+(The recording script had a bug and stopped after the start. It was attached again during the build. The launch itself was not touched. Seconds count from the request.)
+ 101.0s build: The build is in progress: https://github.com/siddant-launchpad/tickets/actions/runs/51427057850
+ 125.2s image: running
+ 133.3s running
+ 135.3s gitops: running
+ 139.4s healthy: running
+ 141.4s healthy: Waiting for Argo CD to pick up the commit
+ 173.7s healthy: Progressing: updated replicas are still becoming available
+ 189.9s succeeded
+run 398e4077c21f succeeded error: None leftovers: [] total: 188.7 s
+steps: {'check': 1.6, 'repo': 5.6, 'code': 4.0, 'build': 108.2, 'image': 9.4, 'gitops': 5.0, 'healthy': 49.3}
+build parts: {'Test': 'done', 'Build': 'done', 'Scan': 'done', 'Push': 'done', 'SBOM': 'done', 'Sign': 'done'}
+digest: sha256:c44f50902f0a0196a3cad05a73585001cf04d53d5fdfda57af1c63679a1c2655
+scorecard: healthy {'signed': True, 'scanned': True, 'sbom': True, 'packages': 107, 'limits': True, 'probes': True, 'locked': True}
+http://tickets.localhost: {"service":"tickets"} HTTP 200
+pod: ghcr.io/siddant-launchpad/tickets@sha256:c44f50902f0a0196a3cad05a73585001cf04d53d5fdfda57af1c63679a1c2655 Running

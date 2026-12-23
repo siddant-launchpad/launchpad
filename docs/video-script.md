@@ -10,8 +10,8 @@ About 2 minutes. Two scenes: create a service from the form, then try to sneak i
    make up && make status
    ```
 
-2. **Free a place.** Launchpad allows three services. Delete one you don't need on its Settings tab. This removes its data and archives its GitHub repo.
-3. **Pick a name for each take.** A used name can't be used again. `invoices`, `tickets` and `bookings` were free on 24 December 2026. After a bad take, delete that service and use the next name.
+2. **Free a place.** Launchpad allows three services. Delete one you don't need on its Settings tab, for example `tickets`. This removes its data and archives its GitHub repo.
+3. **Pick a name for each take.** A used name can't be used again. `invoices` and `bookings` were free on 24 December 2026. After a bad take, delete that service and use the next name.
 4. Sign in at http://launchpad.localhost. Your account name is on the page, that is fine. Close other tabs, and hide bookmarks and notifications.
 5. Browser at 1280 x 800, terminal with a big font. Don't show `~/.config/launchpad`: it holds the API token.
 6. Practise scene 2 once. It changes nothing.
