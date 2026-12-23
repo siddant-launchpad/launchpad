@@ -1,0 +1,8 @@
+# The namespace belongs to the service, so deleting the service in Git also removes its data volumes.
+# Going back to a chart version without this file must never delete it: Prune=false.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+  labels: { launchpad/service: "true" }   # the network fence looks for this label

@@ -1,3 +1,4 @@
+# Not used here: `chart`, the chart commit for this service, read by the ApplicationSet in launchpad-gitops
 kind: api                 # api: gets a web address, http://<name>.localhost | worker: reachable inside the cluster only
 
 image:
