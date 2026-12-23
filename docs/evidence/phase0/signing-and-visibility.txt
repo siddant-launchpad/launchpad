@@ -15,5 +15,4 @@ refused, as expected
 2026-12-23T14:32:59+05:30
 siddanthosalli99/demo-frontend anonymous: token=yes tags=200
 siddant-launchpad/launchpad-check anonymous: token=[{"code":"UNAUTHORIZED","message":"authentication required"}] tags=403
-siddant-launchpad/launchpad-check GitHub App token: token= tags=403
 GitHub App token (no Packages permission): token=yes tags=403
