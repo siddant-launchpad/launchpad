@@ -29,11 +29,15 @@ def number(text):
 
 def alerts():
     """What fires right now, per service namespace."""
-    found = {}
-    for a in ask(f"{config.PROMETHEUS}/api/v1/alerts", {})["alerts"]:
+    found, seen = {}, set()
+    # The budget alert can fire as critical and as warning at once. Show it once, as critical
+    everything = ask(f"{config.PROMETHEUS}/api/v1/alerts", {})["alerts"]
+    for a in sorted(everything, key=lambda a: a["labels"].get("severity") != "critical"):
         labels = a["labels"]
+        key = (labels["alertname"], labels.get("namespace"), labels.get("store"))
         ours = labels["alertname"].startswith("Service") and labels.get("namespace", "").startswith("svc-")
-        if ours and a["state"] == "firing":
+        if ours and a["state"] == "firing" and key not in seen:
+            seen.add(key)
             found.setdefault(labels["namespace"], []).append(
                 {"name": labels["alertname"], "severity": labels.get("severity"), "store": labels.get("store"),
                  "since": a["activeAt"], "summary": a["annotations"].get("summary", "")})

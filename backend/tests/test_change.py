@@ -236,3 +236,13 @@ def test_without_monitoring_the_page_says_so(world, monkeypatch):
     for page in ("metrics", "logs"):
         answer = client.get(f"/api/services/orders/{page}")
         assert answer.status_code == 503 and "monitoring doesn't answer" in answer.json()["detail"]
+
+
+def test_an_alert_with_two_severities_shows_once(monkeypatch):
+    def alert(severity, state="firing"):
+        return {"labels": {"alertname": "ServiceErrorBudgetBurn", "namespace": "svc-orders", "severity": severity},
+                "state": state, "activeAt": "2026-12-24T00:00:00Z", "annotations": {}}
+    monkeypatch.setattr(watching, "ask", lambda *_: {"alerts": [alert("warning"), alert("critical")]})
+    assert [a["severity"] for a in watching.alerts()["svc-orders"]] == ["critical"]
+    monkeypatch.setattr(watching, "ask", lambda *_: {"alerts": [alert("warning"), alert("critical", "pending")]})
+    assert [a["severity"] for a in watching.alerts()["svc-orders"]] == ["warning"]
