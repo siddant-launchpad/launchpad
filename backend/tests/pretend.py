@@ -257,9 +257,8 @@ class World:
                 "spec": {"template": {"spec": {"securityContext": {"runAsNonRoot": True}, "containers": [container]}}}}
 
 
-@pytest.fixture
-def world(monkeypatch, tmp_path):
-    w = World()
+def stand_ins(w, monkeypatch):
+    """Put the pretend world in the place of GitHub, the registry, the cluster and the healer. Also for e2e/stage.py."""
     wrap = lambda name, act: lambda *a, **more: w.boundary(name, lambda: act(*a, **more))  # noqa: E731
     monkeypatch.setattr(outside, "image_exists", wrap("image_exists", lambda name: name in w.images))
     monkeypatch.setattr(outside, "image_digest", wrap("image_digest", lambda name, tag: w.digest_of(tag)))
@@ -280,6 +279,12 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(steps, "gh", fresh)
     monkeypatch.setattr("worker.main.gh", fresh)
     monkeypatch.setattr("worker.previews.gh", fresh)
+
+
+@pytest.fixture
+def world(monkeypatch):
+    w = World()
+    stand_ins(w, monkeypatch)
     with engine.begin() as c:
         c.execute(text("TRUNCATE services, runs, steps, logs, logins, audit, apps, previews RESTART IDENTITY CASCADE"))
     return w

@@ -5,7 +5,7 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web policies login-secret prefetch grafana stop
+.PHONY: up status test templates chart backend web test-db e2e policies login-secret prefetch grafana stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -52,11 +52,13 @@ backend/.venv/ready: backend/requirements.txt backend/requirements-dev.txt
 	backend/.venv/bin/pip install -q -r backend/requirements-dev.txt
 	@touch $@
 
-backend: backend/.venv/ready ## Lint and test the backend. Starts a small Postgres in Docker and leaves it running for next time
+test-db:
 	@docker start launchpad-test-db >/dev/null 2>&1 || docker run -d --name launchpad-test-db -p 127.0.0.1:55432:5432 \
 	  -e POSTGRES_USER=launchpad -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql \
 	  $$(awk '/image: postgres/ {print $$2}' charts/service/values.yaml) -c fsync=off >/dev/null
 	@for i in {1..30}; do docker exec launchpad-test-db pg_isready -q -h 127.0.0.1 -U launchpad && break; sleep 1; done
+
+backend: backend/.venv/ready test-db ## Lint and test the backend. Starts a small Postgres in Docker and leaves it running for next time
 	cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q -n auto
 
 web/node_modules/.ready: web/package-lock.json
@@ -65,6 +67,16 @@ web/node_modules/.ready: web/package-lock.json
 
 web: web/node_modules/.ready ## Type-check, test and build the website
 	cd web && npm test && npm run build
+
+e2e/node_modules/.ready: e2e/package-lock.json
+	cd e2e && npm ci --no-fund --no-audit
+	@touch $@
+
+# Uses the browser in BROWSER_PATH, or the one from `npx playwright install chromium`
+e2e: backend/.venv/ready web/node_modules/.ready e2e/node_modules/.ready ## The main journey in a real browser: real website, API, worker and database. GitHub and the cluster are stand-ins
+	$(MAKE) --no-print-directory test-db
+	cd web && npm run -s build && npm run -s build:demo
+	cd e2e && npx playwright test
 
 policies: ## Ask the running cluster to accept good and bad pods. Nothing is created
 	python3 infra/check-policies.py

@@ -50,9 +50,24 @@ jobs:
         with: { node-version: "24", package-manager-cache: false }
       - run: make web
 
+  # The main journey in a real browser. GitHub, the cluster and the healer are stand-ins, the rest is real
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24", package-manager-cache: false }
+      - run: npm ci --no-fund --no-audit && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: make e2e
+
   # Launchpad's own image (website, API and worker), with the same care as a service's image
   image:
-    needs: [templates, chart, backend, web]
+    needs: [templates, chart, backend, web, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
