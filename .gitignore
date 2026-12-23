@@ -1,0 +1,24 @@
+# Secrets: this repo is public
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+
+# Terraform (keep .terraform.lock.hcl: it pins provider checksums)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Python / Node
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+
+# Claude Code local settings
+.claude/settings.local.json

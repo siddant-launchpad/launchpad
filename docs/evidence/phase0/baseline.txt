@@ -1,0 +1,37 @@
+# Resting usage, before Launchpad adds anything. 2026-12-23T14:00:50+05:30
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           15158       10260         573        1233        6189        4898
+Swap:           4095        1965        2130
+
+$ docker stats (5 samples, 10 s apart)
+self-heal-control-plane cpu=53.25% mem=4.246GiB / 14.8GiB
+self-heal-control-plane cpu=67.64% mem=4.26GiB / 14.8GiB
+self-heal-control-plane cpu=72.55% mem=4.268GiB / 14.8GiB
+self-heal-control-plane cpu=85.84% mem=4.252GiB / 14.8GiB
+self-heal-control-plane cpu=64.25% mem=4.275GiB / 14.8GiB
+
+$ requests/limits
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1650m (10%)   2400m (15%)
+  memory             2354Mi (15%)  7284Mi (48%)
+  ephemeral-storage  0 (0%)        0 (0%)
+  hugepages-1Gi      0 (0%)        0 (0%)
+
+NAME                SYNC     HEALTH
+alloy               Synced   Healthy
+argo-rollouts       Synced   Healthy
+argocd              Synced   Healthy
+demo-app            Synced   Healthy
+loki                Synced   Healthy
+monitoring          Synced   Healthy
+monitoring-config   Synced   Healthy
+root                Synced   Healthy
+runbook-engine      Synced   Healthy
+sealed-secrets      Synced   Healthy
+slos                Synced   Healthy
+sloth               Synced   Healthy
+triage-agent        Synced   Healthy
