@@ -11,11 +11,13 @@ const COLOURS: Record<api.Step["status"], string> = { waiting: "", running: "tex
 const Mark = ({ of }: { of: api.Step["status"] }) => <span className={COLOURS[of]}><Icon name={ICONS[of]} label={of} /></span>;
 
 export function title(run: api.Run) {
-  const now = { create: "Launching", release: "Releasing", delete: "Deleting" }[run.kind], done = { create: "is live", release: "has a new version", delete: "is deleted" }[run.kind];
+  const now = { create: "Launching", release: "Releasing", rollback: "Rolling back", settings: "Changing", delete: "Deleting" }[run.kind];
+  const done = { create: "is live", release: "has a new version", rollback: "is rolled back", settings: "is changed", delete: "is deleted" }[run.kind];
+  const what = { create: "launch", release: "release", rollback: "rollback", settings: "change", delete: "" }[run.kind];
   if (run.status === "running") return `${now} ${run.service}`;
-  if (run.status === "undoing") return `Undoing the ${run.kind === "create" ? "launch" : "release"} of ${run.service}`;
+  if (run.status === "undoing") return `Undoing the ${what} of ${run.service}`;
   if (run.status === "succeeded") return `${run.service} ${done}`;
-  return run.kind === "delete" ? `${run.service} is not fully deleted` : `The ${run.kind === "create" ? "launch" : "release"} of ${run.service} failed`;
+  return run.kind === "delete" ? `${run.service} is not fully deleted` : `The ${what} of ${run.service} failed`;
 }
 
 function JobLog({ run }: { run: api.Run }) {
@@ -61,12 +63,12 @@ export function Launch() {
         <div className="min-w-0">
           {run.error && <div role="alert" className="mb-5 rounded-xl border border-bad px-5 py-4"><Status tone="bad">{stepName(run.error.split(":")[0]!)} failed</Status>
             <p className="mt-1.5 [overflow-wrap:anywhere]">{run.error.replace(/^\w+: /, "")}</p>
-            {run.finished_at && run.leftovers.length === 0 && <p className="mt-1.5 text-muted">{run.kind === "release" ? "The old version kept running." : "Everything this launch made was cleaned up."}</p>}</div>}
+            {run.finished_at && run.leftovers.length === 0 && <p className="mt-1.5 text-muted">{{ create: "Everything this launch made was cleaned up.", release: "The old version kept running.", rollback: "The version from before the rollback is in Git again.", settings: "The settings from before are in Git again.", delete: "" }[run.kind]}</p>}</div>}
           {run.leftovers.length > 0 && <div role="alert" className="mb-5 rounded-xl border border-warn px-5 py-4"><Status tone="warn">Left over, to remove by hand</Status>
             <ul className="mt-1.5 list-disc pl-5 [overflow-wrap:anywhere]">{run.leftovers.map((l) => <li key={l.step}>{l.message}</li>)}</ul></div>}
           <p className="min-h-18"><b className="font-medium">{stepName(shown.name)}.</b> <span className="text-muted">{stepText(shown.name)}</span>
             {shown.status === "running" && shown.message && <span className="mt-1 block text-sm [overflow-wrap:anywhere]">{shown.message}</span>}</p>
-          {run.kind !== "delete" && <JobLog run={run} />}
+          {["create", "release"].includes(run.kind) && <JobLog run={run} />}
           <div className="mt-5 flex flex-wrap gap-3">
             {run.finished_at && run.status === "succeeded" && run.kind !== "delete" && <Go to={`/services/${run.service}`} className="btn btn-main">See {run.service}</Go>}
             {run.finished_at && run.kind === "create" && run.status !== "succeeded" && <Go to="/create" className="btn btn-main">Try again with a new form</Go>}

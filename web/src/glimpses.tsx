@@ -32,7 +32,7 @@ export const WHAT: Record<"api" | "worker" | "launch" | "release" | "undo" | "re
     <p>Push to main. A part of the traffic goes to the new version, and the rest follows if it behaves.</p>
     <p className="foot">In a recorded release, 0 of 611 requests failed.</p></>,
   undo: <><h2>A bad version is stopped</h2><Pods share={0} />
-    <p>If the new version crashes, the traffic stays on the old one, and Launchpad puts the old version back in Git.</p>
+    <p>If the new version crashes, the traffic stays on the old one, and Launchpad puts the old version back in Git. For a fault that shows later, there is a Rollback button.</p>
     <p className="foot">In a recorded bad release, 0 of 691 requests failed.</p></>,
   remove: <><h2>Says what you lose, before you lose it</h2>
     <ul className="grid list-disc gap-2 pl-5"><li>The service and its namespace stop.</li><li>Its stored data is deleted for good.</li><li>The GitHub repo is archived, not deleted.</li></ul>
@@ -53,6 +53,12 @@ export const AllServices = ({ services, max }: { services: Service[]; max: numbe
   <><h2>{services.length} of {max} places used</h2>
     {services.length ? <dl className="pairs">{services.map((v) => <div key={v.name} className="contents"><dt>{v.name}</dt><dd><HealthBadge of={v} /></dd></div>)}</dl> : <p>Nothing runs here yet.</p>}
     <p>Search, filter and open every service from one list.</p><p className="foot">The limit protects the laptop's memory.</p></>
+);
+
+export const Needs = ({ services }: { services: Service[] }) => (
+  <><h2>Who needs whom</h2>
+    {services.length ? <dl className="pairs">{services.map((v) => <div key={v.name} className="contents"><dt>{v.name}</dt><dd>{[...v.depends_on, stores(v)].filter(Boolean).join(", ") || "Nothing else"}</dd></div>)}</dl> : <p>Nothing runs here yet.</p>}
+    <p>When something breaks, start at the right end of the arrows.</p><p className="foot">With the live health of each service.</p></>
 );
 
 export const Recent = ({ title, foot, entries }: { title: string; foot: string; entries: Activity[] }) => (

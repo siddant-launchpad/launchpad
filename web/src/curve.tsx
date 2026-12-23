@@ -8,6 +8,8 @@ const PER_NAME: Record<string, [string, string]> = {
   image: ["Verify", "Checks that our own pipeline signed exactly this image from exactly this commit."],
   gitops: ["Deploy", "Commits the image digest to the GitOps repo. Git is the only way into the cluster."],
   healthy: ["Healthy", "Follows Argo CD until the new version answers its health checks."],
+  settings: ["Commit", "Writes the change to the GitOps repo. Git is the only way into the cluster."],
+  applied: ["Applied", "Waits until Argo CD has brought the change to the cluster. Nothing restarts."],
   remove_gitops: ["Remove", "Takes the service out of the GitOps repo, so Argo CD stops it."],
   wait_gone: ["Stop", "Waits until the namespace and everything in it is gone."],
   remove_repo: ["Clean up", "Archives the GitHub repo. After a failed launch, a repo with only starter code is deleted."],

@@ -51,6 +51,7 @@ export function Create() {
         <aside className="glimpse top-24 min-[861px]:sticky" aria-label="What will be created"><h2>What will be created</h2>
           <ul><Made what="A public GitHub repo" detail={`${me.org}/${shown}`} mono /><Made what="Starter code and pipeline" detail="Tests, Dockerfile, scan and signature included" />
             <Made what="A signed image" detail={`ghcr.io/${me.org}/${shown}`} mono /><Made what="Its own namespace" detail={`svc-${shown}`} mono />
+            <Made what="Alerts, a goal and a dashboard" detail="It is watched from its first minute" />
             {!worker && <Made what="An address" detail={`http://${shown}.localhost`} mono />}
             {postgres && <Made what="A Postgres database" detail="Only this service can reach it" />}{valkey && <Made what="A Valkey store" detail="Only this service can reach it" />}</ul>
           <p className="foot">Uses 1 place. {taken} of {me.max_services} are taken now.</p></aside>

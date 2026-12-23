@@ -4,18 +4,23 @@ import { useEffect, useState } from "react";
 export type Step = { name: string; status: "waiting" | "running" | "done" | "failed" | "skipped"; attempts: number; message: string | null; started_at: string | null; finished_at: string | null };
 export type Part = { name: string; job: string; status: Step["status"]; started_at: string | null; finished_at: string | null };
 export type Run = {
-  id: string; service: string; kind: "create" | "release" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
-  actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string };
+  id: string; service: string; kind: "create" | "release" | "rollback" | "settings" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
+  actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string; depends_on?: string[] };
   created_at: string; finished_at: string | null; parts: Part[]; steps: Step[];
 };
-export type Health = "healthy" | "launching" | "releasing" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+export type Health = "healthy" | "alerting" | "launching" | "releasing" | "rolling back" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
+export type Alert = { name: string; severity: string; since: string; summary: string; store: string | null };
 /** Per check: true, false, or null while it is not checked yet. */
 export type Security = { signed: boolean | null; scanned: boolean | null; sbom: boolean | null; packages: number | null; limits: boolean | null; probes: boolean | null; locked: boolean | null };
 export type Service = {
   name: string; template: "python-api" | "python-worker"; postgres: boolean; valkey: boolean; owner: string; status: string; health: Health;
   health_message: string | null; may_manage: boolean; commit: string | null; digest: string | null; created_at: string; url: string | null; repo: string;
-  security: Security; latest_run: Run | null;
+  security: Security; depends_on: string[]; alerts: Alert[] | null; latest_run: Run | null;
 };
+/** One chart. `line` is where trouble starts. A null means that nothing was measured then. */
+export type Chart = { title: string; unit: "per second" | "share" | "seconds" | "count" | "bytes"; values: (number | null)[]; line: { name: string; value: number | null } | null };
+export type Metrics = { times: number[]; charts: Chart[]; goal: { objective: number | null; left: number | null } };
+export type Line = { id: string; at: number; pod: string; level: string | null; message: string; more: Record<string, unknown> };
 export type Activity = { id: number; at: string; actor: string; action: string; service: string; detail: { error?: string | null; leftovers?: Run["leftovers"]; run?: string } };
 export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string };
 
@@ -45,6 +50,8 @@ export const services = queryOptions({ queryKey: ["services"], queryFn: () => ca
 export const activity = queryOptions({ queryKey: ["activity"], queryFn: () => call<Activity[]>("/activity"), ...often });
 export const service = (name: string) => queryOptions({ queryKey: ["services", name], queryFn: () => call<Service>(`/services/${encodeURIComponent(name)}`), ...often });
 export const runs = (name: string) => queryOptions({ queryKey: ["runs", name], queryFn: () => call<Run[]>(`/services/${encodeURIComponent(name)}/runs`), ...often });
+export const metrics = (name: string, hours: number) => queryOptions({ queryKey: ["metrics", name, hours], queryFn: () => call<Metrics>(`/services/${encodeURIComponent(name)}/metrics?hours=${hours}`), refetchInterval: 15_000 });
+export const logs = (name: string, ask: { search: string; problems: boolean; hours: number }) => queryOptions({ queryKey: ["logs", name, ask], queryFn: () => call<Line[]>(`/services/${encodeURIComponent(name)}/logs?${new URLSearchParams({ search: ask.search, problems: String(ask.problems), hours: String(ask.hours) })}`), ...often });
 export const jobLog = (id: string, job: string) => queryOptions({ queryKey: ["log", id, job], queryFn: () => call<string>(`/runs/${id}/log/${job}`) });
 
 /** A run that keeps itself up to date over Server-Sent Events. It reconnects when the connection drops. */

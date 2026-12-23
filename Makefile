@@ -5,7 +5,7 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web policies login-secret prefetch stop
+.PHONY: up status test templates chart backend web policies login-secret prefetch grafana stop
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -76,6 +76,10 @@ login-secret: ## Seal the GitHub App's client secret into launchpad-gitops. Asks
 
 prefetch: ## Slow connection? Download an image into the cluster before deploying it: make prefetch IMAGE=siddant-launchpad/launchpad@sha256:...
 	python3 infra/prefetch.py $(IMAGE)
+
+grafana: ## Open Self-Heal's Grafana on http://localhost:3000 until Ctrl+C. Every service has a dashboard "Launchpad: <name>"
+	@echo 'User: admin. Password: kubectl --context kind-self-heal -n monitoring get secret grafana-admin -o jsonpath="{.data.admin-password}" | base64 -d'
+	$(K) -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)

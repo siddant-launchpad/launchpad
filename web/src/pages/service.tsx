@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as api from "../api";
+import { Logs } from "./logs";
+import { Metrics } from "./metrics";
 import { ServiceSecurity } from "./security";
 import { Ago, duration, Go, HealthBadge, Icon, kindName, Status, stores, Title, type Tone, Trouble } from "../ui";
 
 export function outcome(run: api.Run): [Tone, string, string] {
   const took = run.finished_at ? duration(Date.parse(run.finished_at) - Date.parse(run.created_at)) : "";
-  const what = { create: "First launch", release: "Release", delete: "Delete" }[run.kind];
+  const what = { create: "First launch", release: "Release", rollback: "Rollback", settings: "Settings change", delete: "Delete" }[run.kind];
   if (!run.finished_at) return ["live", `${what} running`, run.status === "undoing" ? "Something failed. Cleaning up." : ""];
   if (run.status === "succeeded") return ["good", what, `Done after ${took}.`];
   if (run.kind === "release") return ["bad", "Release stopped", `The old version kept running. ${run.error ?? ""}`];
+  if (run.kind === "rollback") return ["bad", "Rollback stopped", run.error ?? ""];
   return ["bad", `${what} failed`, run.error ?? run.leftovers.map((l) => l.message).join(" ")];
 }
 
@@ -22,42 +25,85 @@ function Overview({ of: v }: { of: api.Service }) {
         <dt>Image</dt><dd>{v.digest ? <code title={v.digest}>{v.digest.slice(0, 19)}</code> : "None yet"}</dd>
         <dt>Signature</dt><dd>{v.security.signed === null ? (v.digest ? "Being checked" : "Checked before it is deployed") : v.security.signed ? <Status tone="good">Signed by the pipeline</Status> : <Status tone="bad">Not signed by the pipeline</Status>}</dd>
         <dt>Data</dt><dd>{stores(v) ? `${stores(v)}, reachable only by ${v.name}` : "None"}</dd>
+        <dt>Needs</dt><dd>{v.depends_on.length ? v.depends_on.map((name, i) => <span key={name}>{i > 0 && ", "}<Go to={`/services/${name}`} className="underline underline-offset-4">{name}</Go></span>) : "No other service"}</dd>
         <dt>Owner</dt><dd>{v.owner}</dd>
       </dl></div>
       <div className="glimpse">{v.url ? <><h2>Call it</h2><div className="term">curl {v.url}</div></> : <><h2>Give it work</h2><p>It takes jobs from its own queue, in the Valkey beside it. The README in its repo shows how.</p></>}
-        <h2>Change it</h2><div className="term">git clone {v.repo}</div><p className="foot">Push to main, and Launchpad releases it. A version that crashes is stopped, and the old one is put back.</p></div></div>
+        <h2>Change it</h2><div className="term">git clone {v.repo}</div><p className="foot">Push to main, and Launchpad releases it. A version that crashes is stopped, and the old one is put back. For a fault that shows later, go to Deployments and roll back.</p></div></div>
   );
 }
 
-function Deployments({ name }: { name: string }) {
-  const query = useQuery(api.runs(name));
-  return <><Trouble query={query} />
+type Version = { commit: string | null; digest: string | null };
+const Short = ({ of }: { of: Version }) => <><code>{of.commit?.slice(0, 7) ?? "Not known"}</code>, image <code>{of.digest?.slice(7, 19)}</code></>;
+
+/** Shows exactly what will change, and starts only after a second click. */
+function Rollback({ of: v, run, close }: { of: api.Service; run: string; close: () => void }) {
+  const plan = useQuery({ queryKey: ["rollback", v.name, run, v.digest], queryFn: () => api.call<{ from: Version; to: Version; will: string[] }>(`/services/${v.name}/rollback/${run}`) });
+  const start = useStart(() => api.call<api.Run>(`/services/${v.name}/rollback`, "POST", { run })), p = plan.data, heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, [run]);
+  return (
+    <section aria-labelledby="back" className="mb-8 rounded-xl border border-edge px-6 py-5"><h2 id="back" ref={heading} tabIndex={-1}>Roll back {v.name}?</h2>
+      <Trouble query={plan} />{plan.isPending && <span className="skeleton my-6" aria-label="Loading the plan" />}
+      {p && <><dl className="facts my-4"><dt>Runs now</dt><dd><Short of={p.from} /></dd><dt>Goes back to</dt><dd><Short of={p.to} /></dd></dl>
+        <ul className="mb-5 grid list-disc gap-2 pl-5">{p.will.map((line) => <li key={line}>{line}</li>)}</ul></>}
+      <div className="flex flex-wrap gap-3"><button className="btn btn-main" disabled={!p || start.isPending} onClick={() => start.mutate()}>Roll back</button><button className="btn" onClick={close}>Cancel</button>
+        {p?.from.commit && <a className="btn" href={`${v.repo}/compare/${p.to.commit}...${p.from.commit}`} target="_blank" rel="noopener">What you undo <Icon name="out" /></a>}</div>
+      <Refused by={start.error} /></section>
+  );
+}
+
+function Deployments({ of: v }: { of: api.Service }) {
+  const query = useQuery(api.runs(v.name)), [to, setTo] = useState<string | null>(null);
+  const live = (run: api.Run) => ["create", "release", "rollback"].includes(run.kind) && run.status === "succeeded";
+  // Each earlier version once, at its newest run. Not while something else is running
+  const back = (run: api.Run) => v.may_manage && v.status === "live" && !query.data?.some((r) => !r.finished_at) && live(run) && run.data.digest !== v.digest && query.data?.find((r) => live(r) && r.data.digest === run.data.digest) === run;
+  return <><Trouble query={query} />{to && <Rollback of={v} run={to} close={() => setTo(null)} />}
     {query.isPending && <div aria-busy="true" aria-label="Loading deployments"><span className="skeleton my-6" /><span className="skeleton my-6" /></div>}
     {query.data?.length === 0 && <p className="text-muted">Nothing yet. This service was here before Launchpad. The next push to main shows up here.</p>}
     <ul>{query.data?.map((run) => { const [tone, word, text] = outcome(run); return (
       <li key={run.id} className="event"><div><Status tone={tone}>{word}</Status></div>
-        <div className="min-w-0"><Go to={`/runs/${run.id}`} className="mono underline underline-offset-4">{run.data.commit?.slice(0, 7) ?? "Details"}</Go><p className="text-muted [overflow-wrap:anywhere]">{text}</p></div>
-        <div className="text-sm text-muted"><Ago at={run.created_at} />, {run.actor}</div></li>); })}</ul></>;
+        <div className="min-w-0"><Go to={`/runs/${run.id}`} className="mono underline underline-offset-4">{run.data.commit?.slice(0, 7) ?? (run.data.depends_on ? `Needs ${run.data.depends_on.join(", ") || "nothing"}` : "Details")}</Go><p className="text-muted [overflow-wrap:anywhere]">{text}</p></div>
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted"><span><Ago at={run.created_at} />, {run.actor}</span>
+          {back(run) && <button className="btn text-text" aria-label={`Roll back to ${run.data.commit?.slice(0, 7)}`} onClick={() => setTo(run.id)}><Icon name="back" />Roll back</button>}{live(run) && run.data.digest === v.digest && query.data?.find((r) => live(r) && r.data.digest === v.digest) === run && <Status tone="good">Live</Status>}</div></li>); })}</ul></>;
+}
+
+/** Start a run and go and watch it. */
+function useStart(mutationFn: () => Promise<api.Run>) {
+  const client = useQueryClient(), { history } = useRouter();
+  return useMutation({ mutationFn, onSuccess: (run) => { client.setQueryData(["run", run.id], run); for (const key of ["services", "runs"]) client.invalidateQueries({ queryKey: [key] }); history.push(`/runs/${run.id}`); } });
+}
+const Refused = ({ by }: { by: Error | null }) => by && <p role="alert" className="mt-4"><Status tone="bad"><span className="whitespace-normal">{by.message}</span></Status></p>;
+
+function Dependencies({ of: v }: { of: api.Service }) {
+  const query = useQuery(api.services), others = query.data?.filter((o) => o.name !== v.name) ?? [];
+  // A name whose service is gone stays in the list, so it can be taken out
+  const names = [...new Set([...others.map((o) => o.name), ...v.depends_on])].sort(), [picked, pick] = useState<string[] | null>(null), now = picked ?? v.depends_on;
+  const save = useStart(() => api.call<api.Run>(`/services/${v.name}/dependencies`, "PUT", { depends_on: now }));
+  if (!v.may_manage) return null;
+  return (
+    <form className="mb-12 max-w-[640px]" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <fieldset><legend className="text-[22px] font-medium">Which services does {v.name} need?</legend><p className="mt-2 mb-3 text-muted">For the service map, and for finding the real cause when something breaks. Nothing restarts.</p>
+        <Trouble query={query} />{query.data && names.length === 0 && <p>There is no other service yet.</p>}
+        {names.map((name) => <label key={name} className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-[var(--ink)]" checked={now.includes(name)} onChange={(e) => pick(e.target.checked ? [...now, name] : now.filter((n) => n !== name))} />{name}{!others.some((o) => o.name === name) && query.data && <span className="text-sm text-muted">doesn't exist any more</span>}</label>)}</fieldset>
+      {names.length > 0 && <button className="btn mt-4" disabled={[...now].sort().join() === [...v.depends_on].sort().join() || save.isPending}>Save</button>}<Refused by={save.error} />
+    </form>
+  );
 }
 
 function Settings({ of: v }: { of: api.Service }) {
   const plan = useQuery({ queryKey: ["deletion", v.name], queryFn: () => api.call<{ will: string[] }>(`/services/${v.name}/deletion`) });
-  const [typed, type] = useState(""), client = useQueryClient(), { history } = useRouter();
-  const remove = useMutation({
-    mutationFn: () => api.call<api.Run>(`/services/${v.name}`, "DELETE", { confirm: typed }),
-    onSuccess: (run) => { client.setQueryData(["run", run.id], run); client.invalidateQueries({ queryKey: ["services"] }); history.push(`/runs/${run.id}`); },
-  });
+  const [typed, type] = useState(""), remove = useStart(() => api.call<api.Run>(`/services/${v.name}`, "DELETE", { confirm: typed }));
   return (
-    <form className="max-w-[640px]" onSubmit={(e) => { e.preventDefault(); if (typed === v.name) remove.mutate(); }}>
+    <><Dependencies of={v} /><form className="max-w-[640px]" onSubmit={(e) => { e.preventDefault(); if (typed === v.name) remove.mutate(); }}>
       <h2>Delete {v.name}</h2><Trouble query={plan} />
       <ul className="mt-4 mb-6 grid list-disc gap-2 pl-5">{plan.data?.will.map((line) => <li key={line} className={line.startsWith("Permanently") ? "font-semibold" : ""}>{line}</li>)}</ul>
       {v.may_manage ? <>
         <label htmlFor="sure" className="mb-2.5 block font-medium">Type <code>{v.name}</code> to confirm</label>
         <input id="sure" className="field mono mb-4" autoComplete="off" value={typed} onChange={(e) => type(e.target.value)} />
         <button className="btn btn-danger" disabled={typed !== v.name || !plan.data || remove.isPending}>Delete {v.name}</button>
-        {remove.error && <p role="alert" className="mt-4"><Status tone="bad"><span className="whitespace-normal">{remove.error.message}</span></Status></p>}
+        <Refused by={remove.error} />
       </> : <p className="text-muted">Only its owner ({v.owner}) or an admin can delete it.</p>}
-    </form>
+    </form></>
   );
 }
 
@@ -67,7 +113,7 @@ export function ServicePage() {
   if (query.error instanceof api.ApiError && query.error.status === 404) return <><Title text="It may have been deleted. Activity shows what happened.">There is no service named {name}</Title><Go to="/services" className="btn">See my services</Go></>;
   if (!v) return query.isPending ? <div aria-busy="true" aria-label="Loading"><span className="skeleton h-10 w-60" /><span className="skeleton mt-9 h-60" /></div> : <Trouble query={query} />;
   const run = v.latest_run;
-  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments name={name} />, security: <ServiceSecurity of={v} />, settings: <Settings of={v} /> };
+  const tabs: Record<string, ReactNode> = { overview: <Overview of={v} />, deployments: <Deployments of={v} />, metrics: <Metrics of={v} />, logs: <Logs name={name} />, security: <ServiceSecurity of={v} />, settings: <Settings of={v} /> };
   const names = Object.keys(tabs), current = names.includes(tab) ? tab : "overview";
   const path = (t: string) => `/services/${name}${t === "overview" ? "" : `/${t}`}`;
   return (

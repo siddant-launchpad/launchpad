@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "./api";
@@ -17,10 +17,10 @@ const root = createRootRoute({
   component: Shell,
   notFoundComponent: () => <><Title text="The address may be old, or have a typing mistake.">There is no such page</Title><Go to="/services" className="btn">See my services</Go></>,
 });
-const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
+const page = (path: string, component: RouteComponent) => createRoute({ getParentRoute: () => root, path, component });
 const routeTree = root.addChildren([
   page("/", Services), page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage),
-  page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage), page("/security", SecurityPage),
+  page("/create", Create), page("/runs/$id", Launch), page("/activity", ActivityPage), page("/security", SecurityPage), page("/map", lazyRouteComponent(() => import("./pages/map"), "MapPage")),
 ]);
 const router = createRouter({ routeTree, scrollRestoration: true });
 

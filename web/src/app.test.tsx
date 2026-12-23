@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Me, Run, Service } from "./api";
 import { Create } from "./pages/create";
 import { Launch } from "./pages/launch";
+import { draw, MapPage } from "./pages/map";
 import { SecurityPage } from "./pages/security";
 import { ServicePage } from "./pages/service";
 import { Services } from "./pages/services";
@@ -20,7 +21,7 @@ const RUN: Run = {
 };
 const ORDERS: Service = {
   name: "orders", template: "python-api", postgres: true, valkey: false, owner: "riya", status: "live", health: "healthy", health_message: null, may_manage: true,
-  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, latest_run: RUN,
+  commit: "abcdef0123", digest: "sha256:123", created_at: RUN.created_at, url: "http://orders.localhost", repo: "https://github.com/org/orders", security: { signed: true, scanned: true, sbom: false, packages: null, limits: true, probes: true, locked: null }, depends_on: [], alerts: [], latest_run: RUN,
 };
 type Reply = [number, unknown] | "offline";
 let replies: Record<string, Reply>, sent: [string, string][];
@@ -29,6 +30,8 @@ beforeEach(() => {
   replies = { "/api/auth/me": [200, ME], "/api/services": [200, [ORDERS]], "/api/activity": [200, []], "/api/services/orders": [200, ORDERS], "/api/services/orders/runs": [200, [RUN]], "/api/services/orders/deletion": [200, { will: ["Permanently delete the data in its Postgres."] }], "/api/runs/r1": [200, RUN] };
   sent = [];
   vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("DOMMatrixReadOnly", class { m22 = 1; });
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Element.prototype.scrollTo = () => {};
   Element.prototype.scrollIntoView = () => {};
@@ -44,7 +47,7 @@ afterEach(cleanup);
 function open(path: string) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
-  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/security", SecurityPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const router = createRouter({ routeTree: root.addChildren([page("/services", Services), page("/services/$name", ServicePage), page("/services/$name/$tab", ServicePage), page("/create", Create), page("/runs/$id", Launch), page("/security", SecurityPage), page("/map", MapPage)]), history: createMemoryHistory({ initialEntries: [path] }) });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router as never} /></QueryClientProvider>);
   return { user: userEvent.setup(), router };
 }
@@ -107,6 +110,78 @@ test("delete needs the exact name", async () => {
   await waitFor(() => expect(sent).toEqual([["DELETE /api/services/orders", '{"confirm":"orders"}']]));
 });
 
+const OLD: Run = { ...RUN, id: "r0", data: { commit: "1111111aaa", digest: "sha256:old" } };
+test("a rollback shows what changes, and starts only after the second click", async () => {
+  replies["/api/services/orders/runs"] = [200, [{ ...RUN, kind: "release", data: { commit: ORDERS.commit!, digest: ORDERS.digest! } }, OLD]];
+  replies["/api/services/orders/rollback/r0"] = [200, { from: { commit: ORDERS.commit, digest: ORDERS.digest }, to: OLD.data, will: ["Commit the earlier image."] }];
+  replies["POST /api/services/orders/rollback"] = replies["/api/runs/r1"] = [202, { ...RUN, kind: "rollback" }];
+  const { user, router } = open("/services/orders/deployments");
+  const buttons = await screen.findAllByRole("button", { name: /Roll back/ });
+  expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Roll back to 1111111"]); // not for the live version
+  await user.click(buttons[0]!);
+  await screen.findByText("Commit the earlier image.");
+  expect(sent).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Roll back" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/runs/r1"));
+  expect(sent).toEqual([["POST /api/services/orders/rollback", '{"run":"r0"}']]);
+  expect(await screen.findByText("orders is rolled back")).toBeTruthy();
+});
+
+test("who may not change a service gets no way to roll back", async () => {
+  replies["/api/services/orders"] = [200, { ...ORDERS, may_manage: false }];
+  replies["/api/services/orders/runs"] = [200, [OLD]];
+  open("/services/orders/deployments");
+  await screen.findByText(/Done after/);
+  expect(screen.queryByRole("button", { name: /Roll back/ })).toBeNull();
+});
+
+test("dependencies are saved as chosen, also when one of them is gone", async () => {
+  replies["/api/services"] = [200, [ORDERS, { ...ORDERS, name: "emails" }]];
+  replies["/api/services/orders"] = [200, { ...ORDERS, depends_on: ["gone"] }];
+  replies["PUT /api/services/orders/dependencies"] = [202, { ...RUN, kind: "settings" }];
+  const { user } = open("/services/orders/settings");
+  await screen.findByText("doesn't exist any more");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+  await user.click(screen.getByLabelText(/gone/));
+  await user.click(screen.getByLabelText("emails"));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toEqual([["PUT /api/services/orders/dependencies", '{"depends_on":["emails"]}']]));
+});
+
+const TIMES = [0, 30, 60, 90];
+const METRICS = { times: TIMES, goal: { objective: 0.995, left: 0.5 }, charts: [
+  { title: "Failed requests", unit: "share", values: [null, 0.25, 0.5, null], line: { name: "Alert", value: 0.05 } },
+  { title: "Memory", unit: "bytes", values: [null, null, null, null], line: null }] };
+test("metrics show the numbers, the gaps and what fires", async () => {
+  replies["/api/services/orders/metrics?hours=1"] = [200, METRICS];
+  replies["/api/services/orders"] = [200, { ...ORDERS, health: "alerting", alerts: [{ name: "ServiceHighErrorRate", severity: "critical", since: RUN.created_at, summary: "orders: 50% of requests fail", store: null }] }];
+  open("/services/orders/metrics");
+  expect(await screen.findByRole("img", { name: "Failed requests: latest 50.0%, highest 50.0%" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Memory: nothing measured" })).toBeTruthy();
+  expect(screen.getByText("orders: 50% of requests fail")).toBeTruthy();
+  expect(screen.getByText("50% of the allowed failures left")).toBeTruthy();
+  expect(document.querySelector(".series")!.getAttribute("d")).toBe("M1 50L1 50L2 0"); // a gap is a gap, not a zero
+});
+
+test("logs can be searched", async () => {
+  const line = { id: "1", at: 0, pod: "orders-1", level: "ERROR", message: "database unavailable", more: { status: 503 } };
+  replies["/api/services/orders/logs?search=&problems=false&hours=1"] = [200, [line]];
+  replies["/api/services/orders/logs?search=a%26b&problems=true&hours=1"] = [200, []];
+  const { user } = open("/services/orders/logs");
+  expect((await screen.findByText(/database unavailable/)).textContent).toContain("status=503");
+  await user.click(screen.getByRole("button", { name: "Problems only" }));
+  await user.type(screen.getByLabelText("Search the logs"), "a&b");
+  await screen.findByText(/No line matches/);
+});
+
+test("the map puts callers left of what they need, also in a circle", () => {
+  const make = (name: string, ...depends_on: string[]): Service => ({ ...ORDERS, name, postgres: name === "c", depends_on });
+  const at = (services: Service[]) => Object.fromEntries(draw(services).nodes.map((n) => [n.id, n.position.x / 300]));
+  expect(at([make("c"), make("a", "b", "c"), make("b", "c")])).toEqual({ a: 0, b: 1, c: 2, "c/Postgres": 3 });
+  expect(at([make("a", "b"), make("b", "a")])).toEqual({ a: 0, b: 1 });
+  expect(at([make("a", "gone")])).toEqual({ a: 0, gone: 1 });
+});
+
 test("a viewer sees no button that would be refused", async () => {
   replies["/api/auth/me"] = [200, { ...ME, role: "viewer" }];
   replies["/api/services"] = [200, [{ ...ORDERS, may_manage: false }]];
@@ -148,7 +223,9 @@ test("live updates come back after the API refused them, as it does while it res
 }, 10_000);
 
 // Contrast needs a real browser: docs/design.md has the measured values
-test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+test.each([["/services", "Create a service"], ["/services/orders", "Running now"], ["/services/orders/deployments", /Done after/], ["/services/orders/settings", /Permanently delete/], ["/services/orders/security", "What is proven about this version"], ["/services/orders/metrics", "The same as numbers"], ["/services/orders/logs", /No line|wrote nothing/], ["/map", "In words"], ["/security", "1 gap"], ["/create", "What will be created"], ["/runs/r1", "orders is live"]])("%s has no accessibility faults", async (path, text) => {
+  replies["/api/services/orders/metrics?hours=1"] = [200, METRICS];
+  replies["/api/services/orders/logs?search=&problems=false&hours=1"] = [200, []];
   open(path);
   await screen.findByText(text);
   const { violations } = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });

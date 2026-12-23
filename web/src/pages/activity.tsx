@@ -3,10 +3,12 @@ import { useRouter, useSearch } from "@tanstack/react-router";
 import * as api from "../api";
 import { Ago, Go, Status, Title, type Tone, Trouble } from "../ui";
 
-const KINDS = [["", "All"], ["create", "Launches"], ["release", "Releases"], ["delete", "Deletions"]] as const;
+const KINDS = [["", "All"], ["create", "Launches"], ["release", "Releases"], ["rollback", "Rollbacks"], ["settings", "Settings"], ["delete", "Deletions"]] as const;
 const WORDS: Record<string, [Tone, string]> = {
   create: ["calm", "Launch started"], "create succeeded": ["good", "Launched"], "create undone": ["bad", "Launch failed"], "create failed": ["bad", "Launch failed"],
   release: ["calm", "Release started"], "release succeeded": ["good", "Released"], "release undone": ["bad", "Release stopped"], "release failed": ["bad", "Release failed"],
+  rollback: ["calm", "Rollback started"], "rollback succeeded": ["good", "Rolled back"], "rollback undone": ["bad", "Rollback stopped"], "rollback failed": ["bad", "Rollback failed"],
+  settings: ["calm", "Settings change"], "settings succeeded": ["good", "Settings changed"], "settings undone": ["bad", "Settings put back"], "settings failed": ["bad", "Settings change failed"],
   delete: ["calm", "Delete started"], "delete succeeded": ["good", "Deleted"], "delete failed": ["bad", "Delete incomplete"],
 };
 
@@ -19,7 +21,7 @@ export function ActivityPage() {
       <Trouble query={query} />
       <div className="mb-3 flex flex-wrap gap-3">{KINDS.map(([kind, name]) => <button key={name} className="chip" aria-pressed={show === kind} onClick={() => history.replace(kind ? `/activity?show=${kind}` : "/activity")}>{name}</button>)}</div>
       {query.isPending && <div aria-busy="true" aria-label="Loading activity">{[0, 1, 2].map((i) => <span key={i} className="skeleton my-8" />)}</div>}
-      {entries?.length === 0 && <p className="py-8 text-muted">Nothing here yet. Launches, releases and deletions show up as they happen.</p>}
+      {entries?.length === 0 && <p className="py-8 text-muted">Nothing here yet. Launches, releases, rollbacks and deletions show up as they happen.</p>}
       <ul>{entries?.map((a) => {
         const [tone, word] = WORDS[a.action] ?? ["calm", a.action], left = a.detail.leftovers ?? [];
         return (

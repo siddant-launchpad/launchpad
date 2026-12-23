@@ -6,8 +6,8 @@ import { Ago, Go, HealthBadge, Icon, kindIcon, kindName, stores, Title, Trouble 
 const FILTERS: [string, (v: api.Service) => boolean][] = [
   ["All", () => true],
   ["Healthy", (v) => v.health === "healthy"],
-  ["In progress", (v) => ["launching", "releasing", "deleting", "recovering"].includes(v.health)],
-  ["Needs attention", (v) => ["unhealthy", "unknown", "stuck"].includes(v.health)],
+  ["In progress", (v) => ["launching", "releasing", "rolling back", "deleting", "recovering"].includes(v.health)],
+  ["Needs attention", (v) => ["unhealthy", "alerting", "unknown", "stuck"].includes(v.health)],
 ];
 const Head = () => <div className="row row-head py-3 text-sm text-muted"><div>Service</div><div>Health</div><div>Version</div><div>Owner</div><div>Last change</div><div /></div>;
 

@@ -3,7 +3,7 @@ import { Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { Command } from "cmdk";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as api from "./api";
-import { AllServices, OneService, Recent, WHAT } from "./glimpses";
+import { AllServices, Needs, OneService, Recent, WHAT } from "./glimpses";
 import { Front } from "./pages/front";
 import { SecurityGlimpse } from "./pages/security";
 import { Glimpse, Go, Icon, type IconName, kindIcon, kindName, Trouble, useExplain } from "./ui";
@@ -34,6 +34,7 @@ function useMenus(me: api.Me | undefined): Menus {
     Services: [
       { id: "all", icon: "list", title: "All services", text: "Search, filter and open", to: "/services", glimpse: <AllServices services={services} max={me.max_services} /> },
       ...services.map((v): Entry => ({ id: `service-${v.name}`, icon: kindIcon(v), title: v.name, text: kindName(v), to: `/services/${v.name}`, glimpse: <OneService of={v} /> })),
+      { id: "map", icon: "map", title: "Service map", text: "Which service needs which", to: "/map", glimpse: <Needs services={services} /> },
       { id: "security", icon: "shield", title: "Security", text: "What is proven, and what is missing", to: "/security", glimpse: <SecurityGlimpse services={services} /> },
     ],
     Activity: [

@@ -20,6 +20,7 @@ const PATHS = {
   theme: <><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></>,
   out: <path d="M8 4H4v12h12v-4M11 3h6v6M17 3 9 11" />,
   shield: <path d="M10 2.500 16.500 5v5c0 4-2.700 6.500-6.500 7.700C6.200 16.500 3.500 14 3.500 10V5zM7 10l2.200 2.200L13 8.300" />,
+  map: <><rect x="2.5" y="7.500" width="5" height="5" rx="1" /><rect x="12.500" y="2.500" width="5" height="5" rx="1" /><rect x="12.500" y="12.500" width="5" height="5" rx="1" /><path d="M7.500 10H10M12.500 5H10v10h2.500" /></>,
   search: <><circle cx="9" cy="9" r="5.5" /><path d="m13 13 4 4" /></>,
 };
 export type IconName = keyof typeof PATHS;
@@ -44,7 +45,7 @@ export const Status = ({ tone, children }: { tone: Tone; children: ReactNode }) 
   <span className={`status ${TONES[tone][0]}`}><Icon name={TONES[tone][1]} />{children}</span>
 );
 const HEALTH: Record<Health, [Tone, string]> = {
-  healthy: ["good", "Healthy"], launching: ["live", "Launching"], releasing: ["live", "Releasing"], deleting: ["warn", "Deleting"],
+  healthy: ["good", "Healthy"], alerting: ["bad", "Alert firing"], "rolling back": ["live", "Rolling back"], launching: ["live", "Launching"], releasing: ["live", "Releasing"], deleting: ["warn", "Deleting"],
   recovering: ["warn", "Recovering"], unhealthy: ["bad", "Unhealthy"], unknown: ["warn", "Unknown"], stuck: ["bad", "Cleanup needed"],
 };
 export const HealthBadge = ({ of }: { of: Service }) => <Status tone={HEALTH[of.health][0]}>{HEALTH[of.health][1]}</Status>;
