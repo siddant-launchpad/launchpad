@@ -1,5 +1,41 @@
 # Progress
 
+## Phase 4: supply-chain security (finished 2026-12-24)
+
+### Done
+- **SBOM:** every build writes a list of all packages in the image (Syft), signed and attached to the image's digest. Adds 11 s to a build.
+- **Kyverno 1.20.0** with two rules, only for namespaces with the label `launchpad/service: "true"`. `signed-by-launchpad`: signed by our workflow, named by digest. `safe-pods`: only the service's own image, no root, no extra rights, CPU and memory limits. First in audit mode (8 of 8 running objects passed), then enforced.
+- **Security page** and a Security tab per service: signed, scanned, SBOM, limits, health checks, rights. Every gap says how to close it. The worker checks each new version once, against the registry and the cluster.
+- A refused release shows the cluster's own reason in the launch steps.
+
+### Proof of "Done when" (`docs/evidence/phase4/`)
+- **A normal service deploys** (`normal-release.txt`): a commit to `orders` was built, admitted and healthy with both rules enforced. 1435 of 1435 requests were answered meanwhile, and all 6 checks pass. This was a new version of an existing service, not a brand-new one: all 3 places are taken.
+- **Blocked with a clear message** (`policies.txt`, `make policies`): an unsigned image, an image signed by someone else, a privileged pod, and 12 more. 16 of 16 as expected.
+- **Around Launchpad** (`bad-release.txt`): an unsigned image put into the GitOps repo by hand was refused after 8 s. The old version kept answering, 253 of 253.
+- **System namespaces are not locked out** (`outside.txt`): 5 other namespaces accept pods, also with Kyverno's pod deleted. Service namespaces then refuse everything.
+- 74 backend and 17 website tests. All 22 apps healthy, 4.8 GB RAM available.
+
+### Decisions
+- **The new policy kinds** (`ImageValidatingPolicy`, `ValidatingPolicy`): Kyverno no longer runs the old `ClusterPolicy`.
+- **The rules also check the Rollout.** So a bad release stops at Argo CD, before the old version is touched.
+- **Fail closed:** if Kyverno is down, no new service pod starts. One Kyverno pod only, to save RAM.
+- **"Scanned" follows from "signed",** because the pipeline scans first and only then signs.
+
+### Problems and how they were solved
+- **A refused release blocked the next good one for 24 minutes.** Argo CD kept retrying the refused commit, up to 10 times, and didn't look at newer ones. Found because the normal release came after a refusal test. `retry.refresh: true` makes each retry use the newest commit: 27 s now (`recovery-after-refusal.txt`). My first refusal test missed this, because it went back to the version that was still running.
+- **The next release showed the refusal of the one before.** The worker now checks that Argo CD's message is about the current commit.
+- **4 of 16 bad pods were refused by the wrong rule at first,** so the signature rule wasn't really tested. Two test images in `orders`' registry (`policy-test-unsigned`, `policy-test-signed-elsewhere`) fix that. `make policies` needs them: don't delete them.
+- **The service page was too wide on a phone** with its fourth tab.
+
+### Known limits
+- Kyverno can't yet check which repo called our workflow. That needs 1.20.1. Launchpad checks it before its own deploys.
+- Whoever can write to the GitOps repo or the shared workflow can change the rules.
+- `kubectl debug` containers are not covered. Only a cluster admin can add them.
+- `emails` and `security` have no SBOM: they were built before. A commit to each closes the gap.
+
+### Next
+Checkpoint "portfolio ready": a short README with diagram and screenshots, and the video script. Then Phase 5.
+
 ## Phase 3: website (finished 2026-12-23)
 
 ### Done

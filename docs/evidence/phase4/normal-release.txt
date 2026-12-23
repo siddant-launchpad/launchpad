@@ -1,0 +1,12 @@
+Normal release of orders with both policies on Deny. Commit f83b7a451a911b38d2e19d20a8e0fe5ea5547d1c pushed 2026-12-24T00:42:35+05:30
+signed-by-launchpad   [Deny]
+safe-pods             [Deny]
++2s  Healthy image be020cc4bcbb | launchpad: 
++264s  Progressing image 43076a4efde9 | launchpad: 
++319s  Paused image 43076a4efde9 | launchpad: 
++437s  Healthy image 43076a4efde9 | launchpad: 
++441s  Healthy image 43076a4efde9 | launchpad: f83b7a4 digest 43076a4efde9 checks {"digest": "sha256:be020cc4bcbb86f1cbefb6768da2376b9ffd2fc578550ee8523eb62e7aa47655", "limits": true, "locked": true, "probes": true, "signed": true, "packages": null}
++532s  Healthy image 43076a4efde9 | launchpad: f83b7a4 digest 43076a4efde9 checks {"digest": "sha256:43076a4efde9b638707e230ebdb9738c7733856b4ee8e82f9ad8fcd13572eb87", "limits": true, "locked": true, "probes": true, "signed": true, "packages": 106}
+finished
+requests during the release: 1435 answered 200, 0 did not
+Note: build done after about 85 s, release started 27 s later. The new version was then held back until +264 s, because Argo CD was still retrying the refused test commit from 00:22 (see recovery-after-refusal.txt).

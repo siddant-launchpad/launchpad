@@ -1,0 +1,8 @@
+# 2026-12-24T00:53:58+05:30 After a refused release, how long until the next good commit is deployed?
+Before (retry without refresh, from Argo CD's own times): the refused commit was retried from 18:52:14 to 19:16:37 UTC, 24 min 23 s.
+A release that started at 19:14:24 had to wait for that.
+Now, retry: {"backoff":{"duration":"10s","factor":2,"maxDuration":"3m"},"limit":10,"refresh":true}
+refused 27 s after the unsigned commit; the Rollout still names 43076a4efde9
+good commit deployed after 27 s (Rollout names be020cc4bcbb, wanted be020cc4bcbb)
+Limit of this test: the good commit came 45 s after the refusal. The wait between retries grows to 3 minutes, so later on it can take up to about that long.
+back to 43076a4efde9 after 70 s

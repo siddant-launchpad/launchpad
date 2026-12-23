@@ -146,6 +146,8 @@
   A: Then no new pod starts in the service namespaces: it fails closed. Running pods stay. Other namespaces never ask Kyverno, so the cluster and Kyverno itself can always recover. I tested both, with Kyverno's pod deleted.
 - Q: How do you know the rules work?
   A: `make policies` asks the real cluster to accept 1 good and 15 bad pods, as a dry run. Each bad pod is wrong in one way only. At first 4 of the 16 were refused by the wrong rule: a foreign image was stopped for being foreign, before anybody looked at its signature. So I published an unsigned and a wrongly signed image under the service's own name, to test the signature rule by itself.
+- Q: Tell me about a problem you found.
+  A: After my refusal test, the next good release hung. Argo CD was still retrying the refused commit and didn't look at newer ones, so the fix for a bad release had to wait: 24 minutes. One setting, `retry.refresh`, makes it retry with the newest commit. A good commit then arrived in 27 seconds. My first test had missed it, because it only went back to the version that was already running. The lesson: after testing that something is blocked, test that the next good thing gets through.
 - Q: Does a signature mean the image is safe?
   A: No. It proves where the image comes from and that nobody changed it. Our pipeline would also sign bad code that someone merged. The scan catches known holes on the day of the build, not the ones found later.
 - Q: What would an attacker still try?
