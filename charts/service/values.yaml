@@ -1,0 +1,36 @@
+kind: api                 # api: gets a web address, http://<name>.localhost | worker: reachable inside the cluster only
+
+image:
+  repository: ""          # ghcr.io/siddant-launchpad/<name>
+  digest: ""              # sha256:... Always a digest, never a tag: a tag can be moved to another image
+
+replicas: 1
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 192Mi }
+
+# Passwords come from the Secret <name>-secrets (a SealedSecret next to the service's values in launchpad-gitops):
+#   postgres-password, app-password   when postgres is enabled
+#   faults-token                      when faults are enabled
+postgres:
+  enabled: false
+  image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+  storage: 1Gi
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+valkey:                   # required for a worker: it holds the job queue
+  enabled: false
+  image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+  storage: 256Mi
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+canary:
+  pauseSeconds: 120       # how long half the pods run the new version while it is checked
+
+faults:
+  enabled: false          # the token-protected test switches (service_kit.py)
+  onStart: ""             # ship a bad release on purpose: errors, latency or crash

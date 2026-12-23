@@ -1,0 +1,38 @@
+# The service's fence. In: Traefik (api only), Prometheus and other Launchpad services, and only to the app itself.
+# Out: DNS, its own namespace, other Launchpad services and the internet. Not the rest of the cluster,
+# the Kubernetes API or the home network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fence
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: {} }]
+  egress:
+    - to: [{ podSelector: {} }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  podSelector: { matchLabels: { app: {{ .Release.Name }} } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- if eq .Values.kind "api" }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: traefik } }
+        {{- end }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+        - namespaceSelector: { matchLabels: { launchpad/service: "true" } }
+      ports: [{ port: 8000, protocol: TCP }]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { launchpad/service: "true" } } }]
+      ports: [{ port: 8000, protocol: TCP }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16] } }]

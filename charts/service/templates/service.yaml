@@ -1,0 +1,105 @@
+{{- $name := .Release.Name }}
+{{- if not (has .Values.kind (list "api" "worker")) }}{{ fail "kind must be api or worker" }}{{ end }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.image.digest) }}{{ fail "image.digest must be sha256:<64 hex characters>" }}{{ end }}
+{{- if and (eq .Values.kind "worker") (not .Values.valkey.enabled) }}{{ fail "a worker needs valkey.enabled: true" }}{{ end }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ $name }}
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 3
+  # A new version that never becomes ready is rolled back instead of hanging forever
+  progressDeadlineSeconds: 180
+  progressDeadlineAbort: true
+  selector:
+    matchLabels: { app: {{ $name }} }
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      analysis:
+        templates: [{ templateName: canary-health }]
+        startingStep: 1
+        args: [{ name: hash, valueFrom: { podTemplateHashValue: Latest } }]
+      steps:
+        - setWeight: 50
+        - pause: { duration: {{ .Values.canary.pauseSeconds }}s }
+  template:
+    metadata:
+      labels: {{- include "labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: {{ $name }}
+          image: {{ required "image.repository is required" .Values.image.repository }}@{{ .Values.image.digest }}
+          ports: [{ name: http, containerPort: 8000, protocol: TCP }]
+          env:
+            - { name: SERVICE_NAME, value: {{ $name }} }
+            {{- with .Values.faults.onStart }}
+            - { name: FAULTS_ON_START, value: {{ . | quote }} }
+            {{- end }}
+            {{- if .Values.faults.enabled }}
+            - name: FAULTS_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ $name }}-secrets, key: faults-token } }
+            {{- end }}
+            {{- if .Values.postgres.enabled }}
+            - { name: PGHOST, value: postgres }
+            - { name: PGDATABASE, value: app }
+            - { name: PGUSER, value: app }
+            - { name: PGCONNECT_TIMEOUT, value: "3" }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $name }}-secrets, key: app-password } }
+            {{- end }}
+            {{- if .Values.valkey.enabled }}
+            - { name: VALKEY_HOST, value: valkey }
+            {{- end }}
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          # Keep answering while Traefik drops this pod's address, or requests fail during every release
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- include "locked" . | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  selector: { app: {{ $name }} }
+  ports: [{ name: http, port: 8000, targetPort: http, protocol: TCP }]
+{{- if eq .Values.kind "api" }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  parentRefs: [{ group: gateway.networking.k8s.io, kind: Gateway, name: traefik-gateway, namespace: traefik }]
+  hostnames: [{{ $name }}.localhost]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: / } }]
+      backendRefs: [{ group: "", kind: Service, name: {{ $name }}, port: 8000, weight: 1 }]
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ $name }}
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  selector: { matchLabels: { app: {{ $name }} } }
+  podMetricsEndpoints: [{ port: http, path: /metrics }]

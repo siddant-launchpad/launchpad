@@ -1,0 +1,74 @@
+{{- if .Values.postgres.enabled }}
+# Runs once, when the data folder is empty. The app gets its own login that is not a superuser,
+# so it can't use up the connections kept back for administration.
+# shortcut: a changed password in the Secret is not applied to an existing database, change it by hand with ALTER ROLE
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  labels: { app: postgres, part-of: launchpad-service }
+data:
+  app.sh: |
+    psql -v ON_ERROR_STOP=1 -v pw="$APP_PASSWORD" -U postgres <<'SQL'
+    CREATE ROLE app LOGIN PASSWORD :'pw';
+    CREATE DATABASE app OWNER app;
+    SQL
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: { app: postgres, part-of: launchpad-service }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata:
+      labels: { app: postgres, part-of: launchpad-service }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70, fsGroup: 70, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-secrets, key: postgres-password } }
+            - name: APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-secrets, key: app-password } }
+          ports: [{ name: pg, containerPort: 5432, protocol: TCP }]
+          # Over TCP: while the init script runs, Postgres only listens on its local socket
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }
+            periodSeconds: 5
+          livenessProbe:
+            exec: { command: [pg_isready, -U, postgres] }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources: {{- toYaml .Values.postgres.resources | nindent 12 }}
+          securityContext: {{- include "locked" . | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: init, configMap: { name: postgres-init } }
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.postgres.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: { app: postgres, part-of: launchpad-service }
+spec:
+  selector: { app: postgres }
+  ports: [{ name: pg, port: 5432, targetPort: pg, protocol: TCP }]
+{{- end }}

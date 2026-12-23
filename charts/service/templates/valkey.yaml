@@ -1,0 +1,47 @@
+{{- if .Values.valkey.enabled }}
+# Written to disk every second, so queued jobs survive a restart. No password: only this namespace can reach it.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: valkey
+  labels: { app: valkey, part-of: launchpad-service }
+spec:
+  serviceName: valkey
+  replicas: 1
+  selector: { matchLabels: { app: valkey } }
+  template:
+    metadata:
+      labels: { app: valkey, part-of: launchpad-service }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: valkey
+          image: {{ .Values.valkey.image }}
+          # When full, refuse new jobs instead of being killed or dropping old ones
+          args: [--appendonly, "yes", --save, "", --maxmemory, 64mb, --maxmemory-policy, noeviction]
+          ports: [{ name: valkey, containerPort: 6379, protocol: TCP }]
+          readinessProbe:
+            exec: { command: [valkey-cli, ping] }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: valkey }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.valkey.resources | nindent 12 }}
+          securityContext: {{- include "locked" . | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.valkey.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  labels: { app: valkey, part-of: launchpad-service }
+spec:
+  selector: { app: valkey }
+  ports: [{ name: valkey, port: 6379, targetPort: valkey, protocol: TCP }]
+{{- end }}

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: service
+description: One Launchpad service. The release name is the service name, and it gets a namespace of its own (svc-<name>).
+version: 0.1.0

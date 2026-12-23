@@ -1,0 +1,33 @@
+{{- /* Checks the new version's own pods every 30 s. Two failed checks: back to the old version.
+   No traffic counts as healthy: `or vector(0)` if there never was any, isNaN if it stopped (0/0).
+   So a broken version that gets no requests is NOT caught here. */ -}}
+{{- $pods := printf `namespace="%s",pod=~"%s-{{args.hash}}-.*",path!~"/healthz|/readyz|/metrics|/faults.*"` .Release.Namespace .Release.Name -}}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  labels: {{- include "labels" . | nindent 4 }}
+spec:
+  args: [{ name: hash }]
+  metrics:
+    - name: error-rate
+      interval: 30s
+      failureLimit: 1
+      successCondition: isNaN(result[0]) || result[0] < 0.05
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            (sum(rate(http_requests_total{ {{- $pods }},status=~"5.."}[1m])) or 0 * sum(rate(http_requests_total{ {{- $pods }}}[1m])))
+              / sum(rate(http_requests_total{ {{- $pods }}}[1m]))
+            or vector(0)
+    - name: p95-latency
+      interval: 30s
+      failureLimit: 1
+      successCondition: isNaN(result[0]) || result[0] < 1
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{ {{- $pods }}}[1m])))
+            or vector(0)

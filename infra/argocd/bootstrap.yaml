@@ -9,11 +9,13 @@ spec:
   description: Launchpad (Self-Heal's apps stay in the default project)
   sourceRepos:
     - https://github.com/siddant-launchpad/launchpad-gitops.git
+    - https://github.com/siddant-launchpad/launchpad.git   # charts/service
     - https://traefik.github.io/charts
   destinations:
     - { server: https://kubernetes.default.svc, namespace: argocd }   # root only: it creates Applications
     - { server: https://kubernetes.default.svc, namespace: traefik }
     - { server: https://kubernetes.default.svc, namespace: launchpad }
+    - { server: https://kubernetes.default.svc, namespace: "svc-*" }   # one namespace per service
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }
     - { group: apiextensions.k8s.io, kind: CustomResourceDefinition }
