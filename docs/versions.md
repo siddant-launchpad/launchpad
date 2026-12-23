@@ -9,7 +9,8 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | Gateway API definitions | v1.7.0, standard channel, sha256 `4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1` | copied into `launchpad-gitops/platform/gateway-api/` |
 | Traefik chart | 43.3.1 | `launchpad-gitops/apps/traefik.yaml` |
 | Traefik | v3.8.3 `sha256:1b619d8d…` | same file |
-| Python base image | 3.14-slim `sha256:f184ac05…` | `templates/shared/Dockerfile` |
+| Python base image | 3.14-slim `sha256:f184ac05…` | `templates/base.Dockerfile`, `backend/Dockerfile` |
+| Shared base image of every service (`python-base`) | `sha256:32f011ac…`, built by `base.yml` from commit `34a25cc` | `templates/shared/Dockerfile` |
 | Python packages | fastapi 0.168.4, uvicorn 0.58.0, psycopg 3.3.10, redis 8.2.1 and the packages they need | `templates/*/requirements*.txt` |
 | Backend packages | fastapi 0.168.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, httpx 0.29.0, PyJWT 2.15.1 and the packages they need | `backend/requirements.txt` |
 | Backend test packages | pytest 9.2.0, pytest-xdist 3.9.0 (runs tests side by side), ruff 0.17.8 | `backend/requirements-dev.txt` |

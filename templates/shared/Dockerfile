@@ -1,16 +1,9 @@
-ARG PYTHON=python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
-
-# Same packages, same layer: with fixed file times, the laptop downloads this layer once and not for every service
-FROM ${PYTHON} AS build
-ENV SOURCE_DATE_EPOCH=0 PYTHONHASHSEED=0
-RUN python -m venv /venv
-COPY requirements.txt .
-RUN /venv/bin/pip install --no-cache-dir -r requirements.txt && find /venv -exec touch -hd @0 {} +
-
-FROM ${PYTHON}
-ENV PYTHONUNBUFFERED=1 PATH=/venv/bin:$PATH PROMETHEUS_DISABLE_CREATED_SERIES=true
-COPY --from=build /venv /venv
+# The base has Python and the packages in requirements.txt, and every service shares it. Pip adds only what you add
+FROM ghcr.io/siddant-launchpad/python-base@sha256:32f011ac15ba8be8beca10ffb66bba9b7564a8afa4c0eac71443dc8469550c29
+ENV PROMETHEUS_DISABLE_CREATED_SERIES=true
 WORKDIR /srv
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 USER 10001:10001
 EXPOSE 8000

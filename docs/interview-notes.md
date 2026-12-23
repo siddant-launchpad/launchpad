@@ -90,3 +90,34 @@
 - GitHub is asked again and again instead of telling us. Unchanged answers cost nothing from the rate limit (ETag), but a release starts up to 30 seconds late.
 - A build that fails because of a hiccup at GitHub undoes the whole create. The App may only read Actions, so it can't restart a build.
 - Deleting a service deletes its database. There is no backup, and the confirmation says so.
+
+## Phase 3: Website
+
+**In plain words:** a developer signs in with GitHub, fills in one form and watches the launch happen: repo, code, tests, build, scan, signature, deploy, healthy. Every light on that page is a real step. Close the tab, refresh, or restart the API, and the page picks the launch up again, because the truth is in the database and not in the browser.
+
+**Main ideas**
+- **The page shows the state machine, it doesn't have its own:** Phase 2 saves every step in Postgres. The website only reads that. So "refresh midway" needed no special code.
+- **Server-Sent Events:** the browser opens one normal HTTP request and the server keeps sending lines on it. One direction is enough here, and the browser reconnects by itself. After a 502 or 503 it gives up, so the page opens a new one.
+- **Sign in with GitHub (OAuth):** GitHub sends the browser back with a short code. Our server swaps the code for a token, asks "who is this?" once, and throws the token away. `state` proves the answer belongs to our question; PKCE makes a stolen code useless.
+- **Session cookie:** the browser holds a random key in an HttpOnly cookie, so scripts can't read it. The database has only its hash, so a stolen database gives no working sessions.
+- **CSRF:** a browser sends cookies by itself, also when another site triggers the request. So every change must also carry our own `Origin`, and the cookie is `SameSite=Lax`.
+- **Roles are checked in the backend,** on every request. Hiding a button is only politeness. Who is admin is written in the GitOps repo, so giving someone rights is a reviewed commit.
+- **Reproducible image layers:** the same input should give the same output, byte for byte. File times broke that: every build gave the same 15 MB of packages a new fingerprint, so every new service downloaded them again. With fixed file times, a launch downloads only the service's own code.
+
+**Likely questions**
+- Q: Why Server-Sent Events and not WebSockets?
+  A: The server talks and the browser listens. SSE is plain HTTP and reconnects by itself. I would choose WebSockets for something two-way, like a terminal.
+- Q: How do you know the progress bar is honest?
+  A: There is no timer in it. Each step comes from the database, and test, build, scan and sign come from GitHub's own job list with its own start and end times. A log appears only when GitHub gives it out, which is after the job ends.
+- Q: What can someone do with a stolen session cookie?
+  A: Act as that person for up to 7 days, or until they sign out. They get no GitHub token, because there is none. The worst case is an admin's cookie: create and delete services. That is why a delete needs the typed name and archives the repo instead of deleting it.
+- Q: Tell me about a problem you debugged.
+  A: The first launch from the website hung for 10 minutes at "healthy". The pod waited for its image, and one layer had stopped at 13.6 of 14.9 MB: my connection gives one download about 50 KB/s. A faster connection would have hidden the real question, which was why it downloaded those packages at all when the last service had the same ones. I compared the layers of every image in the cluster: same size, different fingerprint each time. The cause was the file times. Now they are fixed, CI builds a service twice and compares, and two builds on different machines gave the same layers.
+- Q: Why does the API serve the website? Your diagram had a web server.
+  A: One image, one signature and one address, so no cross-site rules to get wrong. The price: a website change also restarts the API. With many users I would put the files on a CDN.
+
+**Trade-offs and limits**
+- The list of services asks again every 5 seconds. Simple, and fine for one laptop.
+- Each open launch page asks the database once a second. For hundreds of viewers I would use Postgres `LISTEN/NOTIFY`.
+- It only works on this laptop, because GitHub sends people back to `launchpad.localhost`. A public demo comes in Phase 8.
+- The site has no HTTPS, so the cookie isn't marked `Secure`. It never leaves the laptop. On a real address it is marked by itself.

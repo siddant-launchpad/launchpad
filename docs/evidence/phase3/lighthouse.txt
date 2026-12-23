@@ -1,0 +1,23 @@
+# Lighthouse 13.9.1, accessibility only, 2026-12-23, commit e443535
+# Local preview of the same website code with a pretend GitHub. 'front' is signed out, the others signed in as admin. Default (light or dark as the browser asks) theme
+page form score failed-audits
+front desktop 100 []
+services desktop 100 []
+create desktop 100 []
+service desktop 100 []
+deployments desktop 100 []
+settings desktop 100 []
+run-ok desktop 100 []
+run-failed desktop 100 []
+activity desktop 100 []
+front mobile 100 []
+services mobile 100 []
+create mobile 100 []
+service mobile 100 []
+deployments mobile 100 []
+settings mobile 100 []
+run-ok mobile 100 []
+run-failed mobile 100 []
+activity mobile 100 []
+live front (http://launchpad.localhost, image 1f976b14…, signed out) desktop 100
+live front (http://launchpad.localhost, image 1f976b14…, signed out) mobile 100

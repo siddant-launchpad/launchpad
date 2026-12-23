@@ -15,12 +15,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14" }
       - run: make templates
-      - name: Two builds must give the same package layer (or every new service downloads it again)
+      - name: A new service may add only its own code to the shared base image (more makes launches slow)
         run: |
-          templates/render.sh python-api demo "$RUNNER_TEMP/demo"
-          for n in 1 2; do docker build -q --no-cache -t "demo:$n" "$RUNNER_TEMP/demo"; done
-          layers() { docker inspect -f '{{json .RootFS.Layers}}' "$1" | jq -c '.[:-1]'; }   # all but the last: the code
-          [ "$(layers demo:1)" = "$(layers demo:2)" ]
+          base=$(awk '/^FROM/ {print $2}' templates/shared/Dockerfile); docker pull -q "$base"
+          size() { docker inspect -f '{{.Size}}' "$1"; }
+          for t in python-api python-worker; do
+            templates/render.sh $t demo "$RUNNER_TEMP/$t"; docker build -q -t $t "$RUNNER_TEMP/$t"
+            added=$(( $(size $t) - $(size "$base") )); echo "$t adds $added bytes"; [ $added -lt 1000000 ]
+          done
   chart:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

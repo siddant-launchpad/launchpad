@@ -1,0 +1,16 @@
+# What a launch and a release download, 2026-12-23. Sizes are compressed layers, read from the registry's manifests.
+
+## Before: same content, new fingerprint in every build
+package layer of six services from the same template: e79f326d 19e35aa0 aa3df2ef 0e85db98 68eefb8f 0981c33f (14.90 MB each)
+Launchpad's own image, four releases: tools 6fb6c580 6e0d24c4 dc356e19 c8200e95 (61.99 MB), kubeseal (24.72 MB), packages (31.38 MB)
+
+## After: two CI builds on two machines, commits ad9684e and e443535
+tools     00ce4907b38a  86.71 MB   the same in both
+packages  324ada98b2fe  31.38 MB   the same in both
+
+## make prefetch on the same slow connection
+first image   118.40 MB   3 min 54 s   (in pieces of 1 MB, 16 at a time)
+second image    0.31 MB  18 s
+
+## The deploy of the second image
+the website was asked every 2 s during the change: 50 answers, 0 failures

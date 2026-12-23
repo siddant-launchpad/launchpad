@@ -1,0 +1,2 @@
+{"service": "bench-1", "run": "0304d20e48fa", "status": "succeeded", "error": null, "seconds": 181.8, "steps": {"check": 1.1, "repo": 5.0, "code": 3.9, "build": 108.4, "image": 8.2, "gitops": 5.0, "healthy": 44.1}}
+{"service": "bench-2", "run": "e09b88668468", "status": "succeeded", "error": null, "seconds": 674.3, "steps": {"check": 1.2, "repo": 4.9, "code": 4.0, "build": 110.2, "image": 7.9, "gitops": 5.3, "healthy": 536.7}}

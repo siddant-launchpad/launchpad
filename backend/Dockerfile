@@ -12,6 +12,8 @@ COPY web .
 RUN npm run build
 
 # Same tools and packages, same layers: with fixed file times, a release downloads only what changed.
+# shortcut: Docker packs /venv in one of two orders, depending on the build machine, so 31 MB may come again; use a
+# base image like the services do when that hurts. `make prefetch` before a deploy covers it.
 # /tools and not /usr/local/bin, because copying into an existing folder puts that folder's new time in the layer
 FROM ${PYTHON} AS build
 ENV SOURCE_DATE_EPOCH=0 PYTHONHASHSEED=0
