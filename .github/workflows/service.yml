@@ -58,7 +58,8 @@ jobs:
         env: { TOKEN: "${{ github.token }}" }
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$TAG"
+          # The registry sometimes breaks off an upload ("unknown blob"). Without another try, a merged change is never released
+          for try in 1 2 3; do docker push "$IMAGE:$TAG" && break; [ "$try" -lt 3 ] || exit 1; sleep 10; done
           echo "REF=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")" >> "$GITHUB_ENV"
       - if: env.PUBLISH == 'true'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
