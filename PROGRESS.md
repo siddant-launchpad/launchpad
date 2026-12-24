@@ -5,10 +5,12 @@
 Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs you.
 
 **On hold, needs you**
-1. **One healer or two?** `launchpad-healing` is merged since 2026-12-24, 15:03 IST. Launchpad's services still use a second copy from that branch (`launchpad-gitops/apps/healer.yaml`), without the AI adviser. Keep the branch until that is changed.
-2. **Look at the live site while signed in.** I can't sign in as you.
-3. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script (`docs/demo-script.md` there) is up to date.
-4. **Optional, each makes something public in your name:** a throwaway pull request on `orders`, to see its comment and test data and to have a preview in the demo's recording, and the comment step for `emails`.
+1. **Look at the live site while signed in.** I can't sign in as you.
+2. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script (`docs/demo-script.md` there) is up to date.
+
+**Decided 2026-12-24** (left to me)
+- **Two healers stay, at least until the videos are done.** Moving Launchpad's services to Self-Heal's main healer would turn on the AI adviser for them, and the healing scores were measured without it. So keep Self-Heal's branch `launchpad-healing`: `launchpad-gitops/apps/healer.yaml` runs from it.
+- **`emails` stays without the preview comment,** as you decided before. Its previews work.
 
 **Good to know**
 - The API can be used without the browser: `curl -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/...`. Never print that file.
@@ -18,7 +20,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 - Clean up at the end: the local branches `phase-7` and `phase-8` (both are in `main`), and the test database `launchpad-test-db` in Docker.
 
 ## Phase 8: launch (built and live, video open)
-- **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Recorded again on 2026-12-24 at 10:20 UTC. It contacts only its own address (browser test). Its Previews page is empty, because no pull request was open then.
+- **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Recorded again on 2026-12-24 at 13:54 UTC. It contacts only its own address (browser test). Its Previews page shows a real one: pull request 3 of `orders`, closed since.
 - **Live is commit `c1177ca`,** signature checked first, 50 of 50 requests answered during the change. Commits after it change only the recording and documents.
 - Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script. README brought up to date.
 - **Last check** (`docs/evidence/phase8/last-check.txt`): `make up` twice without a change, 24 of 24 apps healthy, all tests, 4 of 4 browser tests, policies 17 of 17.
@@ -32,7 +34,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 - 215, 200 and 181 s until ready. Closing removes everything. Two at once, the third waits. The end after 24 hours was tested by moving the start time in the database.
 - A pull request's image is refused in the real service's namespace. `make policies`: 24 of 24.
 - **Run again the same day** (`preview-second-run.txt`): link after 193 s, ready after 220 s, everything gone 75 s after closing, policies 24 of 24.
-- `orders` and `emails` are older than previews, so they lacked the comment step, and `orders` the test data. Fixed for `orders` by merging its pull request 1: healthy 377 s after the merge, 177 of 177 requests answered. Not tried again with a new pull request. **Open:** `emails` still lacks the comment step (left as it is, your decision).
+- `orders` and `emails` are older than previews, so they lacked the comment step, and `orders` the test data. Fixed for `orders` by merging its pull request 1: healthy 377 s after the merge, 177 of 177 requests answered. **Tried with a new pull request, number 3, closed since** (`preview-third-run.txt`): one comment, 100 test visits, ready after 245 s, everything gone 81 s after closing. `emails` still lacks the comment step (left as it is, your decision).
 - `make policies` asks only 17 questions when no preview of `orders` runs.
 - Fixed: a preview said "failed" while its image was still being signed.
 

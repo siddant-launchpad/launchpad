@@ -78,7 +78,7 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | Healing: 10 faults written down first, three runs each | 27 of 30 right, against 3 of 10 before I improved the healer (one run each). No healthy service was restarted, before that in 5 of 10 runs ([score and misses](docs/results.md)) |
 | Healing: 2 more faults, unseen until the end | 1 of 2 right |
 | From the fault to good answers again, when repaired | Median 105 s, most of it waiting for the alert. A stuck queue takes about 6 minutes ([details](docs/results.md)) |
-| From a pull request to its ready copy | 215, 200 and 220 s. After closing one, everything was gone in 75 s ([output](docs/evidence/phase7/previews-live.txt), [second run](docs/evidence/phase7/preview-second-run.txt)) |
+| From a pull request to its ready copy | 215, 200, 220 and 245 s. After closing one, everything was gone in 75 and 81 s ([output](docs/evidence/phase7/previews-live.txt), [second](docs/evidence/phase7/preview-second-run.txt) and [third run](docs/evidence/phase7/preview-third-run.txt)) |
 | The image of a pull request, offered to the real service | Refused ([output](docs/evidence/phase7/policies.txt)) |
 | Memory of everything, Self-Heal included | 5.8 GiB ([output](docs/evidence/phase8/memory.txt)) |
 | Accessibility (Lighthouse) | 100 on every page checked, after a fix on Previews ([output](docs/evidence/phase8/lighthouse.txt)) |

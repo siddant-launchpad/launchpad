@@ -1,0 +1,21 @@
+Third live run of a preview, 24 December 2026, times in UTC. Throwaway pull request 3 of orders, closed and not merged.
+Its purpose: orders got the comment step and the test data on main after the second run. Do they work for a new pull request?
+State and link were read every 3 s, the removal every 2 s.
+
+Opened 2026-12-24T13:50:28Z
+     3 s  building
+   148 s  starting, "Waiting for Argo CD to start it"           link 404
+   224 s  starting, "updated replicas are still becoming ..."   link 200
+   245 s  ready                                                 link 200
+Meanwhile the real orders and invoices answered 650 of 650 requests.
+
+Comment: one, by github-actions at 13:52:05, with the page and the address http://orders-pr-3.localhost
+Preview: {"service":"orders","visits":109,"preview":true}       starts with 100 test visits; the rest are the checks' own requests
+Real:    {"service":"orders","visits":68561,"preview":false}    not touched by the preview
+Policies, with this preview running: 24 of 24 as expected.
+
+Closed 2026-12-24T13:55:12Z
+    66 s  link 404
+    74 s  volume gone
+    76 s  namespace gone
+    81 s  Argo CD application gone. The list of previews is empty, all apps Synced and Healthy.
