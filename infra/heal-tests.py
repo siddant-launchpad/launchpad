@@ -451,6 +451,34 @@ def eleven():
     return result
 
 
+def launchpad(replicas):
+    """Switch Launchpad (website and worker) off or on, with a commit: Argo CD would undo anything else."""
+    path = GITOPS / "platform/launchpad/backend.yaml"
+    run("git", "-C", str(GITOPS), "pull", "-q", "--rebase")
+    text = path.read_text()
+    path.write_text(re.sub(r"^  replicas: \d+$", f"  replicas: {replicas}", text, flags=re.M))
+    if path.read_text() != text:
+        run("git", "-C", str(GITOPS), "commit", "-qam", f"Launchpad: {replicas} replicas (healing test)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+        run("git", "-C", str(GITOPS), "push", "-q")
+    for _ in range(120):
+        found = json.loads(k("-n", "launchpad", "get", "deploy", "api", "worker", "-o", "json"))["items"]
+        if all(d["spec"]["replicas"] == replicas and d["status"].get("readyReplicas", 0) == replicas for d in found):
+            return say(f"  Launchpad has {replicas} replicas")
+        time.sleep(3)
+    raise RuntimeError(f"Launchpad never got {replicas} replicas")
+
+
+def twelve():
+    # The AI: this healer has no address of one, so it is off in every run here. The run says so if that ever changes
+    ai = k("-n", HEALER[0], "get", "deploy", HEALER[1], "-o", 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="TRIAGE_URL")].value}')
+    try:
+        launchpad(0)
+        result = one(12)
+        return result | {"right": result["right"] and not ai, "ai": ai or "off", "launchpad": "off"}
+    finally:
+        launchpad(1)
+
+
 def control():
     for s in SERVICES:
         healing(s, None)
@@ -463,7 +491,7 @@ def control():
 
 
 SCENARIOS = {"1": one, "2": two, "3": three, "4": four, "5": five, "6": six, "7": seven, "8": eight, "9": nine, "10": ten,
-             "11": eleven, "control": control}
+             "11": eleven, "12": twelve, "control": control}
 
 
 def main():
