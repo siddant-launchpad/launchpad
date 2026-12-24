@@ -1,0 +1,22 @@
+Thu Dec 24 07:18:33 AM IST 2026
+               total        used        free      shared  buff/cache   available
+Mem:           15158        9626        1718        1336        5484        5532
+self-heal-control-plane 5.784GiB / 14.8GiB 95.95%
+
+Memory in MiB per namespace, from the metrics the cluster keeps (container_memory_working_set_bytes):
+   1809  kube-system
+   1270  monitoring
+    540  argocd
+    280  logging
+    261  demo
+    246  launchpad
+    214  remediation
+    156  kyverno
+    117  healing
+     81  svc-orders
+     59  svc-emails
+     55  traefik
+     49  svc-invoices
+     44  argo-rollouts
+     14  local-path-storage
+   5196  all

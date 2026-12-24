@@ -200,6 +200,39 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - A rollback changes the image only. It doesn't undo a change to the database.
 - The charts are drawn by about 30 lines of our own code. More than one line per chart, or zooming, would be the point to take a library. Grafana has those already.
 
+## Phase 6: Self-healing for any service
+
+**In plain words:** my first project, Self-Heal, could repair one demo app whose names were written into the code. Now any service can be looked after, with one switch. The hard part was not the restart. It was knowing when to leave a service alone.
+
+**Main ideas**
+- **A contract instead of names in the code.** The alert says which service it is, and labels on that service say what the healer may do. The healer knows no service by name.
+- **Four choices:** off, watch, ask me, auto-heal. Missing or wrong settings mean "watch".
+- **Rights come and go with the switch.** The service's own chart creates a role that allows changing one named object in one namespace. Switched off, the role is gone.
+- **Look for the cause first.** If `orders` breaks, `invoices` fails too, because it calls `orders`. Restarting `invoices` can't help. The healer follows "depends on" and waits for the one that is really broken.
+- **Look again right before acting.** Between the alert and the repair somebody may have switched it to "watch".
+- **Limits:** 10 minutes of rest after a repair, three repairs an hour for one service, six for all together. A repair that didn't help is not tried again for an hour.
+- **Expectation first, then the test.** I wrote ten failures and the right answer for each before connecting anything, and committed that file. Then I measured the healer with only the changes it needed to connect. Only then did I improve it.
+
+**Likely questions**
+- Q: How good is it?
+  A: See `docs/results.md`: @@SCORE@@
+- Q: What did the first version do wrong?
+  A: Almost always the same thing. It looked at one alert at a time, so it also restarted the healthy `invoices` when only `orders` was broken. That used up its hourly limit, and then it couldn't repair `orders` when it mattered (scenario 9).
+- Q: Isn't a restart just hiding the problem?
+  A: For the root cause, yes. It buys time while users get good answers again. That is why every repair is written down with its alert, and why it stops after one try that didn't help and calls a human.
+- Q: What if the healer is hacked?
+  A: It can restart or scale the services that opted in, and stop a new version. It can't read secrets, start another image or raise its own level: that is in Git. I asked the cluster for each of these.
+- Q: Where is the AI in this?
+  A: Fixed rules decide. The AI is optional and off for these services. It may explain and suggest, and a suggestion that differs from the rules needs a human's yes. All measured runs are without it, so that they can be repeated.
+- Q: How do you know you didn't build it to pass your own test?
+  A: Two scenarios stayed unseen until the end. That helps, but I wrote those too. A stranger's scenarios would be a better test.
+
+**Trade-offs and limits**
+- "Depends on" is declared by developers. If somebody forgets it, the healer restarts the wrong service, once.
+- It needs an alert first, and that takes over a minute. Healing is not instant.
+- It can restart, add a pod, put a stuck job back and stop a bad release. It can't repair a database.
+- Its changes live on a branch of Self-Heal and run beside the old healer, which still looks after its own demo.
+
 ## Phase 7: A copy for each pull request
 
 **In plain words:** you change some code and open a pull request. A few minutes later there is a running copy with your change, at its own address, with its own test data. Whoever reviews can click instead of imagine. When the pull request is closed, the copy is gone.
@@ -228,3 +261,25 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - The comment is written when the image is ready, not when the copy is. GitHub can't see my cluster.
 - A preview can't call other services, so a change across two services can't be tried together.
 - The test data is one line in the template. Real test data is the work of each team.
+
+## Phase 8: Launch
+
+**In plain words:** somebody who has never met me should understand the project in a minute, and be able to click through it without my laptop being on.
+
+**Main ideas**
+- **The demo is the real website with recorded answers.** Instead of asking a server, it reads one file. So it can't break anything, and it holds nothing secret. A banner says it is sample data.
+- **A script records it and refuses to write** if something looks like a password or a token.
+- **End-to-end tests** click through the website in a real browser, with the real API, worker and database. Only GitHub and the cluster are stand-ins.
+- **A threat model** asks "what if somebody gets this one thing?": a session, a service's repo, a log line, a key.
+
+**Likely questions**
+- Q: Why not put the real platform online?
+  A: It would cost money, and it can create repos and run code. A recording shows the same thing for free and without the risk.
+- Q: What did the browser tests find?
+  A: In the demo nobody could press Create, because the recording had all three places taken. Every unit test was green.
+- Q: What is the most valuable thing for an attacker?
+  A: The GitHub App's key. With it you can change the GitOps repo, and so the rules of the cluster as well. That is why only the worker has it, and not the part that talks to browsers.
+
+**Trade-offs and limits**
+- The demo shows one moment. Its times are moved so that it looks recent, and the replayed launch runs eight times faster. When it ends, it shows the real durations.
+- The browser tests use a pretend GitHub, so they don't notice when the real one changes. The live runs in `docs/evidence/` cover that.
