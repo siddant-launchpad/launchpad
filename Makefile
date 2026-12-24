@@ -66,7 +66,7 @@ web/node_modules/.ready: web/package-lock.json
 web: web/node_modules/.ready ## Type-check, test and build the website
 	cd web && npm test && npm run build
 
-policies: ## Ask the running cluster to accept 16 good and bad pods. Nothing is created
+policies: ## Ask the running cluster to accept good and bad pods. Nothing is created
 	python3 infra/check-policies.py
 
 login-secret: ## Seal the GitHub App's client secret into launchpad-gitops. Asks for it, never shows or stores it

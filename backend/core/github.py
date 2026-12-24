@@ -127,6 +127,6 @@ class GitHub:
                           headers={"Authorization": f"Bearer {self._everyday_token()}"})
         return r.text if r.is_success else None
 
-    def builds(self, repo, query):
-        found = self.poll(f"/repos/{config.ORG}/{repo}/actions/workflows/build.yml/runs?event=push&{query}")
+    def builds(self, repo, query, event="push"):
+        found = self.poll(f"/repos/{config.ORG}/{repo}/actions/workflows/build.yml/runs?event={event}&{query}")
         return found["workflow_runs"] if found else []

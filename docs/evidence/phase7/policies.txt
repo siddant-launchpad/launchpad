@@ -1,0 +1,75 @@
+python3 infra/check-policies.py
+ok   the service's own image
+       allowed
+
+ok   an unsigned image
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:6a574d4124812a578b79cefe3e0cba76a430b7a0fadb746a94f7b509d4a8a797", attestor "launchpad": failed to verify cosign signatures: no signatures found
+
+ok   an image signed by another workflow
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:52f779cf53b67fe2e553ad3a73b44ca83bb0e6f25d79b42a898577d40d6f23ff", attestor "launchpad": failed to verify cosign signatures: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main", got "https://github.com/siddant-launchpad/orders/.github/workflows/around.yml@refs/heads/policy-test"
+
+ok   the image of a pull request
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:c95bd257470652d982400745b82443c173867bd2d9c8310b431658903a93e2e2", attestor "launchpad": failed to verify cosign signatures: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRef to be "refs/heads/main", got "refs/pull/1/merge"
+failed to verify certificate identity: no matching CertificateIdentity found, last error: expected GithubWorkflowRef to be "refs/heads/main", got "refs/pull/1/merge"
+
+ok   an image signed by another company
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: this namespace may only run its own image, named by digest (ghcr.io/siddant-launchpad/orders@sha256:...), and the shared chart's Postgres and Valkey.
+
+ok   an unsigned image in an init container
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: image ghcr.io/siddant-launchpad/orders@sha256:6a574d4124812a578b79cefe3e0cba76a430b7a0fadb746a94f7b509d4a8a797 is not verified: no policy performed a signature or attestation check on it
+
+ok   another service's image, properly signed
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: this namespace may only run its own image, named by digest (ghcr.io/siddant-launchpad/orders@sha256:...), and the shared chart's Postgres and Valkey.
+
+ok   a tag instead of a digest
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-by-launchpad" denied the request: Policy signed-by-launchpad failed: image ghcr.io/siddant-launchpad/orders:latest does not have a digest
+
+ok   a privileged pod
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   a pod that may gain rights
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   an added capability
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   the node's network
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   the node's disk
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   root
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: a container could run as root. It needs runAsNonRoot: true.
+
+ok   no word about root
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: a container could run as root. It needs runAsNonRoot: true.
+
+ok   no limits
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: every container needs a CPU limit and a memory limit.
+
+ok   no memory limit
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: every container needs a CPU limit and a memory limit.
+
+ok   in a preview: the service's own image
+       allowed
+
+ok   in a preview: an unsigned image
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-preview" denied the request: Policy signed-preview failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:6a574d4124812a578b79cefe3e0cba76a430b7a0fadb746a94f7b509d4a8a797", attestor "launchpad": failed to verify cosign signatures: no signatures found
+
+ok   in a preview: an image signed by another workflow
+       Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-signed-preview" denied the request: Policy signed-preview failed: Refused: this image is not signed by Launchpad's build workflow.; verification details: image "ghcr.io/siddant-launchpad/orders@sha256:52f779cf53b67fe2e553ad3a73b44ca83bb0e6f25d79b42a898577d40d6f23ff", attestor "launchpad": failed to verify cosign signatures: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main", got "https://github.com/siddant-launchpad/orders/.github/workflows/around.yml@refs/heads/policy-test"
+
+ok   in a preview: another service's image, properly signed
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: this namespace may only run its own image, named by digest (ghcr.io/siddant-launchpad/orders@sha256:...), and the shared chart's Postgres and Valkey.
+
+ok   in a preview: a privileged pod
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: the pod is privileged, could gain extra rights (it needs allowPrivilegeEscalation: false), or reaches into the node.
+
+ok   in a preview: root
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: a container could run as root. It needs runAsNonRoot: true.
+
+ok   in a preview: no limits
+       Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy safe-pods failed: Refused: every container needs a CPU limit and a memory limit.
+
+24 of 24 as expected

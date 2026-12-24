@@ -9,6 +9,7 @@ from core.errors import Permanent
 from tests.pretend import Killed, work
 from tests.test_auth import HERE, github, sign_in  # noqa: F401
 from tests.test_create import both, client, create, live_service, reset
+from worker import previews
 from worker.previews import watch_previews
 
 
@@ -116,6 +117,13 @@ def test_no_copy_without_a_good_build_and_our_signature(world, monkeypatch):
     monkeypatch.setattr(outside, "verify_signature", refuse)
     assert "refused" in rounds(world)["orders", 7]["message"]
     assert asked[0] == "refs/pull/7/merge" and folders(world) == set()
+
+
+def test_an_image_without_a_signature_is_no_failure_while_the_build_runs(world, monkeypatch):
+    live_service(world)
+    pull(world, 7)
+    monkeypatch.setattr(previews.gh, "builds", lambda *a: [{"status": "in_progress", "conclusion": None}])
+    assert rounds(world)["orders", 7]["state"] == "building" and folders(world) == set()
 
 
 def test_deleting_the_service_takes_its_previews_along(world):

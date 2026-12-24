@@ -88,8 +88,9 @@ def follow(s, v, row):
     if row.ended:                                                # a new commit after the end: a fresh copy
         row.ended, row.created_at, row.ready_at = None, now, None
     digest = outside.image_digest(v.name, f"pr-{row.number}-{row.commit}")
-    if digest is None:
-        builds = gh.builds(v.name, f"head_sha={row.commit}&event=pull_request")
+    builds = gh.builds(v.name, f"head_sha={row.commit}", "pull_request") if digest is None or digest != row.digest else []
+    # The image is there a little before its signature, so while the build runs there is nothing to judge
+    if digest is None or (builds and builds[0]["status"] != "completed"):
         bad = builds and builds[0]["status"] == "completed" and builds[0]["conclusion"] != "success"
         row.state = "failed" if bad else "building"
         row.message = f"The build ended with '{builds[0]['conclusion']}': {builds[0]['html_url']}" if bad else None
