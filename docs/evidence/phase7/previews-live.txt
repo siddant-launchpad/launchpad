@@ -1,0 +1,31 @@
+Previews of pull requests on the running system, 24 December 2026, times as shown on the laptop (IST).
+Read from GET /api/previews every 5 s, and from the commits in launchpad-gitops.
+
+1. orders, pull request 1 (an API with its own Postgres)
+   06:38:22 opened   06:40:11 image signed, preview committed   06:41:57 ready              215 s
+   http://orders-pr-1.localhost/ -> {"service":"orders","visits":101,"preview":true}       (starts with 100 test visits)
+   http://orders.localhost/      -> {"service":"orders","visits":23856}                    (the real one, untouched)
+   One comment by github-actions on the pull request, with both addresses.
+   From inside the preview: orders, invoices, the healer, the Kubernetes API and the other databases time out.
+   Only its own Postgres opens.
+
+2. emails, pull request 1 (a worker with its own Valkey)
+   06:44:46 opened   06:46:43 committed   06:48:06 ready                                    200 s
+
+3. invoices, pull request 1, while the other two run
+   06:46:51 "All 2 places for previews are taken. It starts when one is free."
+   06:52:14 emails' pull request closed   06:52:41 its folder removed   06:52:56 invoices starts   06:54:17 ready
+   Nothing with "pre-emails" is left in the cluster: no namespace, no pod, no volume.
+
+4. invoices, a new commit, while the worker is killed again and again (4 kills were seen, 22 s apart)
+   06:57:06 pushed   06:58:54 committed   ready before 07:00:35. One commit, nothing twice.
+
+5. invoices, 24 hours later. I did not wait: I moved the start time in the database back by 24 hours.
+   07:00:40 moved   07:01:06 ended, "A new commit starts it again."   namespace gone
+   07:02:03 new commit pushed   07:05:04 ready again                                        181 s
+
+6. "End it" for both, through the website's API: ended, namespaces gone. The pull requests stayed open.
+
+Found on the way, and fixed: for about 35 s the page said "failed, signature refused", because an image is there a
+little before its signature. Now it says "building" for as long as the build runs. Step 4 ran with the fix.
+Policies: policies.txt, 24 of 24. The image of a pull request is refused in the namespace of the real service.
