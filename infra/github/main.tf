@@ -72,3 +72,9 @@ resource "github_actions_repository_permissions" "this" {
   allowed_actions      = each.value.actions ? "all" : null
   sha_pinning_required = each.value.actions ? true : null
 }
+
+# The public demo: .github/workflows/demo.yml builds and publishes it
+resource "github_repository_pages" "demo" {
+  repository = github_repository.this["launchpad"].name
+  build_type = "workflow"
+}
