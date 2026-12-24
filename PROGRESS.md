@@ -1,26 +1,17 @@
 # Progress
 
-## Start here in the next chat (written 2026-12-24, 09:00)
+## Start here in the next chat (written 2026-12-24, 15:10)
 
-Phases 6, 7 and 8 are built and live, but **not finished**. The laptop was restarted during the measurement, at about 08:55. The cluster came back by itself and all three services are healthy.
+The healing measurement (Phase 6) is finished: 27 of 30, and 1 of 2 unseen (`docs/results.md`). Phases 7 and 8 are built and live, Phase 8 is not finished.
 
 **Next, in this order**
-1. **Finish the healing measurement** (Phase 6), about 4 hours, laptop on and lid open. Run it in the background. It appends to `docs/evidence/phase6/improved.jsonl`, and it commits in `../launchpad-gitops`, so make no edits there meanwhile.
-   ```bash
-   python3 infra/heal-tests.py round improved 6
-   python3 infra/heal-tests.py round improved 4 3 10 6 7 1 5 2 8 9
-   python3 infra/heal-tests.py round improved 1 5 6 8 7 4 10 3 9 2
-   python3 infra/heal-tests.py round unseen 11 12
-   ```
-   Don't change the healer or the scenarios in between. Scenario 12 switches Launchpad off through Git and on again, and has never run yet.
-2. Complete `docs/results.md` with all runs, failures included, and the score in `docs/interview-notes.md` (Phase 6).
-3. Run Self-Heal's own live tests again, latency and errors. Before: `docs/evidence/phase6/self-heal-before.txt`.
-4. Open a pull request in `siddanthosalli99/Self-Heal`: `launchpad-healing` into `main`. **Don't merge it.**
-5. Merge or close pull request 1 of `orders` (test data for previews). Merging is a release, so not during the measurement.
-6. Deploy the newest Launchpad image. Live is commit `6066f5c`; missing are the demo code and better links on the Previews page. How: put the digest of the signed image of `main` into `launchpad-gitops/platform/launchpad/kustomization.yaml`, check it with Cosign first.
-7. Record the demo again, so it shows the final state: `infra/record-demo.py 3bc569056696`, then push. It publishes itself.
-8. README: status, results, demo link, previews, healing, an updated "Not built yet" and "Honest limits". Then finish this file for Phases 6 to 8.
-9. Last check: `make up` twice, `make status`, `make test`, `make e2e`, `make policies`.
+1. Pull request in `siddanthosalli99/Self-Heal`, `launchpad-healing` into `main`: ready, waits for your yes. **Don't merge it without you.** Keep the branch after a merge: `launchpad-gitops/apps/healer.yaml` deploys from it.
+2. After the merge: run Self-Heal's latency and error tests again, because its demo then gets the new engine for the first time.
+3. Merge or close pull request 1 of `orders` (test data for previews). Merging is a release.
+4. Deploy the newest Launchpad image. Live is commit `6066f5c`; missing are the demo code and better links on the Previews page. How: put the digest of the signed image of `main` into `launchpad-gitops/platform/launchpad/kustomization.yaml`, check it with Cosign first.
+5. Record the demo again, so it shows the final state: `infra/record-demo.py 3bc569056696`, then push. It publishes itself.
+6. README: status, results, demo link, previews, healing, an updated "Not built yet" and "Honest limits". Then finish this file for Phases 6 to 8.
+7. Last check: `make up` twice, `make status`, `make test`, `make e2e`, `make policies`.
 
 **Good to know**
 - My helper scripts were in `/tmp` and are gone. Nothing else was lost: all code is on GitHub.
@@ -46,10 +37,13 @@ Phases 6, 7 and 8 are built and live, but **not finished**. The laptop was resta
 - A pull request's image is refused in the real service's namespace. `make policies`: 24 of 24.
 - Fixed: a preview said "failed" while its image was still being signed.
 
-## Phase 6: healing (built and live, measurement not finished)
+## Phase 6: healing (measured 2026-12-24, pull request in Self-Heal open to do)
 - Off, watch, ask and auto on each service, "Test protection", Incidents, and Other apps. Contract: `docs/healing-contract.md`. Decision: ADR 9.
 - Live tests of watch, ask with an approval, a second answer that is refused, and an enrolled demo app: `docs/evidence/phase6/levels-live.txt`. Switched off, the healer's role in that service is gone.
-- Score: 3 of 10 before the improvements, 9 of 9 so far after them (`docs/results.md`).
+- Score: 3 of 10 before the improvements, 27 of 30 after them, 1 of 2 unseen (`docs/results.md`). A healthy service was restarted in 5 of 10 runs before, in none of 36 after.
+- **All four misses had one cause:** scenario 9 makes a repair fail, and the healer then doesn't try that fix again for an hour. The test script didn't wait for that. Corrected and repeated: 4 of 4, listed apart.
+- **Known limit:** in that hour a different fault in the same service isn't repaired either. Left as it is, so the measurement stays valid.
+- Self-Heal's own latency and error tests pass, as before (`self-heal-after.txt`). That is its old engine with the new healer beside it. The branch: 130 of 130 unit tests.
 - Fixed: incidents stayed on "Needs a human" after their alert had ended.
 
 ## Phase 5: observability and rollback (finished 2026-12-24)
