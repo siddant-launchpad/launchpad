@@ -99,6 +99,20 @@ Each service has its own namespace `svc-<name>` with a Rollout, a Service, a rou
 
 A network fence keeps it apart. It can reach the internet and the public port of other services. It can't reach their databases, the Kubernetes API, the rest of the cluster or my home network.
 
+## Previews
+
+Every open pull request of a service gets a temporary copy, at `http://<service>-pr-<number>.localhost`. The worker compares the pull requests with the copies every 15 seconds or so and does the next bit of work. It keeps no plan, so it can stop anywhere.
+
+1. The shared workflow builds, scans and signs the image, with the tag `pr-<number>-<commit>`. The signature says "pull request", not "main".
+2. The worker checks that signature and commits a folder `previews/<service>-pr-<number>` to `launchpad-gitops`. An ApplicationSet makes it an app in the namespace `pre-<service>-<number>`.
+3. Closed, merged, ended by hand or 24 hours old: the folder goes, and with it the namespace and its data.
+
+- **At most two at once,** for my laptop's memory. The next one waits for a place.
+- **Never for a fork.** Anybody could run code here with one.
+- **No real secrets and no real data.** A copy gets its own empty Postgres or Valkey, with new passwords. It can't reach the other services, the cluster's API or the databases of others.
+- **The image of a pull request can't run as the real service.** In `svc-*` namespaces Kyverno insists on a signature for `main`.
+- A copy has no alerts, no healing and no canary.
+
 ## Who is trusted with what
 
 | If someone takes over... | They can | They can't |

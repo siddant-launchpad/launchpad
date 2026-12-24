@@ -1,0 +1,31 @@
+06:27:57   orders: healing auto
+06:28:00   emails: healing auto
+06:29:41   invoices: healing auto
+06:30:48   invoices: healing off
+06:31:04 scenario 5: errors on invoices-f4b96b6dd-5rs68 which has not opted in
+06:32:46   +102s alert ServiceHighErrorRate on invoices
+06:36:38   scenario 5: RIGHT. actions [], alerts {'ServiceHighErrorRate invoices': 102}, users {'orders': {'bad_from_s': None, 'good_again_s': None, 'bad': '0 of 666'}, 'invoices': {'bad_from_s': 1, 'good_again_s': None, 'bad': '328 of 666'}}, human told 0x  
+06:39:05   invoices: healing auto
+06:39:23 scenario 7: memory leak on orders-5bf97567bf-847dn
+06:40:00   +39s alert ServiceOutOfMemory on orders
+06:45:49   scenario 7: RIGHT. actions [], alerts {'ServiceOutOfMemory orders': 39}, users {'orders': {'bad_from_s': 30, 'good_again_s': 36, 'bad': '13 of 774'}, 'invoices': {'bad_from_s': 30, 'good_again_s': 36, 'bad': '3 of 764'}}, human told 1x  {'restarted_by_kubernetes': 1}
+06:46:07 scenario 1: errors on orders-5bf97567bf-847dn
+06:47:28   +83s alert ServiceHighErrorRate on invoices
+06:47:44   +99s alert ServiceHighErrorRate on orders
+06:49:56   scenario 1: RIGHT. actions ['restart-service orders'], alerts {'ServiceHighErrorRate invoices': 83, 'ServiceHighErrorRate orders': 99}, users {'orders': {'bad_from_s': 3, 'good_again_s': 113, 'bad': '124 of 459'}, 'invoices': {'bad_from_s': 2, 'good_again_s': 113, 'bad': '112 of 459'}}, human told 1x  
+06:50:13 scenario 10: the Postgres of orders is stopped again and again for 300 s
+06:51:30   +77s alert ServiceStoreDown on orders
+06:51:42   +89s alert ServiceHighErrorRate on invoices
+06:51:42   +89s alert ServiceHighLatency on invoices
+06:51:46   +93s alert ServiceHighLatency on orders
+06:51:46   +93s alert ServiceCrashLooping on orders
+06:54:16   +243s alert ServiceDown on orders
+06:56:15   scenario 10: RIGHT. actions [], alerts {'ServiceStoreDown orders': 77, 'ServiceHighErrorRate invoices': 89, 'ServiceHighLatency invoices': 89, 'ServiceHighLatency orders': 93, 'ServiceCrashLooping orders': 93, 'ServiceDown orders': 243}, users {'orders': {'bad_from_s': 0, 'good_again_s': None, 'bad': '629 of 689'}, 'invoices': {'bad_from_s': 0, 'good_again_s': None, 'bad': '112 of 172'}}, human told 6x  
+06:56:15   waiting: alerts [('KubePodCrashLooping', 'orders'), ('ServiceCrashLooping', 'orders'), ('ServiceHighErrorRate', 'invoices'), ('ServiceHighLatency', 'invoices')]
+06:56:45   waiting: alerts [('KubePodCrashLooping', 'orders'), ('ServiceCrashLooping', 'orders')]
+06:57:36   waiting: alerts [('KubePodCrashLooping', 'orders')]
+07:00:55 scenario 3: stuck on emails-798855d57c-gdf7z
+07:04:50   +236s alert ServiceQueueStuck on emails
+07:05:51   +297s alert InfoInhibitor on emails
+07:06:59   scenario 3: RIGHT. actions ['restart-worker-requeue emails'], alerts {'ServiceQueueStuck emails': 236, 'InfoInhibitor emails': 297}, users {'orders': {'bad_from_s': None, 'good_again_s': None, 'bad': '0 of 703'}, 'invoices': {'bad_from_s': None, 'good_again_s': None, 'bad': '0 of 703'}}, human told 1x  {'jobs_sent': 171, 'jobs_lost': 0, 'quiet_after_s': 352}
+07:07:18 scenario 2: latency on orders-5bf97567bf-9sqzn

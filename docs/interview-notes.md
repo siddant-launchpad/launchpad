@@ -199,3 +199,32 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - The goal's average counts every five minutes the same, however many requests they had. That is how Sloth keeps the query cheap.
 - A rollback changes the image only. It doesn't undo a change to the database.
 - The charts are drawn by about 30 lines of our own code. More than one line per chart, or zooming, would be the point to take a library. Grafana has those already.
+
+## Phase 7: A copy for each pull request
+
+**In plain words:** you change some code and open a pull request. A few minutes later there is a running copy with your change, at its own address, with its own test data. Whoever reviews can click instead of imagine. When the pull request is closed, the copy is gone.
+
+**Main ideas**
+- **Compare and correct, not a list of steps.** Creating a service is a saved list of steps. A preview is simpler: every few seconds the worker asks "what should be there, and what is there?" and does one bit. This is called a reconcile loop, and it is how Kubernetes itself works. It can be killed anywhere, because it never needs to remember where it was.
+- **The same path as a real release.** The same workflow, scan and signature, and a commit to the GitOps repo. So a preview tests the real thing.
+- **One signature, two meanings.** The certificate says whether the image was built from `main` or from a pull request. Only previews may run the second kind.
+- **Separated.** Its own namespace, passwords and stores. The network rules keep it away from the real services.
+- **Limits.** Two at once and 24 hours each. Without limits, forgotten previews are what fills a cluster.
+
+**Likely questions**
+- Q: Why no previews for forks?
+  A: Anybody can fork a public repo and open a pull request. A preview would run a stranger's code on my laptop. GitHub also gives such a build no right to publish an image.
+- Q: Argo CD has a pull request generator. Why your own?
+  A: It only knows the commit. It would deploy a tag before the image exists, without looking at the signature, and it has no limit and no age. That matters on 16 GB. On a big cluster I would try the generator first. ADR 10 has the comparison.
+- Q: How long does it take?
+  A: 215, 200 and 181 seconds in the three runs I timed, from opening or pushing to ready. About half is the build. Then come Argo CD, which looks every minute or two, and the start of the database.
+- Q: How did you test that it is removed after 24 hours?
+  A: I moved its start time in the database back by 24 hours. 26 seconds later it had ended. That tests the rule, not a real day.
+- Q: Tell me about a bug you found.
+  A: The page said "failed: signature refused" for half a minute and then it worked. The build pushes the image, then lists its packages, then signs it. My worker looked in between. Unit tests couldn't show it, because my pretend registry had image and signature at the same moment. Now the worker doesn't judge while the build runs.
+
+**Trade-offs and limits**
+- The address works only on my laptop, so a reviewer elsewhere can't click it. That is the price of "local only".
+- The comment is written when the image is ready, not when the copy is. GitHub can't see my cluster.
+- A preview can't call other services, so a change across two services can't be tried together.
+- The test data is one line in the template. Real test data is the work of each team.
