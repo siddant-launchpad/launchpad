@@ -27,3 +27,17 @@ seconds since closed: 75
 Not as it should be: the pull request got no comment, and the preview started without the 100 test visits.
 Cause: orders was created before previews existed. Its main lacks the comment step and the test data. Both are in its
 pull request 1, which is still open. emails lacks the comment step too. invoices has it, and so does the template.
+
+Afterwards: pull request 1 of orders merged at 2026-12-24T09:47:52Z (a491ce0), an ordinary release with its canary.
+2026-12-24T09:47:57Z commit=d4b7bdd digest=87d83fda2568 health=healthy  run=release/succeeded steps=image:done,gitops:done,healthy:done error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:49:39Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:waiting,gitops:waiting,healthy:waiting error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:49:43Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:running,gitops:waiting,healthy:waiting error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:50:00Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:waiting,healthy:waiting error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:50:02Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:running,healthy:waiting error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:50:06Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:done,healthy:running error=- | rollout=Healthy step=2 image=87d83fda2568
+2026-12-24T09:51:50Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:done,healthy:running error=- | rollout=Progressing step=0 image=47c358e02dcb
+2026-12-24T09:52:06Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:done,healthy:running error=- | rollout=Paused step=1 image=47c358e02dcb
+2026-12-24T09:54:04Z commit=d4b7bdd digest=87d83fda2568 health=releasing  run=release/running steps=image:done,gitops:done,healthy:running error=- | rollout=Healthy step=2 image=47c358e02dcb
+2026-12-24T09:54:09Z commit=a491ce0 digest=47c358e02dcb health=healthy  run=release/succeeded steps=image:done,gitops:done,healthy:done error=- | rollout=Healthy step=2 image=47c358e02dcb
+healthy 377 s after the merge; orders answered 177 of 177
+New pull requests of orders now have the comment step and the test data on main. Not tried again with a new pull request.
