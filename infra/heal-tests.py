@@ -166,6 +166,8 @@ def not_ready(needs):
             return f"the healer's cooldown for {s}"
         if sum(name == s and now - ts < 3600 for ts, name in acted) >= 3:
             return f"the healer's hourly limit for {s}"
+        if any(e["event"] == "verify_failed" and e["service"].split("/")[-1] == s and now - e["ts"] < 3615 for e in history):
+            return f"the healer's hour without a retry for {s}, after a repair that didn't help"
     if sum(now - ts < 3600 for ts, _ in acted) + len(needs) > 6:
         return "the healer's hourly limit"
     if sum(e["event"] == "action_started" for e in history) > sum(
