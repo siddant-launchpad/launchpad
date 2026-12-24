@@ -120,7 +120,7 @@ make e2e
 
 ## Not done yet
 
-- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone.
+- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one still uses older rules and can restart a healthy neighbour ([seen again after the merge](docs/evidence/phase6/self-heal-merged.txt)).
 - **The video.**
 - **Setting it all up on a second computer.** Nobody has tried that.
 

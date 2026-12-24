@@ -41,6 +41,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 - **All four misses had one cause:** scenario 9 makes a repair fail, and the healer then doesn't try that fix again for an hour. The test script didn't wait for that. Corrected and repeated: 4 of 4, listed apart.
 - **Known limit:** in that hour a different fault in the same service isn't repaired either. Left as it is, so the measurement stays valid.
 - Self-Heal's own latency and error tests pass, as before (`self-heal-after.txt`). That is its old engine with the new healer beside it. The branch: 130 of 130 unit tests.
+- **After the merge** both pass on the new engine too (`self-heal-merged.txt`): latency recovered after 117 s, errors after 113 s. In the error test the healthy `frontend` was restarted as well. That is not new: Self-Heal's own demo keeps its older rules, and only services that opt in get the search for the cause next door. **Open:** give the demo the same rules.
 - Fixed: incidents stayed on "Needs a human" after their alert had ended.
 
 ## Phase 5: observability and rollback (finished 2026-12-24)

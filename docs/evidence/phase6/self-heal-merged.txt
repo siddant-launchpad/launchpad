@@ -1,0 +1,34 @@
+# The same two tests as in self-heal-before.txt, on the merged engine. 2026-12-24, Self-Heal's main at de4d7f7 (engine 42706da)
+# Run with an unchanged copy of its docs/test-evidence/livetest.py
+15:56:53 === merged-latency: latency on api
+15:57:27   fault ON in api-74bccd894f-qtp6r at 2026-12-24T10:27:24Z
+15:58:51   +87s FIRING DemoHighLatency/api
+15:58:51   +87s FIRING DemoHighLatency/frontend
+16:00:05   +161s cleared DemoHighLatency/api
+16:00:05   +161s cleared DemoHighLatency/frontend
+16:01:20   PASS: alert +87s, recovered +117.3s, switches {'frontend': [], 'api': [], 'worker': []}
+16:01:20     103.7 triage DemoHighLatency restart-service api groq/openai/gpt-oss-120b The api service is experiencing elevated response times, propagating latency to the frontend
+16:01:20     103.9 triage DemoHighLatency restart-service api groq/openai/gpt-oss-120b Recent code change in api causing high processing time
+16:01:20     104.3 approval_requested DemoHighLatency restart-service api  
+16:01:20     104.3 action_started DemoHighLatency restart-service api  
+16:01:20     104.5 action_done DemoHighLatency restart-service api  
+16:01:20     224.6 verified DemoHighLatency restart-service api  
+16:01:29 === merged-errors: errors on api
+16:01:30 waiting: cooldown from the previous run
+16:09:24 waiting: an old approval is still open
+16:11:37   fault ON in api-74bccd894f-d6g2r at 2026-12-24T10:41:35Z
+16:13:05   +90s FIRING DemoHighErrorRate/api
+16:13:05   +90s FIRING DemoHighErrorRate/frontend
+16:13:51   +136s cleared DemoHighErrorRate/api
+16:14:04   +149s cleared DemoHighErrorRate/frontend
+16:15:26   PASS: alert +90s, recovered +112.7s, switches {'frontend': [], 'api': [], 'worker': []}
+16:15:26     100.6 triage DemoHighErrorRate none api groq/openai/gpt-oss-120b Likely a recent code change in the API service causing internal errors (500) rather than a dependency issue
+16:15:26     100.6 triage DemoHighErrorRate none api groq/openai/gpt-oss-120b API service returning 500 Internal Server Error for requests, leading to frontend 502 responses
+16:15:26     101.3 action_started DemoHighErrorRate restart-service api  
+16:15:26     101.3 action_started DemoHighErrorRate restart-service frontend  
+16:15:26     101.3 action_done DemoHighErrorRate restart-service frontend  
+16:15:26     101.3 action_done DemoHighErrorRate restart-service api  
+16:15:26     206.5 verified DemoHighErrorRate restart-service api  
+16:15:26     221.6 verified DemoHighErrorRate restart-service frontend  
+
+[exited with code 0]
