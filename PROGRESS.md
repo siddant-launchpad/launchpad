@@ -5,7 +5,7 @@
 Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs you.
 
 **On hold, needs you**
-1. **Look at the live site while signed in.** I can't sign in as you.
+1. **Sign in with GitHub once and look around.** All 33 pages were opened with the API token, without an error, but the login itself needs you.
 2. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script (`docs/demo-script.md` there) is up to date.
 
 **Decided 2026-12-24** (left to me)
@@ -23,6 +23,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 - **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Recorded again on 2026-12-24 at 13:54 UTC. It contacts only its own address (browser test). Its Previews page shows a real one: pull request 3 of `orders`, closed since.
 - **Live is commit `c1177ca`,** signature checked first, 50 of 50 requests answered during the change. Commits after it change only the recording and documents.
 - Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script. README brought up to date.
+- **All phases checked again on 2026-12-24, 20:25 IST** (`docs/evidence/phase8/full-check.txt`). Found and fixed: a merged change of `invoices` was never released, because an upload to the registry broke off. The shared build now tries three times. **Known gap:** the website doesn't show that a build on `main` failed, only GitHub does.
 - **Last check** (`docs/evidence/phase8/last-check.txt`): `make up` twice without a change, 24 of 24 apps healthy, all tests, 4 of 4 browser tests, policies 17 of 17.
 - From a clean clone `make test` passes (`docs/evidence/phase8/clean-clone.txt`). `make up` from it works too, on the cluster that was already running. **An empty cluster and a second computer are not tested.**
 - Accessibility: 100 on every page checked, after a fix on Previews. The whole platform, with Self-Heal, uses 5.8 GiB.

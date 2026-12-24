@@ -1,0 +1,22 @@
+Phases 0 to 8 checked again on the running system, 24 December 2026, 20:09 to 20:25 IST. One run each.
+
+Phase 0  24 of 24 apps Synced and Healthy, Self-Heal's too. No pod restarted in the last 6 hours. 5.2 GB RAM available.
+Phase 1  Templates: 11 and 12 tests. Charts lint. Upload to the registry: see "Found".
+Phase 2  Backend: 139 tests (they kill the worker around every outside call). A real create was NOT repeated: all 3 places are taken.
+         A real release: invoices a2099d1 went live by itself, with its canary, 414 of 414 requests answered.
+Phase 3  Every page of the live site opened in a browser with the API token: 33 addresses, at 1280 and 390 px.
+         No console error, no failed request, nothing wider than the screen. The GitHub login itself was not tried. Without login: 401.
+Phase 4  Policies: 17 of 17 (24 of 24 with a preview running, 19:25 the same day). All three services pass 6 of 6 security checks.
+Phase 5  Rollback of invoices: back in 25 s, forward again in 189 s with its canary. 280 of 280 requests answered.
+Phase 6  "Test protection" on emails, stuck worker: noticed after 219 s, repaired after 309 s, cleaned up.
+Phase 7  Pull request 3 of orders, the same day: ../phase7/preview-third-run.txt
+Phase 8  Website: 39 tests. Browser tests 4 of 4 (19:27). The published demo opened in a browser.
+
+Found
+1. invoices: its merge of 08:55 was never released. The upload to GitHub's registry broke off ("unknown blob"), and nothing tried again.
+   Fixed: the shared build tries the upload three times. The failed job was run again, and the release went live.
+   Still so: the website doesn't show that a build on main failed. Only GitHub does.
+2. Two "error budget" warnings, orders and invoices. Every period of failed requests in the last day belongs to one of our own fault
+   tests, the last at 14:42. The warning looks back 6 hours.
+3. One incident of 04:48 says "Needs a human". It is from the baseline tests, before the healer noted that an alert ended by itself.
+   Nothing is wrong now. The log stays as it was written.
