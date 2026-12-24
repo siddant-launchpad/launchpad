@@ -41,7 +41,8 @@ def find_release(service_id):
             return
         newest = gh.builds(v.name, "branch=main&per_page=1")
         if not newest or newest[0]["status"] == "completed":   # until a running build ends, the last answer stays
-            bad = newest and newest[0]["conclusion"] != "success"
+            # A build of what is live already, run once more, leaves nothing out
+            bad = newest and newest[0]["conclusion"] != "success" and newest[0]["head_sha"] != v.commit
             v.failed_build = {"commit": newest[0]["head_sha"], "url": newest[0]["html_url"],
                               "ended_with": newest[0]["conclusion"]} if bad else None
         builds = gh.builds(v.name, "branch=main&status=success&per_page=1")

@@ -1,0 +1,12 @@
+A failed build on main shows on the service page. Tried on the running system, 24 December 2026, times in IST.
+The build of invoices (a2099d1) was run again on GitHub and cancelled, so no junk commit was needed. Launchpad was at 1f595d5.
+
+20:32:24  GitHub: completed, cancelled
+20:32:53  the API of Launchpad reports it (it looks every 30 s)
+          the page: "The newest build was cancelled. Commit a2099d1 on main was not released. ...", and "See the build" opens
+          https://github.com/siddant-launchpad/invoices/actions/runs/51500296073
+20:32:59  run again. While it runs, the notice stays
+20:34:23  GitHub: success. The notice is gone. invoices kept its version, and nothing was released twice
+
+Found by this: a2099d1 was live already, so "was not released" was wrong. The build of the live commit now gives no notice.
+Not tried live: a build that ends with "failure". The unit tests cover it, and it takes the same path as "cancelled".

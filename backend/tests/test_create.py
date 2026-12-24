@@ -223,6 +223,10 @@ def test_a_failed_build_on_main_is_shown_until_it_is_fixed(world, monkeypatch):
     find_releases()
     service = client.get("/api/services/orders").json()
     assert service["failed_build"] is None and service["latest_run"]["kind"] == "release"
+    work()
+    world.build = "failure"   # the build of what is live, run once more: nothing is missing
+    find_releases()
+    assert client.get("/api/services/orders").json()["failed_build"] is None
 
 
 def test_trouble_with_one_repo_does_not_hold_up_the_others(world, monkeypatch):
