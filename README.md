@@ -116,11 +116,11 @@ make e2e
 | `make grafana` | Opens Grafana with a dashboard for each service |
 | `make stop` | Pauses the whole cluster, **including Self-Heal**. Data is kept |
 
-**On another computer this is not enough.** You need your own GitHub organisation and GitHub App, your organisation's name in place of `siddant-launchpad` in both repos, and your own secrets: the ones in the GitOps repo are encrypted, and only my cluster can open them. From a clean clone I tested `make test` ([output](docs/evidence/phase8/clean-clone.txt)), but not `make up`.
+**On another computer this is not enough.** You need your own GitHub organisation and GitHub App, your organisation's name in place of `siddant-launchpad` in both repos, and your own secrets: the ones in the GitOps repo are encrypted, and only my cluster can open them. From a clean clone I tested `make test`, and `make up` on my own cluster, which was already running ([output](docs/evidence/phase8/clean-clone.txt)). An empty cluster is not tested.
 
 ## Not done yet
 
-- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one still uses older rules and can restart a healthy neighbour ([seen again after the merge](docs/evidence/phase6/self-heal-merged.txt)).
+- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one still uses older rules and can restart a healthy neighbour ([seen again after the merge](docs/evidence/phase6/self-heal-merged.txt)). The fix is tested and waits in a [pull request](https://github.com/siddanthosalli99/Self-Heal/pull/2).
 - **The video.**
 - **Setting it all up on a second computer.** Nobody has tried that.
 

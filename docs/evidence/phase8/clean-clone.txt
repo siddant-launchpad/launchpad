@@ -21,3 +21,19 @@ All checks passed!
       Tests  39 passed (39)
 Success! The configuration is valid.
 real	1m36.140s
+
+== make up from the same clean clone, commit 0a8c76a. The cluster was already running, and every secret already in it.
+kubectl --context kind-self-heal wait --for=condition=Ready node/self-heal-control-plane --timeout=120s
+node/self-heal-control-plane condition met
+kubectl --context kind-self-heal -n argocd rollout status deploy/argocd-repo-server --timeout=180s
+deployment "argocd-repo-server" successfully rolled out
+kubectl --context kind-self-heal apply -f infra/argocd/bootstrap.yaml
+appproject.argoproj.io/launchpad unchanged
+appproject.argoproj.io/enrolments unchanged
+application.argoproj.io/launchpad-root unchanged
+Waiting for http://launchpad.localhost (the first run downloads images)
+Ready: http://launchpad.localhost
+
+real	0m0.692s
+user	0m0.762s
+sys	0m0.190s
