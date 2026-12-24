@@ -234,7 +234,7 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 - It needs an alert first, and that takes over a minute. Healing is not instant.
 - After a repair that didn't help, the same fix is blocked on that service for an hour, also for a new and different fault.
 - It can restart, add a pod, put a stuck job back and stop a bad release. It can't repair a database.
-- Its changes are merged into Self-Heal, but two copies run: one for Launchpad's services, one for Self-Heal's demo. The demo keeps its older rules, which can still restart a healthy neighbour.
+- Its changes are merged into Self-Heal, but two copies run: one for Launchpad's services, one for Self-Heal's demo. The demo's copy used to restart a healthy neighbour. Since 2026-12-24 it also looks for the cause next door first, but only for the `frontend`, which needs the `api`.
 
 ## Phase 7: A copy for each pull request
 

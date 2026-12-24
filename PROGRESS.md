@@ -5,11 +5,10 @@
 Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs you.
 
 **On hold, needs you**
-1. **Merge Self-Heal's pull request 2** (https://github.com/siddanthosalli99/Self-Heal/pull/2, checks green). Its demo then leaves the healthy frontend alone. Merging deploys it. Afterwards change the sentence about "older rules" in the README's "Not done yet" and in `docs/interview-notes.md`.
-2. **One healer or two?** `launchpad-healing` is merged since 2026-12-24, 15:03 IST. Launchpad's services still use a second copy from that branch (`launchpad-gitops/apps/healer.yaml`), without the AI adviser. Keep the branch until that is changed.
-3. **Look at the live site while signed in.** I can't sign in as you.
-4. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script changes with pull request 2.
-5. **Optional, each makes something public in your name:** a throwaway pull request on `orders`, to see its comment and test data and to have a preview in the demo's recording, and the comment step for `emails`.
+1. **One healer or two?** `launchpad-healing` is merged since 2026-12-24, 15:03 IST. Launchpad's services still use a second copy from that branch (`launchpad-gitops/apps/healer.yaml`), without the AI adviser. Keep the branch until that is changed.
+2. **Look at the live site while signed in.** I can't sign in as you.
+3. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script (`docs/demo-script.md` there) is up to date.
+4. **Optional, each makes something public in your name:** a throwaway pull request on `orders`, to see its comment and test data and to have a preview in the demo's recording, and the comment step for `emails`.
 
 **Good to know**
 - The API can be used without the browser: `curl -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/...`. Never print that file.
@@ -44,7 +43,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 - **All four misses had one cause:** scenario 9 makes a repair fail, and the healer then doesn't try that fix again for an hour. The test script didn't wait for that. Corrected and repeated: 4 of 4, listed apart.
 - **Known limit:** in that hour a different fault in the same service isn't repaired either. Left as it is, so the measurement stays valid.
 - Self-Heal's own latency and error tests pass, as before (`self-heal-after.txt`). That is its old engine with the new healer beside it. The branch: 130 of 130 unit tests.
-- **After the merge** both pass on the new engine too (`self-heal-merged.txt`): latency recovered after 117 s, errors after 113 s. In the error test the healthy `frontend` was restarted as well. That is not new: Self-Heal's own demo keeps its older rules, and only services that opt in get the search for the cause next door. **Fixed on a branch the same day,** Self-Heal's pull request 2, not merged. Both live tests on it: only the api was restarted, also when the AI said "none". The demo is back on `main` since.
+- **After the merge** both pass on the new engine too (`self-heal-merged.txt`): latency recovered after 117 s, errors after 113 s. In the error test the healthy `frontend` was restarted as well. That is not new: Self-Heal's own demo kept its older rules, and only services that opted in got the search for the cause next door. **Fixed on a branch the same day,** Self-Heal's pull request 2. Both live tests on it: only the api was restarted, also when the AI said "none". **Merged and deployed on 2026-12-24** (engine image `f411cb8`, the same code as tested; the live tests were not run again after the merge).
 - Fixed: incidents stayed on "Needs a human" after their alert had ended.
 
 ## Phase 5: observability and rollback (finished 2026-12-24)

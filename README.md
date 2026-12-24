@@ -120,7 +120,7 @@ make e2e
 
 ## Not done yet
 
-- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one still uses older rules and can restart a healthy neighbour ([seen again after the merge](docs/evidence/phase6/self-heal-merged.txt)). The fix is tested and waits in a [pull request](https://github.com/siddanthosalli99/Self-Heal/pull/2).
+- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one used to restart a healthy neighbour ([seen again on 2026-12-24](docs/evidence/phase6/self-heal-merged.txt)). Since [a fix the same day](https://github.com/siddanthosalli99/Self-Heal/pull/2) it leaves the demo's `frontend` alone while only the `api` is broken (one live run for each of two faults).
 - **The video.**
 - **Setting it all up on a second computer.** Nobody has tried that.
 
