@@ -39,6 +39,11 @@ def find_release(service_id):
         v = s.get(Service, service_id, with_for_update=True)   # a delete request can't slip in between
         if v.status != "live" or engine.active_run(s, v):
             return
+        newest = gh.builds(v.name, "branch=main&per_page=1")
+        if not newest or newest[0]["status"] == "completed":   # until a running build ends, the last answer stays
+            bad = newest and newest[0]["conclusion"] != "success"
+            v.failed_build = {"commit": newest[0]["head_sha"], "url": newest[0]["html_url"],
+                              "ended_with": newest[0]["conclusion"]} if bad else None
         builds = gh.builds(v.name, "branch=main&status=success&per_page=1")
         if builds and builds[0]["id"] > (v.build_id or 0) and builds[0]["head_sha"] != v.commit:
             v.build_id = builds[0]["id"]

@@ -31,6 +31,7 @@ class Service(Base):
     commit: Mapped[str | None]       # what is live: the last version that became healthy
     digest: Mapped[str | None]
     build_id: Mapped[int | None] = mapped_column(BigInteger)   # the newest build already dealt with
+    failed_build: Mapped[dict | None]   # the newest build on main, if it failed: {commit, url, ended_with}
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     # What the cluster says, written by the worker every few seconds: the API has no access to the cluster
     phase: Mapped[str | None]

@@ -207,6 +207,24 @@ def test_a_new_build_is_released_once(world):
     assert service["digest"] in world.content("launchpad-gitops")["services/orders/values.yaml"]
 
 
+def test_a_failed_build_on_main_is_shown_until_it_is_fixed(world, monkeypatch):
+    commit = live_service(world)
+    before = client.get("/api/services/orders").json()
+    world.build = "failure"
+    find_releases()
+    service = client.get("/api/services/orders").json()
+    assert service["failed_build"] == {"commit": commit, "url": "https://build", "ended_with": "failure"}
+    assert service["digest"] == before["digest"] and service["latest_run"]["kind"] == "create"   # nothing was released
+    with monkeypatch.context() as m:   # somebody runs it again: until it ends, the failure is the last thing known
+        m.setattr("worker.main.gh.builds", lambda name, query: [] if "success" in query else [{"status": "in_progress"}])
+        find_releases()
+    assert client.get("/api/services/orders").json()["failed_build"]["commit"] == commit
+    world.build = "success"
+    find_releases()
+    service = client.get("/api/services/orders").json()
+    assert service["failed_build"] is None and service["latest_run"]["kind"] == "release"
+
+
 def test_trouble_with_one_repo_does_not_hold_up_the_others(world, monkeypatch):
     create(ORDERS | {"name": "aaa"})
     live_service(world)

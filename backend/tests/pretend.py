@@ -201,6 +201,8 @@ class World:
             return reply(200, [{"path": f"{wanted}/{f}", "name": f, "type": kind(f)} for f in here]) if inside else reply(404)
         if rest == "actions/workflows/build.yml/runs":
             sha = request.url.params.get("head_sha", repo["head"])
+            if request.url.params.get("status", self.build) != self.build:
+                return reply(200, {"workflow_runs": []})
             if self.build == "success":
                 self.images.add(name)
             return reply(200, {"workflow_runs": [{"id": int(sha, 16), "head_sha": sha, "status": "completed",

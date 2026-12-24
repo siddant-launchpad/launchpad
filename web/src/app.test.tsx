@@ -64,6 +64,20 @@ test("a stranger sees the front page, and comes back to the wanted page after si
   expect(links[0]!.getAttribute("href")).toBe("/api/auth/login?next=%2Fservices%2Forders");
 });
 
+test("a failed build on main is shown on every tab, with a link to GitHub", async () => {
+  replies["/api/services/orders"] = [200, { ...ORDERS, failed_build: { commit: "fedcba9876", url: "https://github.com/org/orders/actions/runs/5", ended_with: "failure" } }];
+  open("/services/orders/security");
+  expect((await screen.findByRole("link", { name: /See the build/ })).getAttribute("href")).toBe("https://github.com/org/orders/actions/runs/5");
+  expect(screen.getByText(/^The newest build failed/).closest("[role=status]")?.textContent).toContain("fedcba9");
+  expect((await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+});
+
+test("a service without a failed build says nothing about builds", async () => {
+  open("/services/orders");
+  await screen.findByRole("heading", { name: "orders" });
+  expect(screen.queryByText(/The newest build/)).toBeNull();
+});
+
 test("the menu works with the keyboard and explains each entry", async () => {
   const { user } = open("/services");
   const button = await screen.findByRole("button", { name: "Services" });

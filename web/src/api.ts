@@ -30,6 +30,8 @@ export type Service = {
   name: string; template: "python-api" | "python-worker"; postgres: boolean; valkey: boolean; owner: string; status: string; health: Health;
   health_message: string | null; may_manage: boolean; commit: string | null; digest: string | null; created_at: string; url: string | null; repo: string;
   security: Security; protection: Protection; depends_on: string[]; alerts: Alert[] | null; latest_run: Run | null;
+  /** The newest build on main, if it failed. */
+  failed_build?: { commit: string; url: string; ended_with: string } | null;
 };
 /** One chart. `line` is where trouble starts. A null means that nothing was measured then. */
 export type Chart = { title: string; unit: "per second" | "share" | "seconds" | "count" | "bytes"; values: (number | null)[]; line: { name: string; value: number | null } | null };

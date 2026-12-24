@@ -130,6 +130,10 @@ export function ServicePage() {
           {v.url && v.status === "live" && <a className="btn btn-main" href={v.url} target="_blank" rel="noopener">Open {v.name} <Icon name="out" /></a>}
         </div>
       </div>
+      {v.failed_build && <div role="status" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-bad px-5 py-4">
+        <div className="min-w-0"><Status tone="bad"><span className="whitespace-normal">The newest build {v.failed_build.ended_with === "cancelled" ? "was cancelled" : "failed"}</span></Status>
+          <p className="mt-1.5 max-w-[65ch] text-muted">Commit <code>{v.failed_build.commit.slice(0, 7)}</code> on <code>main</code> was not released. What is live now stays live. GitHub shows what went wrong. Run the build again there, or push a fix.</p></div>
+        <a className="btn" href={v.failed_build.url} target="_blank" rel="noopener">See the build <Icon name="out" /></a></div>}
       <div role="tablist" aria-label={v.name} className="tabs mb-8">{names.map((t, i) => (
         <button key={t} role="tab" id={`tab-${t}`} aria-selected={t === current} aria-controls="tab" tabIndex={t === current ? 0 : -1} className="tab capitalize" onClick={() => history.replace(path(t))}
           onKeyDown={(e) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return; const next = names[(i + step + names.length) % names.length]!; history.replace(path(next)); document.getElementById(`tab-${next}`)?.focus(); }}>{t}</button>
