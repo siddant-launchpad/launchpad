@@ -1,0 +1,24 @@
+Check before the video, with Self-Heal's newest version (0a4629e), 24 December 2026, 21:25 to 21:45 IST. One run each.
+
+System     24 of 24 apps Synced and Healthy, before and after. 4.1 GB RAM available at the end.
+Tests      Backend 141, website 42, templates 11 and 12, browser tests 4 of 4, policies 17 of 17.
+Pages      37 addresses of the live site, at 1280 and 390 px, dark and light, with the API token. Nothing wider than the screen,
+           no console error, no request to another site. Only the "not found" page logs its 404, as it should.
+           Signed out: the front page, and "Sign in with GitHub" as far as GitHub's own page. The sign-in itself was not tried.
+Holes      npm audit: 0 (website and browser tests). Installed Python packages of the API, both healers, the AI agent, the three
+           services and the demo's api, asked at osv.dev: 0 known. The operating system packages were not scanned again:
+           each build does that. Not signed in: 401 for every address tried. Port 80 is closed to the network, open to this laptop only.
+
+Both projects at the same time: "half of the answers are errors" in Self-Heal's demo api and in Launchpad's orders
+  21:33:42  orders broken      21:35:08  noticed and restarted by Launchpad's healer   repaired and checked after 207 s
+  21:34:07  demo api broken    21:35:46  restarted by Self-Heal's engine               page fine again after 111 s, checked after 219 s
+  Launchpad's healer saw the demo's fault too and left it alone (watch only). Self-Heal's engine did nothing in orders.
+  The healthy frontend and invoices were not restarted.
+
+Found and fixed (commit ae5d937, live)
+1. /api/docs, FastAPI's own page, ran a script from a CDN at Launchpad's address, without the content policy. Had that CDN been
+   taken over, its script could have acted as whoever was signed in. The page is gone (404). The plain description stays at /api/openapi.json.
+2. "Release stopped" showed the internal name of a step: "healthy: The new version was stopped". Now only the reason.
+The change of version: signature checked first, 32 of 32 requests answered.
+
+Expected, not a fault: after a fault test, "Metrics" of orders shows an error budget warning for up to 6 hours.

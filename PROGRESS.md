@@ -8,6 +8,8 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 1. **Sign in with GitHub once and look around.** All 33 pages were opened with the API token, without an error, but the login itself needs you.
 2. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Launchpad's script: `docs/video-script.md`. Self-Heal's script (`docs/demo-script.md` there) is up to date.
 
+**Checked again before the video, 21:45 IST** (`docs/evidence/phase8/before-the-video.txt`): everything works, also with a fault in both projects at the same moment. Each healer repaired only its own app. Fixed: the API's docs page ran a script from a CDN (page removed), and error texts showed an internal step name. Live: commit `ae5d937`.
+
 **Decided 2026-12-24** (left to me)
 - **Two healers stay, at least until the videos are done.** Moving Launchpad's services to Self-Heal's main healer would turn on the AI adviser for them, and the healing scores were measured without it. So keep Self-Heal's branch `launchpad-healing`: `launchpad-gitops/apps/healer.yaml` runs from it.
 - **`emails` stays without the preview comment,** as you decided before. Its previews work.
@@ -21,7 +23,7 @@ Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs
 
 ## Phase 8: launch (built and live, video open)
 - **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Recorded again on 2026-12-24 at 13:54 UTC. It contacts only its own address (browser test). Its Previews page shows a real one: pull request 3 of `orders`, closed since.
-- **Live was commit `c1177ca`** (newer since: see `failed-build.txt`), signature checked first, 50 of 50 requests answered during the change. Commits after it change only the recording and documents.
+- **Live was commit `c1177ca`** (newer since: see `before-the-video.txt`), signature checked first, 50 of 50 requests answered during the change. Commits after it change only the recording and documents.
 - Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script. README brought up to date.
 - **All phases checked again on 2026-12-24, 20:25 IST** (`docs/evidence/phase8/full-check.txt`). Found and fixed: a merged change of `invoices` was never released, because an upload to the registry broke off. The shared build now tries three times. The website showed nothing of it, so the service page now says when the newest build on `main` failed, with a link to GitHub (`docs/evidence/phase8/failed-build.txt`).
 - **Last check** (`docs/evidence/phase8/last-check.txt`): `make up` twice without a change, 24 of 24 apps healthy, all tests, 4 of 4 browser tests, policies 17 of 17.

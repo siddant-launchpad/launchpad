@@ -15,7 +15,8 @@ About 3 minutes, five scenes: create a service, open a preview, block an unsigne
 4. **Protection of `orders`:** the Protection tab says "Protected: Auto-heal", and nothing was repaired in the last 10 minutes. The healer rests that long after each repair.
 5. Sign in at http://launchpad.localhost. Your account name is on the page, that is fine. Close other tabs, and hide bookmarks and notifications.
 6. Browser at 1280 x 800, terminal with a big font. Don't show `~/.config/launchpad`: it holds the API token.
-7. Practise scenes 3 and 4 once.
+7. Practise scenes 3 and 4 once. After scene 4 the Metrics tab of `orders` shows an error budget warning for up to 6 hours. That is right, the test did use up the budget, but don't open that tab in the video. "Healthy" stays correct.
+8. The error budgets and the AI remember recent faults and releases. Don't deploy anything in the 15 minutes before.
 
 ## Scene 1: from a form to a running service (about 70 s)
 
