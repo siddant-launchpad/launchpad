@@ -25,6 +25,9 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 | sigstore/cosign-installer / Cosign | v4.1.4 / v3.1.7 | same file |
 | Syft (writes the SBOM) | v1.58.0 `sha256:1be4f32a…` | `.github/workflows/service.yml`, `ci.yml` |
 | Kyverno chart / Kyverno | 3.10.0 / 1.20.0, three images by digest | `launchpad-gitops/apps/kyverno.yaml` |
+| The healer | Self-Heal's engine, branch `launchpad-healing`, commit `95f07f4` (the image's tag is the commit) | its `charts/runbook-engine/values.yaml` |
+| Playwright | 1.66.1 | `e2e/package.json` |
+| actions/upload-pages-artifact, deploy-pages | v5.0.1, v5.0.1 | `.github/workflows/demo.yml`, by commit SHA |
 
 Notes
 - **Kyverno 1.20.1 is worth the update when it is out:** it can also check which GitHub organisation called the build. The rule has a `shortcut:` comment for it.
