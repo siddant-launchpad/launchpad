@@ -1,6 +1,6 @@
 # Architecture
 
-How Launchpad works today (Phases 0 to 6). Why it is built this way is in [adr/](adr/), one short file per decision.
+How Launchpad works today (Phases 0 to 8). Why it is built this way is in [adr/](adr/), one short file per decision.
 
 ## The parts
 
@@ -123,4 +123,4 @@ Every open pull request of a service gets a temporary copy, at `http://<service>
 | the worker's pod | Everything the App's key can, because the key is in that pod | Talk to the cluster directly, except to read three kinds of objects |
 | my GitHub account | Everything | |
 
-A fuller threat model is part of Phase 8.
+The [threat model](threat-model.md) goes through this from the attacker's side.

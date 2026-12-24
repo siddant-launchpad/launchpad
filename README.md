@@ -6,9 +6,11 @@
 
 *A real launch, recorded on 24 December 2026. Every light on this page is a real step, and the page survives a refresh.*
 
-You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign.
+**[Try the demo](https://siddant-launchpad.github.io/launchpad/)**: the real website with recorded data. Nothing to install, and nothing in it is live.
 
-**Status: Phases 0 to 5 are finished, Phases 6 to 8 are not.** What is described here works and runs on my laptop. The rest is under [Not built yet](#not-built-yet).
+You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign. Every pull request gets its own temporary copy, and one switch lets my first project, [Self-Heal](https://github.com/siddanthosalli99/Self-Heal), repair the service when it breaks.
+
+**Status:** everything described here is built and runs on my laptop. What is still open is under [Not done yet](#not-done-yet).
 
 | The form | The security scorecard |
 |---|---|
@@ -19,6 +21,10 @@ You name the service and press Create. Launchpad makes a GitHub repo with starte
 ![The service map: invoices needs orders, orders needs its Postgres, with live health in every box](docs/images/map.png)
 
 *Top: the Metrics tab while I made `orders` slow on purpose. Below: the map while I crashed `orders`, and `invoices` alerted because it needs it. Real data, 24 December 2026.*
+
+![Two incidents at the same time. orders: alert, restart, verified. invoices: the cause is orders, so it is left alone, and it is well again once orders works](docs/images/incident.png)
+
+*Healing: `orders` broke, and `invoices` failed only because it needs `orders`. The healer restarted `orders` and left `invoices` alone. From the demo's recording, 24 December 2026.*
 
 ## How it works
 
@@ -46,6 +52,8 @@ flowchart TB
 - **A launch survives a crash.** It is a state machine in Postgres, and every step can safely run twice. After a crash the worker continues, and a launch that fails for good cleans up only what it made itself.
 - **One shared workflow builds everything.** Services call it and can't drop its security steps. The cluster trusts only that workflow's signature. There is no signing key to steal.
 - **Every service is watched from the start.** Alerts, a goal and a dashboard come with the shared chart. Logs and metrics are on the service's page, and Roll back is one button and one commit.
+- **Any service can be healed.** Watch, ask me, or auto-heal: the level is a commit. It gives the healer rights in that service's namespace only, and switching it off removes them. If the cause is a service next door, the healer acts there. The rules are in the [healing contract](docs/healing-contract.md).
+- **A pull request gets its own copy,** with its own address, passwords and test data. It is gone when the pull request closes, or after 24 hours.
 - **The gate is in the cluster,** not only in Launchpad. It also stops someone who goes around Launchpad.
 
 Built with FastAPI, Postgres, React and TypeScript, GitHub Actions, Trivy, Syft, Cosign, Kyverno, Argo CD, Argo Rollouts, Prometheus, Loki, Grafana, Helm, Traefik and Terraform. All of it is free. [Exact versions](docs/versions.md).
@@ -67,14 +75,21 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | A release with a fault nobody touched at first | Not seen by the canary. The alert fired 95 s after people started to use the broken page ([output](docs/evidence/phase5/rollback.txt)) |
 | Rolling back through Git | 4 rollbacks to an older version took 95, 115, 147 and 148 s, most of it waiting for Argo CD to look at Git. No other request failed ([output](docs/evidence/phase5/rollback.txt)) |
 | The eight alerts, each set off by a real fault | All eight fired. The slowest took 3.5 minutes ([output](docs/evidence/phase5/alerts.txt)) |
+| Healing: 10 faults written down first, three runs each | 27 of 30 right, against 3 of 10 before I improved the healer (one run each). No healthy service was restarted, before that in 5 of 10 runs ([score and misses](docs/results.md)) |
+| Healing: 2 more faults, unseen until the end | 1 of 2 right |
+| From the fault to good answers again, when repaired | Median 105 s, most of it waiting for the alert. A stuck queue takes about 6 minutes ([details](docs/results.md)) |
+| From a pull request to its ready copy | 215, 200 and 220 s. After closing one, everything was gone in 75 s ([output](docs/evidence/phase7/previews-live.txt), [second run](docs/evidence/phase7/preview-second-run.txt)) |
+| The image of a pull request, offered to the real service | Refused ([output](docs/evidence/phase7/policies.txt)) |
+| Memory of everything, Self-Heal included | 5.8 GiB ([output](docs/evidence/phase8/memory.txt)) |
+| Accessibility (Lighthouse) | 100 on every page checked, after a fix on Previews ([output](docs/evidence/phase8/lighthouse.txt)) |
 | A release that crashes | Stopped, and the old version put back in Git. 0 of 691 requests failed ([output](docs/evidence/phase2/release-bad.txt)) |
 
-**What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. One refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Later, a service that had crashed was killed again by its own health check and came back minutes late. All three are fixed, and [PROGRESS.md](PROGRESS.md) has the details. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.
+**What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. One refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Later, a service that had crashed was killed again by its own health check and came back minutes late. All three are fixed. In the healing tests, all four misses had one cause: after a repair that didn't help, the healer doesn't try that fix on the same service again for an hour. That limit is still there. [results.md](docs/results.md) explains it, and [PROGRESS.md](PROGRESS.md) has the details. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.
 
 **Check it without my laptop.** The signature is public. This asks whether the running `orders` image was built by Launchpad's workflow. You only need Docker:
 
 ```bash
-docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.7 verify ghcr.io/siddant-launchpad/orders@sha256:43076a4efde9b638707e230ebdb9738c7733856b4ee8e82f9ad8fcd13572eb87 --certificate-identity https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com
+docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.7 verify ghcr.io/siddant-launchpad/orders@sha256:47c358e02dcb25ebc077364c9594255233080799b6ffde1aa134f0e933ba2015 --certificate-identity https://github.com/siddant-launchpad/launchpad/.github/workflows/service.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 ## Run it
@@ -85,25 +100,29 @@ docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.7 verify ghcr.io/siddant-lau
 make test
 ```
 
+The main journey in a real browser needs a Chromium too, for example `cd e2e && npm ci && npx playwright install chromium`. GitHub and the cluster are stand-ins there:
+
+```bash
+make e2e
+```
+
 **The platform** shares the kind cluster of my first project, [Self-Heal](https://github.com/siddanthosalli99/Self-Heal), so that must run first (its README explains how). Then:
 
 | Command | What it does |
 |---|---|
 | `make up` | Starts the cluster if it is stopped and hands Launchpad to Argo CD. Then open http://launchpad.localhost |
 | `make status` | Apps, broken pods, free RAM and the website |
-| `make policies` | Offers 16 good and bad pods to the running cluster. Nothing is created |
+| `make policies` | Offers good and bad pods to the running cluster: 17, or 24 while a preview of `orders` runs. Nothing is created |
 | `make grafana` | Opens Grafana with a dashboard for each service |
 | `make stop` | Pauses the whole cluster, **including Self-Heal**. Data is kept |
 
-**On another computer this is not enough.** You need your own GitHub organisation and GitHub App, your organisation's name in place of `siddant-launchpad` in both repos, and your own secrets: the ones in the GitOps repo are encrypted, and only my cluster can open them. I have not tested this from a clean clone yet. That is part of the last phase.
+**On another computer this is not enough.** You need your own GitHub organisation and GitHub App, your organisation's name in place of `siddant-launchpad` in both repos, and your own secrets: the ones in the GitOps repo are encrypted, and only my cluster can open them. From a clean clone I tested `make test` ([output](docs/evidence/phase8/clean-clone.txt)), but not `make up`.
 
-## Not built yet
+## Not done yet
 
-| Phase | What is missing today |
-|---|---|
-| 6 | Self-healing: connecting any service to [Self-Heal](https://github.com/siddanthosalli99/Self-Heal) with one switch |
-| 7 | A temporary live copy for every pull request |
-| 8 | A public demo, end-to-end browser tests, a threat model, and a test from a clean clone |
+- **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone.
+- **The video.**
+- **Setting it all up on a second computer.** Nobody has tried that.
 
 ## Honest limits
 
@@ -112,7 +131,8 @@ make test
 - **Two templates,** both Python: an API and a background worker.
 - **A signature proves where an image comes from, not that its code is good.** The scan stops critical holes that have a fix, on the day of the build.
 - **Whoever can change the GitOps repo or the shared workflow can change the rules.** A team should require a second person's review there.
-- **Alerts show on the website, but nobody gets a message** until Phase 6.
+- **Alerts and the healer's questions show on the website, but nobody gets a message.** Slack is switched off for Launchpad's services.
+- **Healing is not instant and not complete.** It waits for an alert, it can't repair a database, and I wrote all the test faults myself.
 - **If Kyverno is down, no new service pod starts.** Running ones stay up. I chose that on purpose.
 
 ## The API
@@ -140,7 +160,9 @@ curl -s -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/se
 ## More
 
 - [docs/architecture.md](docs/architecture.md): the parts, a launch step by step, and who is trusted with what
-- [docs/adr/](docs/adr/): eight decisions with their price, starting with [why not Backstage](docs/adr/0001-own-portal-instead-of-backstage.md)
+- [docs/adr/](docs/adr/): ten decisions with their price, starting with [why not Backstage](docs/adr/0001-own-portal-instead-of-backstage.md)
+- [docs/results.md](docs/results.md): the healing score, with every miss explained
+- [docs/threat-model.md](docs/threat-model.md): what an attacker could do with a stolen session, a bad repo or a poisoned log line
 - [PROGRESS.md](PROGRESS.md): what was done in each phase, the decisions, and what went wrong
 - [docs/interview-notes.md](docs/interview-notes.md): the ideas in plain words, with questions and answers
 - [docs/video-script.md](docs/video-script.md): the script of the demo video

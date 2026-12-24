@@ -1,0 +1,97 @@
+Last check of the running system, 24 December 2026, Launchpad commit c1177ca live.
+
+== make up, run 1
+kubectl --context kind-self-heal wait --for=condition=Ready node/self-heal-control-plane --timeout=120s
+node/self-heal-control-plane condition met
+kubectl --context kind-self-heal -n argocd rollout status deploy/argocd-repo-server --timeout=180s
+deployment "argocd-repo-server" successfully rolled out
+kubectl --context kind-self-heal apply -f infra/argocd/bootstrap.yaml
+appproject.argoproj.io/launchpad unchanged
+appproject.argoproj.io/enrolments unchanged
+application.argoproj.io/launchpad-root unchanged
+Waiting for http://launchpad.localhost (the first run downloads images)
+Ready: http://launchpad.localhost
+exit 0
+
+== make up, run 2
+kubectl --context kind-self-heal wait --for=condition=Ready node/self-heal-control-plane --timeout=120s
+node/self-heal-control-plane condition met
+kubectl --context kind-self-heal -n argocd rollout status deploy/argocd-repo-server --timeout=180s
+deployment "argocd-repo-server" successfully rolled out
+kubectl --context kind-self-heal apply -f infra/argocd/bootstrap.yaml
+appproject.argoproj.io/launchpad unchanged
+appproject.argoproj.io/enrolments unchanged
+application.argoproj.io/launchpad-root unchanged
+Waiting for http://launchpad.localhost (the first run downloads images)
+Ready: http://launchpad.localhost
+exit 0
+
+== make status
+APP                 PROJECT      SYNC     HEALTH
+alloy               default      Synced   Healthy
+argo-rollouts       default      Synced   Healthy
+argocd              default      Synced   Healthy
+demo-app            default      Synced   Healthy
+gateway-api         launchpad    Synced   Healthy
+heal-demo-api       enrolments   Synced   Healthy
+healer              launchpad    Synced   Healthy
+kyverno             launchpad    Synced   Healthy
+launchpad           launchpad    Synced   Healthy
+launchpad-root      launchpad    Synced   Healthy
+loki                default      Synced   Healthy
+monitoring          default      Synced   Healthy
+monitoring-config   default      Synced   Healthy
+policies            launchpad    Synced   Healthy
+root                default      Synced   Healthy
+runbook-engine      default      Synced   Healthy
+sealed-secrets      default      Synced   Healthy
+slos                default      Synced   Healthy
+sloth               default      Synced   Healthy
+svc-emails          launchpad    Synced   Healthy
+svc-invoices        launchpad    Synced   Healthy
+svc-orders          launchpad    Synced   Healthy
+traefik             launchpad    Synced   Healthy
+triage-agent        default      Synced   Healthy
+
+No resources found
+RAM available: 5.2 GB
+http://launchpad.localhost: HTTP 200
+
+== make policies (no preview of orders was running)
+ok   the service's own image
+ok   an unsigned image
+ok   an image signed by another workflow
+ok   the image of a pull request
+ok   an image signed by another company
+ok   an unsigned image in an init container
+ok   another service's image, properly signed
+ok   a tag instead of a digest
+ok   a privileged pod
+ok   a pod that may gain rights
+ok   an added capability
+ok   the node's network
+ok   the node's disk
+ok   root
+ok   no word about root
+ok   no limits
+ok   no memory limit
+17 of 17 as expected
+
+== tests
+templates:
+All checks passed!
+11 passed in 1.01s
+All checks passed!
+12 passed in 1.54s
+backend:
+All checks passed!
+139 passed, 17 warnings in 34.93s
+web:
+ Test Files  2 passed (2)
+      Tests  39 passed (39)
+e2e:
+  ✓  1 tests/journey.spec.ts:5:1 › a stranger sees what it is, and no data (628ms)
+  ✓  2 tests/journey.spec.ts:11:1 › a visitor without a role can look, but gets no way to create (434ms)
+  ✓  3 tests/journey.spec.ts:19:1 › from the form to a protected service, and out again (50.1s)
+  ✓  4 tests/journey.spec.ts:75:1 › the public demo shows recorded data and talks to nobody (20.6s)
+  4 passed (1.3m)

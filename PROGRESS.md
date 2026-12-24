@@ -1,33 +1,27 @@
 # Progress
 
-## Start here in the next chat (written 2026-12-24, 15:10)
+## Start here in the next chat (written 2026-12-24, evening)
 
-The healing measurement (Phase 6) is finished: 27 of 30, and 1 of 2 unseen (`docs/results.md`). Phases 7 and 8 are built and live, Phase 8 is not finished.
-
-**Next, in this order**
-1. Pull request in `siddanthosalli99/Self-Heal`, `launchpad-healing` into `main`: ready, waits for your yes. **Don't merge it without you.** Keep the branch after a merge: `launchpad-gitops/apps/healer.yaml` deploys from it.
-2. After the merge: run Self-Heal's latency and error tests again, because its demo then gets the new engine for the first time.
-3. Done: pull request 1 of `orders` is merged and released.
-4. Deploy the newest Launchpad image. Live is commit `6066f5c`; missing are the demo code and better links on the Previews page. How: put the digest of the signed image of `main` into `launchpad-gitops/platform/launchpad/kustomization.yaml`, check it with Cosign first.
-5. Record the demo again, so it shows the final state: `infra/record-demo.py 3bc569056696`, then push. It publishes itself.
-6. README: status, results, demo link, previews, healing, an updated "Not built yet" and "Honest limits". Then finish this file for Phases 6 to 8.
-7. Last check: `make up` twice, `make status`, `make test`, `make e2e`, `make policies`.
-
-**Good to know**
-- My helper scripts were in `/tmp` and are gone. Nothing else was lost: all code is on GitHub.
-- The API can be used without the browser: `curl -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/...`. Never print that file.
-- The healer allows 6 repairs an hour, 3 for one service, with 10 minutes in between. The test script waits for that.
-- Clean up at the end: `git worktree prune`, the local branches `phase-7` and `phase-8` (both are in `main`), and the test database `launchpad-test-db` in Docker.
+Phases 0 to 7 are proven. Phase 8 is built, live and checked. What is left needs you.
 
 **Needs you**
-- Merging the healer into Self-Heal's `main`. Until then it runs beside the old one, and the AI adviser stays off for Launchpad's services.
-- Looking at the live site while signed in.
-- The videos: you record one for Self-Heal and one for Launchpad at the very end, when everything else is done (decided 2026-12-24). Launchpad's script is `docs/video-script.md`. Don't ask about them before that.
+1. **The healer on one engine or two?** You merged `launchpad-healing` into Self-Heal's `main` on 2026-12-24 at 15:03 IST, and its demo runs the new engine since. Launchpad's services still use a second copy from that branch (`launchpad-gitops/apps/healer.yaml`), without the AI adviser. Keep the branch until that is changed.
+2. **Look at the live site while signed in.** I can't sign in as you.
+3. **The videos,** one for Self-Heal and one for Launchpad, at the very end (decided 2026-12-24). Don't ask about them before that. Launchpad's script: `docs/video-script.md`.
 
-## Phase 8: launch (in progress)
-- **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Checked in a browser: it contacts only its own address.
-- Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script.
-- From a clean clone `make test` passes (`docs/evidence/phase8/clean-clone.txt`). `make up` from a clean clone is not tested.
+**Good to know**
+- The API can be used without the browser: `curl -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/...`. Never print that file.
+- `make e2e` on this laptop: `BROWSER_PATH=$(command -v brave-browser) make e2e`. Playwright's own browser is not installed here.
+- `make web` and `make e2e` both write `web/dist`, so don't run them at the same time. The other parts of `make test` can run side by side.
+- The healer allows 6 repairs an hour, 3 for one service, with 10 minutes in between.
+- Clean up at the end: the local branches `phase-7` and `phase-8` (both are in `main`), and the test database `launchpad-test-db` in Docker.
+
+## Phase 8: launch (built and live, video open)
+- **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Recorded again on 2026-12-24 at 10:20 UTC. It contacts only its own address (browser test). Its Previews page is empty, because no pull request was open then.
+- **Live is commit `c1177ca`,** signature checked first, 50 of 50 requests answered during the change. Commits after it change only the recording and documents.
+- Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script. README brought up to date.
+- **Last check** (`docs/evidence/phase8/last-check.txt`): `make up` twice without a change, 24 of 24 apps healthy, all tests, 4 of 4 browser tests, policies 17 of 17.
+- From a clean clone `make test` passes (`docs/evidence/phase8/clean-clone.txt`). **`make up` from a clean clone is not tested,** and neither is a second computer.
 - Accessibility: 100 on every page checked, after a fix on Previews. The whole platform, with Self-Heal, uses 5.8 GiB.
 - Found by the browser test: nobody could press Create in the demo, because all places were taken in the recording.
 
@@ -40,7 +34,7 @@ The healing measurement (Phase 6) is finished: 27 of 30, and 1 of 2 unseen (`doc
 - `make policies` asks only 17 questions when no preview of `orders` runs.
 - Fixed: a preview said "failed" while its image was still being signed.
 
-## Phase 6: healing (measured 2026-12-24, pull request in Self-Heal open to do)
+## Phase 6: healing (measured 2026-12-24, merged into Self-Heal the same day)
 - Off, watch, ask and auto on each service, "Test protection", Incidents, and Other apps. Contract: `docs/healing-contract.md`. Decision: ADR 9.
 - Live tests of watch, ask with an approval, a second answer that is refused, and an enrolled demo app: `docs/evidence/phase6/levels-live.txt`. Switched off, the healer's role in that service is gone.
 - Score: 3 of 10 before the improvements, 27 of 30 after them, 1 of 2 unseen (`docs/results.md`). A healthy service was restarted in 5 of 10 runs before, in none of 36 after.
