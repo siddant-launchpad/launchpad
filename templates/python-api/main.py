@@ -15,7 +15,7 @@ def ready():
     if HAS_DB:
         with psycopg.connect() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS visits (id int PRIMARY KEY, total bigint NOT NULL)")
-            if os.getenv("PREVIEW"):   # the temporary copy of a pull request starts with test data, never with real data
+            if os.getenv("PREVIEW"):   # the copy of a pull request starts with test data, never with real data
                 conn.execute("INSERT INTO visits VALUES (1, 100) ON CONFLICT DO NOTHING")
 
 
