@@ -35,7 +35,8 @@ def public(value):
 
 
 services = ask("/services")
-answers = {"/auth/me": {"login": "visitor", "role": "admin", "max_services": 3, "org": "siddant-launchpad"}, "/services": services}
+# One place more than there are services, or nobody could play the launch
+answers = {"/auth/me": {"login": "visitor", "role": "admin", "max_services": len(services) + 1, "org": "siddant-launchpad"}, "/services": services}
 for path in ("/activity", "/incidents", "/apps", "/previews"):
     answers[path] = ask(path)
 runs = {}
