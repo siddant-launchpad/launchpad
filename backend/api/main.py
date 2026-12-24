@@ -18,7 +18,8 @@ from core import config, healer, names, watching
 from core.db import App, Audit, Log, Preview, Run, Service, Session
 from worker import engine
 
-app = FastAPI(title="Launchpad", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+# No docs page: FastAPI's runs a script from a CDN, at the address where people are signed in
+app = FastAPI(title="Launchpad", docs_url=None, openapi_url="/api/openapi.json", redoc_url=None)
 app.include_router(auth.router)
 HEALTH = {"Healthy": "healthy", "Progressing": "recovering", "Paused": "recovering"}
 BUSY = {"create": "launching", "release": "releasing", "rollback": "rolling back", "drill": "being tested",

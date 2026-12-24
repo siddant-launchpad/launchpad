@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearch } from "@tanstack/react-router";
 import * as api from "../api";
-import { Ago, Go, Status, Title, type Tone, Trouble } from "../ui";
+import { Ago, Go, reason, Status, Title, type Tone, Trouble } from "../ui";
 
 const KINDS = [["", "All"], ["create", "Launches"], ["release", "Releases"], ["rollback", "Rollbacks"], ["settings", "Settings"], ["drill", "Tests"], ["delete", "Deletions"]] as const;
 const WORDS: Record<string, [Tone, string]> = {
@@ -30,7 +30,7 @@ export function ActivityPage() {
         return (
           <li key={a.id} className="event"><div><Status tone={tone}>{word}</Status></div>
             <div className="min-w-0">{a.detail.run ? <Go to={`/runs/${a.detail.run}`} className="font-medium underline underline-offset-4">{a.service}</Go> : <span className="font-medium">{a.service}</span>}
-              {a.detail.error && <p className="text-muted [overflow-wrap:anywhere]">{a.detail.error}</p>}{left.length > 0 && <p className="text-muted [overflow-wrap:anywhere]">Left over: {left.map((l) => l.message).join(" ")}</p>}</div>
+              {a.detail.error && <p className="text-muted [overflow-wrap:anywhere]">{reason(a.detail.error)}</p>}{left.length > 0 && <p className="text-muted [overflow-wrap:anywhere]">Left over: {left.map((l) => l.message).join(" ")}</p>}</div>
             <div className="text-sm text-muted">{a.actor}, <Ago at={a.at} /></div></li>
         );
       })}</ul>

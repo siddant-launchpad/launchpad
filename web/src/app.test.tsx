@@ -146,6 +146,12 @@ test("a rollback shows what changes, and starts only after the second click", as
   expect(await screen.findByText("orders is rolled back")).toBeTruthy();
 });
 
+test("a stopped release gives the reason, without the internal name of the step", async () => {
+  replies["/api/services/orders/runs"] = [200, [{ ...RUN, kind: "release", status: "undone", error: "healthy: The new version was stopped: too slow." }]];
+  open("/services/orders/deployments");
+  expect(await screen.findByText("The old version kept running. The new version was stopped: too slow.")).toBeTruthy();
+});
+
 test("who may not change a service gets no way to roll back", async () => {
   replies["/api/services/orders"] = [200, { ...ORDERS, may_manage: false }];
   replies["/api/services/orders/runs"] = [200, [OLD]];

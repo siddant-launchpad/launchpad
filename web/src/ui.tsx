@@ -50,6 +50,8 @@ const HEALTH: Record<Health, [Tone, string]> = {
 };
 export const HealthBadge = ({ of }: { of: Service }) => <Status tone={HEALTH[of.health][0]}>{HEALTH[of.health][1]}</Status>;
 
+/** Why a run failed, without the name of the step that the backend puts in front */
+export const reason = (error?: string | null) => (error ?? "").replace(/^\w+: /, "");
 export const kindName = (v: Service) => (v.template === "python-api" ? "Python API" : "Background worker");
 export const kindIcon = (v: Service): IconName => (v.template === "python-api" ? "api" : "worker");
 export const stores = (v: Service) => [v.postgres && "Postgres", v.valkey && "Valkey"].filter(Boolean).join(" and ");

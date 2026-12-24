@@ -137,7 +137,7 @@ make e2e
 
 ## The API
 
-Scripts can do what the website does. They use the API with the token in `~/.config/launchpad/api-header` (a file with one line, `Authorization: Bearer <token>`). It is documented at http://launchpad.localhost/api/docs.
+Scripts can do what the website does. They use the API with the token in `~/.config/launchpad/api-header` (a file with one line, `Authorization: Bearer <token>`). Its description, in OpenAPI format, is at http://launchpad.localhost/api/openapi.json.
 
 Create a service. The answer is a run, which shows every step:
 

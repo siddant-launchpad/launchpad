@@ -3,7 +3,7 @@ import { useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
 import { Curve, stepName, stepText } from "../curve";
-import { duration, Go, Icon, type IconName, lasted, Status, Title, Trouble, useNow } from "../ui";
+import { duration, Go, Icon, type IconName, lasted, reason, Status, Title, Trouble, useNow } from "../ui";
 
 const CLEANUPS = ["remove_gitops", "wait_gone", "remove_repo", "restore"];
 const ICONS: Record<api.Step["status"], IconName> = { waiting: "waiting", running: "running", done: "check", failed: "cross", skipped: "skipped" };
@@ -62,7 +62,7 @@ export function Launch() {
         <div><ol>{forward.map(row)}</ol>{cleanup.length > 0 && <><h2 className="mt-5 mb-1 px-3 text-base">Cleaning up</h2><ol>{cleanup.map(row)}</ol></>}</div>
         <div className="min-w-0">
           {run.error && <div role="alert" className="mb-5 rounded-xl border border-bad px-5 py-4"><Status tone="bad">{stepName(run.error.split(":")[0]!)} failed</Status>
-            <p className="mt-1.5 [overflow-wrap:anywhere]">{run.error.replace(/^\w+: /, "")}</p>
+            <p className="mt-1.5 [overflow-wrap:anywhere]">{reason(run.error)}</p>
             {run.finished_at && run.leftovers.length === 0 && <p className="mt-1.5 text-muted">{{ create: "Everything this launch made was cleaned up.", release: "The old version kept running.", rollback: "The version from before the rollback is in Git again.", settings: "The settings from before are in Git again.", drill: "The fault is switched off again.", delete: "" }[run.kind]}</p>}</div>}
           {run.data.outcome && <p className="mb-5 rounded-xl border border-good px-5 py-4">{run.data.outcome}</p>}
           {run.leftovers.length > 0 && <div role="alert" className="mb-5 rounded-xl border border-warn px-5 py-4"><Status tone="warn">Left over, to remove by hand</Status>

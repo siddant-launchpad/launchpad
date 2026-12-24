@@ -112,6 +112,12 @@ def test_every_address_needs_a_sign_in(world):
         assert not any(browser().request(m, url, headers=HERE).is_success for m in ("GET", "POST", "DELETE")), path
 
 
+def test_no_page_loads_a_script_from_elsewhere():
+    """FastAPI's own docs page would, and a script at our address can use the visitor's session."""
+    assert not app.docs_url and not app.redoc_url
+    assert browser().get("/api/docs").status_code == 404
+
+
 def test_the_form_can_ask_about_a_name(world):
     from tests.test_create import client
     ask = lambda name: client.get("/api/names", params={"name": name}).json()["problem"]  # noqa: E731

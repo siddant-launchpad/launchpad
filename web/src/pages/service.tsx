@@ -6,17 +6,17 @@ import { Logs } from "./logs";
 import { Metrics } from "./metrics";
 import { levelName, Protection, ProtectionBadge } from "./protection";
 import { ServiceSecurity } from "./security";
-import { Ago, duration, Go, HealthBadge, Icon, kindName, Status, stores, Title, type Tone, Trouble } from "../ui";
+import { Ago, duration, Go, HealthBadge, Icon, kindName, reason, Status, stores, Title, type Tone, Trouble } from "../ui";
 
 export function outcome(run: api.Run): [Tone, string, string] {
   const took = run.finished_at ? duration(Date.parse(run.finished_at) - Date.parse(run.created_at)) : "";
   const what = { create: "First launch", release: "Release", rollback: "Rollback", settings: "Settings change", drill: "Protection test", delete: "Delete" }[run.kind];
   if (!run.finished_at) return ["live", `${what} running`, run.status === "undoing" ? "Something failed. Cleaning up." : ""];
   if (run.status === "succeeded") return ["good", what, `Done after ${took}.`];
-  if (run.kind === "release") return ["bad", "Release stopped", `The old version kept running. ${run.error ?? ""}`];
-  if (run.kind === "rollback") return ["bad", "Rollback stopped", run.error ?? ""];
-  if (run.kind === "drill") return ["bad", "Test failed", run.error ?? ""];
-  return ["bad", `${what} failed`, run.error ?? run.leftovers.map((l) => l.message).join(" ")];
+  if (run.kind === "release") return ["bad", "Release stopped", `The old version kept running. ${reason(run.error)}`];
+  if (run.kind === "rollback") return ["bad", "Rollback stopped", reason(run.error)];
+  if (run.kind === "drill") return ["bad", "Test failed", reason(run.error)];
+  return ["bad", `${what} failed`, reason(run.error) || run.leftovers.map((l) => l.message).join(" ")];
 }
 
 function Overview({ of: v }: { of: api.Service }) {
