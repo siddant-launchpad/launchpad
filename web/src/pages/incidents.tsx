@@ -10,7 +10,7 @@ const ALERTS: Record<string, string> = {
 export const FIXES: Record<string, string> = { "restart-service": "restart it", "restart-worker-requeue": "put the stuck job back and restart it", "scale-up": "add one more pod", "abort-rollout": "stop the new version" };
 const STATES: Record<api.Incident["state"], [Tone, string]> = {
   looking: ["live", "Looking"], waiting: ["live", "Waiting"], repairing: ["live", "Repairing"], healed: ["good", "Healed"], asking: ["warn", "Asks you"],
-  needs_human: ["warn", "Needs a human"], rejected: ["calm", "Turned down"],
+  needs_human: ["warn", "Needs a human"], rejected: ["calm", "Turned down"], over: ["calm", "Over"],
 };
 const short = (service: string) => { const [space, name] = service.split("/"); return space === `svc-${name}` ? name! : service; };
 
@@ -35,6 +35,8 @@ function tell(e: api.IncidentEvent): string | null {
     case "stopped": return `Stopped right before acting: ${e.reason}.`;
     case "blocked": return `Not done: ${e.reason}.`;
     case "left_alone": return e.why ?? null;
+    case "no_runbook": return "It knows no fix for this alert.";
+    case "alert_ended": return "The alert ended, without a repair by the healer.";
     default: return null;
   }
 }
@@ -54,7 +56,7 @@ function Question({ of: i }: { of: api.Incident }) {
 export function Stories({ of, empty }: { of: api.Incident[]; empty: string }) {
   if (of.length === 0) return <p className="py-6 text-muted">{empty}</p>;
   return (
-    <ul>{of.map((i) => { const [tone, word] = STATES[i.state], open = ["asking", "looking", "waiting", "repairing"].includes(i.state); return (
+    <ul>{of.map((i) => { const [tone, word] = STATES[i.state] ?? ["calm", i.state], open = ["asking", "looking", "waiting", "repairing"].includes(i.state); return (
       <li key={i.id} className="border-b border-line py-4"><details open={open || undefined}>
         <summary className="grid min-h-11 cursor-pointer items-center gap-x-6 gap-y-1 min-[861px]:grid-cols-[190px_1fr_auto]"><Status tone={tone}>{word}</Status>
           <span><b className="font-medium">{short(i.service)}</b>: {ALERTS[i.alert] ?? i.alert}</span><span className="text-sm text-muted"><Ago at={new Date(i.started * 1000).toISOString()} /></span></summary>
@@ -80,7 +82,7 @@ export function IncidentsGlimpse() {
   const latest = useQuery(api.incidents()).data?.slice(0, 3) ?? [];
   return (
     <><h2>What the healer did</h2>{latest.length === 0 ? <p>From the alert to the fix, and whether it really helped.</p>
-      : <ul className="mt-3 grid gap-2.5">{latest.map((i) => <li key={i.id}><b className="font-medium">{short(i.service)}</b>: {STATES[i.state][1].toLowerCase()}, <Ago at={new Date(i.started * 1000).toISOString()} /></li>)}</ul>}
+      : <ul className="mt-3 grid gap-2.5">{latest.map((i) => <li key={i.id}><b className="font-medium">{short(i.service)}</b>: {(STATES[i.state]?.[1] ?? i.state).toLowerCase()}, <Ago at={new Date(i.started * 1000).toISOString()} /></li>)}</ul>}
       <p className="foot">It works by itself, also while this website is off.</p></>
   );
 }

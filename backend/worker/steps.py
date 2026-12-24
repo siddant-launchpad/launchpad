@@ -365,7 +365,7 @@ def repaired(job):
         return {"repaired_after": after, "outcome": "It was repaired, and the alert stayed clear for a minute."}
     if seen["state"] == "asking":
         raise NotYet("The healer has a fix and waits for your answer on the Incidents page", 5)
-    if seen["state"] in ("needs_human", "rejected"):
+    if seen["state"] in ("needs_human", "rejected", "over"):
         why = next((e.get("why") or e.get("reason") or e.get("error") for e in reversed(seen["events"])
                     if e.get("why") or e.get("reason") or e.get("error")), "it gave no reason")
         if job.data["level"] == "watch":

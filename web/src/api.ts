@@ -16,7 +16,7 @@ export type Protection = { level: Level | null; confirmed: boolean; problem: str
 export type App = { namespace: string; name: string; kind: string; wanted: string | null; level: Level | null; confirmed: boolean; problem: string | null; only_watch: string | null; readiness: Record<"rollout" | "probes" | "limits" | "metrics", boolean> };
 export type IncidentEvent = { ts: number; event: string; on?: string; runbook?: string; cause?: string; by?: string; reason?: string; why?: string; error?: string; jobs?: number };
 export type Incident = {
-  id: string; started: number; alert: string; service: string; state: "looking" | "waiting" | "repairing" | "healed" | "asking" | "needs_human" | "rejected";
+  id: string; started: number; alert: string; service: string; state: "looking" | "waiting" | "repairing" | "healed" | "asking" | "needs_human" | "over" | "rejected";
   approval: { id: string; runbook: string; expires: number } | null; may_answer: boolean; events: IncidentEvent[];
 };
 export type Alert = { name: string; severity: string; since: string; summary: string; store: string | null };
