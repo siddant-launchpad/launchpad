@@ -1,0 +1,14 @@
+12:49:38   orders: healing auto
+12:49:39   emails: healing auto
+12:49:40   invoices: healing auto
+12:49:40   waiting: alerts [('ServiceHighLatency', 'invoices'), ('ServiceHighLatency', 'orders')]
+12:50:30   waiting: alerts [('ServiceHighLatency', 'invoices')]
+12:51:07 scenario 11: latency on invoices-f4b96b6dd-5rs68
+12:52:28   +81s alert ServiceHighLatency on invoices
+12:55:00   scenario 11: RIGHT. actions ['restart-service invoices'], alerts {'ServiceHighLatency invoices': 81}, users {'orders': {'bad_from_s': None, 'good_again_s': None, 'bad': '0 of 465'}, 'invoices': {'bad_from_s': 1, 'good_again_s': 116, 'bad': '60 of 295'}}, human told 1x  
+12:55:53   Launchpad has 0 replicas
+12:56:11 scenario 12: errors on orders-79c6c7b978-7swmd
+12:57:32   +83s alert ServiceHighErrorRate on orders
+12:57:44   +95s alert ServiceHighErrorRate on invoices
+13:06:11   scenario 12: NOT RIGHT. actions [], alerts {'ServiceHighErrorRate orders': 83, 'ServiceHighErrorRate invoices': 95}, users {'orders': {'bad_from_s': 2, 'good_again_s': None, 'bad': '626 of 1203'}, 'invoices': {'bad_from_s': 3, 'good_again_s': None, 'bad': '587 of 1203'}}, human told 1x  
+13:07:41   Launchpad has 1 replicas
