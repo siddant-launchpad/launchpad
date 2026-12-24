@@ -164,6 +164,8 @@ def not_ready(needs):
         last = max((ts for ts, name in acted if name == s), default=0)
         if now - last < COOLDOWN:
             return f"the healer's cooldown for {s}"
+        if sum(name == s and now - ts < 3600 for ts, name in acted) >= 3:
+            return f"the healer's hourly limit for {s}"
     if sum(now - ts < 3600 for ts, _ in acted) + len(needs) > 6:
         return "the healer's hourly limit"
     if sum(e["event"] == "action_started" for e in history) > sum(
