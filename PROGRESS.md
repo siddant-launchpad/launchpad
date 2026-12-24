@@ -30,7 +30,8 @@ Phases 6, 7 and 8 are built and live, but **not finished**. The laptop was resta
 
 **Needs you**
 - Merging the healer into Self-Heal's `main`. Until then it runs beside the old one, and the AI adviser stays off for Launchpad's services.
-- Looking at the live site while signed in, and recording the video (`docs/video-script.md`).
+- Looking at the live site while signed in.
+- The videos: you record one for Self-Heal and one for Launchpad at the very end, when everything else is done (decided 2026-12-24). Launchpad's script is `docs/video-script.md`. Don't ask about them before that.
 
 ## Phase 8: launch (in progress)
 - **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Checked in a browser: it contacts only its own address.
