@@ -1,5 +1,56 @@
 # Progress
 
+## Start here in the next chat (written 2026-12-24, 09:00)
+
+Phases 6, 7 and 8 are built and live, but **not finished**. The laptop was restarted during the measurement, at about 08:55. The cluster came back by itself and all three services are healthy.
+
+**Next, in this order**
+1. **Finish the healing measurement** (Phase 6), about 4 hours, laptop on and lid open. Run it in the background. It appends to `docs/evidence/phase6/improved.jsonl`, and it commits in `../launchpad-gitops`, so make no edits there meanwhile.
+   ```bash
+   python3 infra/heal-tests.py round improved 6
+   python3 infra/heal-tests.py round improved 4 3 10 6 7 1 5 2 8 9
+   python3 infra/heal-tests.py round improved 1 5 6 8 7 4 10 3 9 2
+   python3 infra/heal-tests.py round unseen 11 12
+   ```
+   Don't change the healer or the scenarios in between. Scenario 12 switches Launchpad off through Git and on again, and has never run yet.
+2. Complete `docs/results.md` with all runs, failures included, and the score in `docs/interview-notes.md` (Phase 6).
+3. Run Self-Heal's own live tests again, latency and errors. Before: `docs/evidence/phase6/self-heal-before.txt`.
+4. Open a pull request in `siddanthosalli99/Self-Heal`: `launchpad-healing` into `main`. **Don't merge it.**
+5. Merge or close pull request 1 of `orders` (test data for previews). Merging is a release, so not during the measurement.
+6. Deploy the newest Launchpad image. Live is commit `6066f5c`; missing are the demo code and better links on the Previews page. How: put the digest of the signed image of `main` into `launchpad-gitops/platform/launchpad/kustomization.yaml`, check it with Cosign first.
+7. Record the demo again, so it shows the final state: `infra/record-demo.py 3bc569056696`, then push. It publishes itself.
+8. README: status, results, demo link, previews, healing, an updated "Not built yet" and "Honest limits". Then finish this file for Phases 6 to 8.
+9. Last check: `make up` twice, `make status`, `make test`, `make e2e`, `make policies`.
+
+**Good to know**
+- My helper scripts were in `/tmp` and are gone. Nothing else was lost: all code is on GitHub.
+- The API can be used without the browser: `curl -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/...`. Never print that file.
+- The healer allows 6 repairs an hour, 3 for one service, with 10 minutes in between. The test script waits for that.
+- Clean up at the end: `git worktree prune`, the local branches `phase-7` and `phase-8` (both are in `main`), and the test database `launchpad-test-db` in Docker.
+
+**Needs you**
+- Merging the healer into Self-Heal's `main`. Until then it runs beside the old one, and the AI adviser stays off for Launchpad's services.
+- Looking at the live site while signed in, and recording the video (`docs/video-script.md`).
+
+## Phase 8: launch (in progress)
+- **Public demo:** https://siddant-launchpad.github.io/launchpad/. It is the real website with recorded data and a banner that says so. Checked in a browser: it contacts only its own address.
+- Browser tests of the main journey and of the demo, also in CI. `docs/threat-model.md`, checked against the running system. Final video script.
+- From a clean clone `make test` passes (`docs/evidence/phase8/clean-clone.txt`). `make up` from a clean clone is not tested.
+- Accessibility: 100 on every page checked, after a fix on Previews. The whole platform, with Self-Heal, uses 5.8 GiB.
+- Found by the browser test: nobody could press Create in the demo, because all places were taken in the recording.
+
+## Phase 7: previews (done and proven, 2026-12-24)
+- Each pull request gets its own copy with its own address, test data and a comment. Proof: `docs/evidence/phase7/`. Decision: ADR 10.
+- 215, 200 and 181 s until ready. Closing removes everything. Two at once, the third waits. The end after 24 hours was tested by moving the start time in the database.
+- A pull request's image is refused in the real service's namespace. `make policies`: 24 of 24.
+- Fixed: a preview said "failed" while its image was still being signed.
+
+## Phase 6: healing (built and live, measurement not finished)
+- Off, watch, ask and auto on each service, "Test protection", Incidents, and Other apps. Contract: `docs/healing-contract.md`. Decision: ADR 9.
+- Live tests of watch, ask with an approval, a second answer that is refused, and an enrolled demo app: `docs/evidence/phase6/levels-live.txt`. Switched off, the healer's role in that service is gone.
+- Score: 3 of 10 before the improvements, 9 of 9 so far after them (`docs/results.md`).
+- Fixed: incidents stayed on "Needs a human" after their alert had ended.
+
 ## Phase 5: observability and rollback (finished 2026-12-24)
 
 ### Done
