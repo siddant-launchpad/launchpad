@@ -10,3 +10,6 @@ The build of invoices (a2099d1) was run again on GitHub and cancelled, so no jun
 
 Found by this: a2099d1 was live already, so "was not released" was wrong. The build of the live commit now gives no notice.
 Not tried live: a build that ends with "failure". The unit tests cover it, and it takes the same path as "cancelled".
+
+Launchpad b07da90, live since 20:40: the same build cancelled once more. No notice, because a2099d1 is live. Then run again: success.
+Both updates of Launchpad: the website answered every check (10 of 10 and 9 of 9).

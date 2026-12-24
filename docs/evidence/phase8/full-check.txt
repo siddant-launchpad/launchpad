@@ -17,6 +17,6 @@ Found
    Fixed: the shared build tries the upload three times. The failed job was run again, and the release went live.
    The website didn't show that a build on main failed, only GitHub did. Since the same evening it does: failed-build.txt
 2. Two "error budget" warnings, orders and invoices. Every period of failed requests in the last day belongs to one of our own fault
-   tests, the last at 14:42. The warning looks back 6 hours.
+   tests, the last at 14:42. The warning looks back 6 hours. Both were gone at 20:38 the same evening, by themselves.
 3. One incident of 04:48 says "Needs a human". It is from the baseline tests, before the healer noted that an alert ended by itself.
    Nothing is wrong now. The log stays as it was written.
