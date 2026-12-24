@@ -1,0 +1,28 @@
+13:08:28   orders: healing auto
+13:08:29   emails: healing auto
+13:08:30   invoices: healing auto
+13:08:30   waiting: the healer's hour without a retry for orders, after a repair that didn't help
+13:34:46 scenario 1: errors on orders-79c6c7b978-7swmd
+13:35:59   +75s alert ServiceHighErrorRate on invoices
+13:35:59   +75s alert ServiceHighErrorRate on orders
+13:38:11   scenario 1: RIGHT. actions ['restart-service orders'], alerts {'ServiceHighErrorRate invoices': 75, 'ServiceHighErrorRate orders': 75}, users {'orders': {'bad_from_s': 3, 'good_again_s': 92, 'bad': '89 of 412'}, 'invoices': {'bad_from_s': 2, 'good_again_s': 91, 'bad': '80 of 411'}}, human told 1x  
+13:38:13   waiting: the healer's cooldown for orders
+13:46:51 scenario 6: latency on orders-79c6c7b978-72dwn and stuck on emails-798855d57c-hhxj2
+13:48:16   +89s alert ServiceHighLatency on invoices
+13:48:16   +89s alert ServiceHighLatency on orders
+13:50:52   +245s alert ServiceQueueStuck on emails
+13:51:48   +301s alert InfoInhibitor on emails
+13:52:47   scenario 6: RIGHT. actions ['restart-service orders', 'restart-worker-requeue emails'], alerts {'ServiceHighLatency invoices': 89, 'ServiceHighLatency orders': 89, 'ServiceQueueStuck emails': 245, 'InfoInhibitor emails': 301}, users {'orders': {'bad_from_s': 2, 'good_again_s': 103, 'bad': '57 of 572'}, 'invoices': {'bad_from_s': 2, 'good_again_s': 103, 'bad': '51 of 566'}}, human told 2x  
+13:52:50   waiting: the healer's cooldown for orders
+13:59:02 scenario 2: latency on orders-79c6c7b978-lbnt8
+14:00:31   +92s alert ServiceHighLatency on invoices
+14:00:31   +92s alert ServiceHighLatency on orders
+14:02:43   scenario 2: RIGHT. actions ['restart-service orders'], alerts {'ServiceHighLatency invoices': 92, 'ServiceHighLatency orders': 92}, users {'orders': {'bad_from_s': 3, 'good_again_s': 108, 'bad': '62 of 297'}, 'invoices': {'bad_from_s': 3, 'good_again_s': 107, 'bad': '53 of 290'}}, human told 1x  
+14:02:57   Launchpad has 0 replicas
+14:02:57   waiting: the healer's cooldown for orders
+14:10:55   waiting: the healer's hourly limit for orders
+14:36:30 scenario 12: errors on orders-79c6c7b978-xxb5n
+14:37:42   +75s alert ServiceHighErrorRate on invoices
+14:37:59   +91s alert ServiceHighErrorRate on orders
+14:40:11   scenario 12: RIGHT. actions ['restart-service orders'], alerts {'ServiceHighErrorRate invoices': 75, 'ServiceHighErrorRate orders': 91}, users {'orders': {'bad_from_s': 2, 'good_again_s': 109, 'bad': '102 of 444'}, 'invoices': {'bad_from_s': 2, 'good_again_s': 108, 'bad': '108 of 443'}}, human told 1x  
+14:41:38   Launchpad has 1 replicas

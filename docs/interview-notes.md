@@ -215,7 +215,9 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 
 **Likely questions**
 - Q: How good is it?
-  A: Before the improvements it was right in 3 of 10 scenarios. The runs after them are in `docs/results.md`.
+  A: Before the improvements it was right in 3 of 10 runs, after them in 27 of 30. Of the two unseen scenarios it got one right. All four misses had one cause, and repeated under fair conditions all four were right. I still publish 27 of 30. More important: before, it restarted a healthy service in 5 of 10 runs, after in none of 36.
+- Q: What was that one cause?
+  A: One scenario makes a repair fail on purpose. After that the healer leaves the service alone for an hour and calls a human. My test script didn't wait for that hour, so the next runs were refused. A test bug, but it showed a real limit: a different fault in that hour isn't repaired either. A better rule would remember which alert the fix didn't help against, or forget it once the service has been healthy for a while.
 - Q: What did the first version do wrong?
   A: Almost always the same thing. It looked at one alert at a time, so it also restarted the healthy `invoices` when only `orders` was broken. That used up its hourly limit, and then it couldn't repair `orders` when it mattered (scenario 9).
 - Q: Isn't a restart just hiding the problem?
@@ -230,6 +232,7 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 **Trade-offs and limits**
 - "Depends on" is declared by developers. If somebody forgets it, the healer restarts the wrong service, once.
 - It needs an alert first, and that takes over a minute. Healing is not instant.
+- After a repair that didn't help, the same fix is blocked on that service for an hour, also for a new and different fault.
 - It can restart, add a pod, put a stuck job back and stop a bad release. It can't repair a database.
 - Its changes live on a branch of Self-Heal and run beside the old healer, which still looks after its own demo.
 
