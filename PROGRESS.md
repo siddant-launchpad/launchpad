@@ -35,6 +35,9 @@ The healing measurement (Phase 6) is finished: 27 of 30, and 1 of 2 unseen (`doc
 - Each pull request gets its own copy with its own address, test data and a comment. Proof: `docs/evidence/phase7/`. Decision: ADR 10.
 - 215, 200 and 181 s until ready. Closing removes everything. Two at once, the third waits. The end after 24 hours was tested by moving the start time in the database.
 - A pull request's image is refused in the real service's namespace. `make policies`: 24 of 24.
+- **Run again the same day** (`preview-second-run.txt`): link after 193 s, ready after 220 s, everything gone 75 s after closing, policies 24 of 24.
+- **Open:** new pull requests of `orders` and `emails` get no comment, and previews of `orders` have no test data. Both services are older than previews. For `orders`, merging its pull request 1 fixes it. `emails` needs the comment step from the template.
+- `make policies` asks only 17 questions when no preview of `orders` runs.
 - Fixed: a preview said "failed" while its image was still being signed.
 
 ## Phase 6: healing (measured 2026-12-24, pull request in Self-Heal open to do)
