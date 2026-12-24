@@ -1,0 +1,18 @@
+# Lighthouse 13.9.1, accessibility only, 2026-12-24, on the public demo https://siddant-launchpad.github.io/launchpad/ (the same website, recorded data)
+page form score failed-audits heading
+/incidents desktop 100 [] /incidents
+/apps desktop 100 [] /apps
+/previews desktop 96 ['target-size'] /previews
+/services/orders/protection desktop 100 [] /services/orders/protection
+/services desktop 100 [] /services
+/create desktop 100 [] /create
+/runs/replay desktop 100 [] /runs/replay
+/incidents mobile 100 [] /incidents
+/apps mobile 100 [] /apps
+/previews mobile 96 ['target-size'] /previews
+/services/orders/protection mobile 100 [] /services/orders/protection
+/services mobile 100 [] /services
+/create mobile 100 [] /create
+/runs/replay mobile 100 [] /runs/replay
+/previews desktop 100 [] after the fix, local build of the demo
+/previews mobile 100 [] after the fix, local build of the demo

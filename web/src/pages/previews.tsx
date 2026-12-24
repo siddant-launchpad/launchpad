@@ -11,7 +11,7 @@ function Row({ of: p, now }: { of: api.Preview; now: number }) {
   const [tone, word] = STATES[p.state], name = `${p.service}, pull request ${p.number}`;
   return (
     <li className="event"><div><Status tone={tone}>{word}</Status></div>
-      <div className="min-w-0"><p><Go to={`/services/${p.service}`} className="font-medium underline underline-offset-4">{p.service}</Go> <a href={p.pull_request} target="_blank" rel="noopener" className="[overflow-wrap:anywhere] hover:underline">#{p.number} {p.title}</a></p>
+      <div className="min-w-0"><p><Go to={`/services/${p.service}`} className="inline-block py-1 font-medium underline underline-offset-4">{p.service}</Go> <a href={p.pull_request} target="_blank" rel="noopener" className="inline-block py-1 [overflow-wrap:anywhere] hover:underline">#{p.number} {p.title}</a></p>
         <p className="text-sm text-muted"><code>{p.commit.slice(0, 7)}</code> by {p.author}{p.ends_at && <>, ends in {duration(Date.parse(p.ends_at) - now).replace(/ \d+ s$/, "").replace(/^(\d+) min$/, (_, m) => (Number(m) >= 60 ? `${Math.floor(Number(m) / 60)} h` : `${m} min`))}</>}</p>
         {p.message && <p className="mt-1 text-muted [overflow-wrap:anywhere]">{p.message}</p>}{end.error && <p role="alert" className="mt-1"><Status tone="bad"><span className="whitespace-normal">{end.error.message}</span></Status></p>}</div>
       <div className="flex flex-wrap items-center gap-3">{p.url && p.state === "ready" && <a className="btn btn-main" href={p.url} target="_blank" rel="noopener" aria-label={`Open the preview of ${name}`}>Open <Icon name="out" /></a>}

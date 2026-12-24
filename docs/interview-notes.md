@@ -215,7 +215,7 @@ The big decisions, each with its price, are in [adr/](adr/). Read those first.
 
 **Likely questions**
 - Q: How good is it?
-  A: See `docs/results.md`: @@SCORE@@
+  A: Before the improvements it was right in 3 of 10 scenarios. The runs after them are in `docs/results.md`.
 - Q: What did the first version do wrong?
   A: Almost always the same thing. It looked at one alert at a time, so it also restarted the healthy `invoices` when only `orders` was broken. That used up its hourly limit, and then it couldn't repair `orders` when it mattered (scenario 9).
 - Q: Isn't a restart just hiding the problem?
