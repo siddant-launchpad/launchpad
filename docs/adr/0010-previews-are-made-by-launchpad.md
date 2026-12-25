@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-**The question:** Argo CD has a generator that creates one Application per open pull request. My brief names it. Why did I build this part myself?
+**The question:** Argo CD has a generator that creates one Application per open pull request. Why did I build this part myself?
 
 **Decision:** Launchpad's worker looks at the open pull requests of each service. For each one it writes a folder `previews/<service>-pr-<number>` into `launchpad-gitops`, and removes it again. An ordinary ApplicationSet turns every folder into an Application, with a namespace of its own.
 

@@ -84,7 +84,7 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | Accessibility (Lighthouse) | 100 on every page checked, after a fix on Previews ([output](docs/evidence/phase8/lighthouse.txt)) |
 | A release that crashes | Stopped, and the old version put back in Git. 0 of 691 requests failed ([output](docs/evidence/phase2/release-bad.txt)) |
 
-**What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. One refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Later, a service that had crashed was killed again by its own health check and came back minutes late. All three are fixed. In the healing tests, all four misses had one cause: after a repair that didn't help, the healer doesn't try that fix on the same service again for an hour. That limit is still there. [results.md](docs/results.md) explains it, and [PROGRESS.md](PROGRESS.md) has the details. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.
+**What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. One refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Later, a service that had crashed was killed again by its own health check and came back minutes late. All three are fixed. In the healing tests, all four misses had one cause: after a repair that didn't help, the healer doesn't try that fix on the same service again for an hour. That limit is still there. [results.md](docs/results.md) explains it. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.
 
 **Check it without my laptop.** The signature is public. This asks whether the running `orders` image was built by Launchpad's workflow. You only need Docker:
 
@@ -121,10 +121,9 @@ make e2e
 ## Not done yet
 
 - **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one used to restart a healthy neighbour ([seen again on 2026-12-24](docs/evidence/phase6/self-heal-merged.txt)). Since [a fix the same day](https://github.com/siddanthosalli99/Self-Heal/pull/2) it leaves the demo's `frontend` alone while only the `api` is broken (one live run for each of two faults).
-- **The video.**
 - **Setting it all up on a second computer.** Nobody has tried that.
 
-## Honest limits
+## Limitations
 
 - **One laptop, one node, at most three services.** Nothing here shows how it behaves at scale.
 - **No HTTPS,** because it never leaves the laptop. Sign-in works only at `launchpad.localhost`.
@@ -163,8 +162,5 @@ curl -s -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/se
 - [docs/adr/](docs/adr/): ten decisions with their price, starting with [why not Backstage](docs/adr/0001-own-portal-instead-of-backstage.md)
 - [docs/results.md](docs/results.md): the healing score, with every miss explained
 - [docs/threat-model.md](docs/threat-model.md): what an attacker could do with a stolen session, a bad repo or a poisoned log line
-- [PROGRESS.md](PROGRESS.md): what was done in each phase, the decisions, and what went wrong
-- [docs/interview-notes.md](docs/interview-notes.md): the ideas in plain words, with questions and answers
-- [docs/video-script.md](docs/video-script.md): the script of the demo video
 - [docs/design.md](docs/design.md): the design of the website
 - [docs/evidence/](docs/evidence/): the raw output behind the numbers

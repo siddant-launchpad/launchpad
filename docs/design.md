@@ -1,6 +1,6 @@
 # Design
 
-**Status: approved 2026-12-23, open to changes later.** Clickable mockup: `docs/design/mockup.html` (open it in a browser). It is a drawing with sample data, not the real app.
+Clickable mockup: `docs/design/mockup.html` (open it in a browser). It is a drawing with sample data, not the real app.
 
 ## Inspiration
 
@@ -58,7 +58,7 @@ A status is always a shape, a word and a colour, never colour alone.
 - **Mouse:** opens on hover, and stays open while the pointer moves from the item to the panel.
 - **Keyboard:** Enter or Down opens it, arrows move, Esc closes it and returns the focus.
 - **Phone:** one Menu button with the same items, each with its explanation.
-- A menu item appears only when its page works. Security came in Phase 4, the service map in Phase 5, both under Services. Incidents and Other apps in Phase 6, Previews in Phase 7.
+- A menu item appears only when its page works.
 
 ## Screens
 

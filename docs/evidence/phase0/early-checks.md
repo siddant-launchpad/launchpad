@@ -1,4 +1,4 @@
-# Early checks (CLAUDE.md section 5)
+# Early checks
 
 2026-12-23. "Docs" means read in the official documentation. "Live" means seen working on our own setup.
 

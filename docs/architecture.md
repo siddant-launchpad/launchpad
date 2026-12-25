@@ -1,6 +1,6 @@
 # Architecture
 
-How Launchpad works today (Phases 0 to 8). Why it is built this way is in [adr/](adr/), one short file per decision.
+How Launchpad works today. Why it is built this way is in [adr/](adr/), one short file per decision.
 
 ## The parts
 

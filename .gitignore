@@ -21,6 +21,4 @@ node_modules/
 dist/
 dist-demo/
 
-# Claude Code local settings
-.claude/settings.local.json
 test-results/

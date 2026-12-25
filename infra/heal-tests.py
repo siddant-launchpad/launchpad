@@ -277,7 +277,7 @@ def gitops(service, change, message):
     text = change(path.read_text())
     if text != path.read_text():
         path.write_text(text)
-        run("git", "-C", str(GITOPS), "commit", "-qam", f"{service}: {message}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+        run("git", "-C", str(GITOPS), "commit", "-qam", f"{service}: {message}")
         run("git", "-C", str(GITOPS), "push", "-q")
 
 
@@ -462,7 +462,7 @@ def launchpad(replicas):
     text = path.read_text()
     path.write_text(re.sub(r"^  replicas: \d+$", f"  replicas: {replicas}", text, flags=re.M))
     if path.read_text() != text:
-        run("git", "-C", str(GITOPS), "commit", "-qam", f"Launchpad: {replicas} replicas (healing test)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+        run("git", "-C", str(GITOPS), "commit", "-qam", f"Launchpad: {replicas} replicas (healing test)")
         run("git", "-C", str(GITOPS), "push", "-q")
     for _ in range(120):
         found = json.loads(k("-n", "launchpad", "get", "deploy", "api", "worker", "-o", "json"))["items"]

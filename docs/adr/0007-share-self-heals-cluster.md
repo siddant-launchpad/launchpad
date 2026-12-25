@@ -8,7 +8,7 @@
 
 **Why**
 - 16 GB of memory isn't enough for two clusters with two monitoring stacks.
-- Self-healing (Phase 6) has to reach the services. Self-Heal can only control Rollouts, so services are Rollouts from day one, and get canary releases with it.
+- Self-healing has to reach the services. Self-Heal can only control Rollouts, so services are Rollouts from day one, and get canary releases with it.
 
 **The price**
 - `make stop` stops both projects.

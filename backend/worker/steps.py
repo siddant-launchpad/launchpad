@@ -130,7 +130,7 @@ def image(job):
     digest = job.data.get("digest") or outside.image_digest(job.name, job.data["commit"])
     if digest is None:
         raise NotYet("The image isn't in the registry, or isn't public", 10)
-    if not DIGEST.fullmatch(digest):   # an empty digest in GitOps stopped a release in Phase 1
+    if not DIGEST.fullmatch(digest):   # an empty digest in GitOps once stopped a release
         raise RuntimeError("The registry gave no usable digest")
     outside.verify_signature(job.name, digest, job.data["commit"])
     return {"digest": digest}
