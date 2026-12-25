@@ -19,7 +19,6 @@ Recording takes about 15 minutes. At each wait, click **Pause Recording** in OBS
 2. **Sign in** at http://launchpad.localhost with **Sign in with GitHub**. The top right must show your name and **Admin**. The login lasts 7 days.
 3. **Free a place.** Launchpad allows three services, and all three places are taken. Open http://launchpad.localhost/services/ratings/settings, type `ratings`, click **Delete ratings**.
    - This can't be undone: its repo is archived, and the name can't be used again. It has no stored data.
-   - The form only notices a used name after you click Create. So don't type `ratings` in the video.
    - Don't delete `orders` or `invoices`. Scenes 3 to 5 need them.
 4. **Rehearse scene 5 once**, then wait. The healer rests 10 minutes after each repair of a service, and repairs it at most three times an hour.
 
