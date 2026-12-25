@@ -126,6 +126,22 @@ def test_the_form_can_ask_about_a_name(world):
     assert "already" in ask("orders")
 
 
+def test_the_form_refuses_the_name_of_a_deleted_service(world):
+    from tests.test_create import client, create
+    ask = lambda: client.get("/api/names", params={"name": "orders"}).json()["problem"]  # noqa: E731
+    world.build = "failure"
+    create()
+    work()
+    assert ask() is None   # undone, and nothing holds the name
+    world.build = "success"
+    create()
+    work()
+    client.request("DELETE", "/api/services/orders", json={"confirm": "orders"})
+    work()
+    assert client.get("/api/services/orders").status_code == 404
+    assert "deleted service" in ask()
+
+
 def test_the_owner_of_an_old_service_is_not_a_person(world):
     with Session.begin() as s:
         s.add(Service(name="old", template="python-api", postgres=False, valkey=False, owner="admin", status="live"))

@@ -215,7 +215,10 @@ def check_name(name: str, _: Viewer):
     """Why this name can't be used, or null. For the form: creating checks it all again."""
     with Session() as s:
         taken = s.scalar(select(Service.id).where(Service.name == name, Service.status != "gone"))
-    return {"problem": names.problem(name) or (f"There is already a service named {name}." if taken else None)}
+        # Its archived repo and its images still hold the name. A launch that was undone has no delete run
+        deleted = s.scalar(select(Run.id).join(Run.service).where(Service.name == name, Run.kind == "delete").limit(1))
+    return {"problem": names.problem(name) or (f"There is already a service named {name}." if taken else
+            f"A deleted service was named {name}. Its repo and images keep the name: choose another." if deleted else None)}
 
 
 @app.post("/api/services", status_code=202)

@@ -71,8 +71,8 @@ def ask(n, case, namespace="svc-orders"):
 def main():
     here = subprocess.run([*KUBECTL, "get", "ns", "-l", "launchpad/service=preview,launchpad/name=orders", "-o", "jsonpath={.items[*].metadata.name}"],
                           check=True, capture_output=True, text=True).stdout.split()
-    questions = [(c, "svc-orders") for c in cases(live_image("orders"), live_image("emails"))]
-    questions += [(c, here[0]) for c in in_preview(PULL_REQUEST, live_image("emails"))] if here else []
+    questions = [(c, "svc-orders") for c in cases(live_image("orders"), live_image("invoices"))]
+    questions += [(c, here[0]) for c in in_preview(PULL_REQUEST, live_image("invoices"))] if here else []
     with ThreadPoolExecutor(4) as pool:   # a few at a time, or the checks slow each other down
         results = list(pool.map(lambda q: ask(q[0], *q[1]), enumerate(questions)))
     for ok, name, answer in results:
