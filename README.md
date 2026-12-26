@@ -168,3 +168,7 @@ curl -s -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/se
 - [docs/threat-model.md](docs/threat-model.md): what an attacker could do with a stolen session, a bad repo or a poisoned log line
 - [docs/design.md](docs/design.md): the design of the website
 - [docs/evidence/](docs/evidence/): the raw output behind the numbers
+
+## License
+
+[MIT](LICENSE)
