@@ -1,6 +1,6 @@
 # Healing contract
 
-What a healer may rely on, for any app. The healer is [Self-Heal](https://github.com/siddanthosalli99/Self-Heal)'s engine, on its branch `launchpad-healing`.
+What a healer may rely on, for any app. The healer is [Self-Heal](https://github.com/siddanthosalli99/Self-Heal)'s engine.
 
 ## Alerts
 

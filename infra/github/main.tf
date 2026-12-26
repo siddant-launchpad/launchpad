@@ -18,6 +18,8 @@ locals {
   repos = {
     launchpad = {
       description = "Internal developer platform: launch a secure, monitored service from one form"
+      homepage    = "https://siddant-launchpad.github.io/launchpad/"
+      topics      = ["argocd", "cosign", "devops", "fastapi", "gitops", "internal-developer-platform", "kubernetes", "kyverno", "platform-engineering", "react", "supply-chain-security"]
       actions     = true
     }
     launchpad-gitops = {
@@ -28,10 +30,12 @@ locals {
 }
 
 resource "github_repository" "this" {
-  for_each    = local.repos
-  name        = each.key
-  description = each.value.description
-  visibility  = "public" # public repos get free Actions minutes and rulesets
+  for_each     = local.repos
+  name         = each.key
+  description  = each.value.description
+  homepage_url = try(each.value.homepage, null)
+  topics       = try(each.value.topics, null)
+  visibility   = "public" # public repos get free Actions minutes and rulesets
 
   has_issues             = true
   has_projects           = false

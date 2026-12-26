@@ -12,7 +12,7 @@ How Launchpad works today. Why it is built this way is in [adr/](adr/), one shor
 | Shared workflow (`.github/workflows/service.yml`) | Tests, builds, scans, pushes, lists the packages, signs | Runs on GitHub, called by each service's repo |
 | [launchpad-gitops](https://github.com/siddant-launchpad/launchpad-gitops) | What should run in the cluster | Written by the worker and by me |
 | Argo CD, Argo Rollouts | Make the cluster match that repo, step by step | Launchpad's project can't deploy into Self-Heal's namespaces |
-| Healer ([Self-Heal](https://github.com/siddanthosalli99/Self-Heal), branch `launchpad-healing`) | Repairs protected services | Rights only in the namespace of a protected service. Works without Launchpad |
+| Healer ([Self-Heal](https://github.com/siddanthosalli99/Self-Heal)) | Repairs protected services | Rights only in the namespace of a protected service. Works without Launchpad |
 | Kyverno | Refuses pods and Rollouts that break the rules | Asked only for namespaces with the label `launchpad/service: "true"` |
 
 Argo CD, Argo Rollouts, Prometheus, Loki, Grafana and Sealed Secrets belong to [Self-Heal](https://github.com/siddanthosalli99/Self-Heal). Launchpad uses them and doesn't manage them.
