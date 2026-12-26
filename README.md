@@ -6,9 +6,13 @@
 
 *A real launch, recorded on 24 December 2026. Every light on this page is a real step, and the page survives a refresh.*
 
+<a href="https://youtu.be/jIGNHfFhl0s"><img src="docs/images/video.png" width="640" alt="Watch the Launchpad video on YouTube"></a>
+
+**[▶ Watch the video](https://youtu.be/jIGNHfFhl0s)**: a real recording, from the form to a live service, an unsigned image refused, and a broken service repaired. No voice, only captions.
+
 **[Try the demo](https://siddant-launchpad.github.io/launchpad/)**: the real website with recorded data. Nothing to install, and nothing in it is live.
 
-You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign. Every pull request gets its own temporary copy, and one switch lets my first project, [Self-Heal](https://github.com/siddanthosalli99/Self-Heal), repair the service when it breaks.
+You name the service and press Create. Launchpad makes a GitHub repo with starter code and tests. GitHub Actions tests, builds, scans and signs the image, and Argo CD deploys it. After that, every push to `main` is a release. The cluster itself refuses any image the pipeline didn't sign. Every pull request gets its own temporary copy, and one switch lets my first project, [Self-Heal](https://github.com/siddanthosalli99/Self-Heal) ([video](https://youtu.be/EfQffGkd3yE)), repair the service when it breaks.
 
 **Status:** everything described here is built and runs on my laptop. What is still open is under [Not done yet](#not-done-yet).
 
