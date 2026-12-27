@@ -76,6 +76,16 @@ def test_jobs_left_by_a_dead_pod_run_first(queue, monkeypatch):
     assert seen == [1, 2]
 
 
+@pytest.mark.parametrize("bad", [b"not json", b"42", b'{"order": 1}', b'{"id": "1", "attempt": "x", "data": {}}'])
+def test_a_job_that_cannot_be_read_is_set_aside(queue, monkeypatch, bad):
+    # The exception ended the thread. After a restart the same job came first again.
+    seen = []
+    monkeypatch.setattr(main, "handle", seen.append)
+    queue.lists["jobs"] = [json.dumps({"id": "2", "attempt": 1, "data": {"n": 2}}), bad]   # the right end goes first
+    main.work()
+    assert seen == [{"n": 2}] and queue.lists == {"jobs": [], "processing": [], "failed": [bad]}
+
+
 def test_valkey_down_is_a_503(monkeypatch):
     def down(*_):
         raise redis.ConnectionError
