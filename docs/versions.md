@@ -6,6 +6,7 @@ Recorded 2026-12-23. Tools shared with Self-Heal follow its `docs/versions.md` (
 |---|---|---|
 | Terraform | 1.16.x (1.16.1 used) | `infra/github/main.tf` |
 | Terraform provider `integrations/github` | 6.13.0 | `infra/github/main.tf`, checksums in `.terraform.lock.hcl` |
+| Terraform provider `hashicorp/aws` | 6.75.0, the same as Self-Heal | `infra/aws/main.tf`, checksums in `.terraform.lock.hcl` |
 | Gateway API definitions | v1.7.0, standard channel, sha256 `4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1` | copied into `launchpad-gitops/platform/gateway-api/` |
 | Traefik chart | 43.3.1 | `launchpad-gitops/apps/traefik.yaml` |
 | Traefik | v3.8.3 `sha256:1b619d8d…` | same file |

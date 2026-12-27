@@ -19,6 +19,10 @@ class GitHubError(Exception):
         self.status = status
 
 
+def branch(repo):
+    return config.GITOPS_BRANCH if repo == config.GITOPS_REPO else "main"
+
+
 class GitHub:
     def __init__(self, transport=None):
         self.http = httpx.Client(base_url="https://api.github.com", timeout=20, transport=transport, follow_redirects=True,
@@ -101,21 +105,21 @@ class GitHub:
         return self.get(f"/repos/{config.ORG}/{name}")
 
     def head(self, repo):
-        return self.call("GET", f"/repos/{config.ORG}/{repo}/git/ref/heads/main")["object"]["sha"]
+        return self.call("GET", f"/repos/{config.ORG}/{repo}/git/ref/heads/{branch(repo)}")["object"]["sha"]
 
     def read(self, repo, path, commit):
         found = self.get(f"/repos/{config.ORG}/{repo}/contents/{path}?ref={commit}")
         return base64.b64decode(found["content"]).decode() if found else None
 
     def commit(self, repo, parent, files, message):
-        """One commit on main with all the files; None deletes one. Refused if main has moved on since `parent`."""
+        """One commit on the repo's branch with all the files; None deletes one. Refused if it has moved on since `parent`."""
         base = f"/repos/{config.ORG}/{repo}/git"
         tree = [{"path": path, "mode": "100644", "type": "blob"} | ({"sha": None} if text is None else {"content": text})
                 for path, text in files.items()]
         base_tree = self.call("GET", f"{base}/commits/{parent}")["tree"]["sha"]
         new_tree = self.call("POST", f"{base}/trees", {"base_tree": base_tree, "tree": tree})["sha"]
         sha = self.call("POST", f"{base}/commits", {"message": message, "tree": new_tree, "parents": [parent]})["sha"]
-        self.call("PATCH", f"{base}/refs/heads/main", {"sha": sha, "force": False})
+        self.call("PATCH", f"{base}/refs/heads/{branch(repo)}", {"sha": sha, "force": False})
         return sha
 
     def jobs(self, repo, build_id):

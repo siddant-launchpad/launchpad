@@ -1,4 +1,6 @@
 {{- $name := .Release.Name }}
+{{- $address := $name }}
+{{- with .Values.preview }}{{ $address = printf "%s-pr-%v" $name . }}{{ end }}
 {{- $healing := and .Values.healing.enabled (not .Values.preview) }}
 {{- if not (has .Values.kind (list "api" "worker")) }}{{ fail "kind must be api or worker" }}{{ end }}
 {{- if not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.image.digest) }}{{ fail "image.digest must be sha256:<64 hex characters>" }}{{ end }}
@@ -126,9 +128,12 @@ metadata:
   labels: {{- include "labels" . | nindent 4 }}
 spec:
   parentRefs: [{ group: gateway.networking.k8s.io, kind: Gateway, name: traefik-gateway, namespace: traefik }]
-  hostnames: [{{ $name }}{{ with .Values.preview }}-pr-{{ . }}{{ end }}.localhost]
+  hostnames: [{{ .Values.host | default (printf "%s.localhost" $address) }}]
   rules:
-    - matches: [{ path: { type: PathPrefix, value: / } }]
+    - matches: [{ path: { type: PathPrefix, value: /{{ if .Values.host }}{{ $address }}{{ end }} } }]
+      {{- if .Values.host }}
+      filters: [{ type: URLRewrite, urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: / } } }]
+      {{- end }}
       backendRefs: [{ group: "", kind: Service, name: {{ $name }}, port: 8000, weight: 1 }]
 {{- end }}
 {{- if not .Values.preview }}

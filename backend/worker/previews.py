@@ -42,7 +42,7 @@ def watch_previews():
 def sweep():
     """Take away folders that no preview knows. They appear if Launchpad stops right after a commit."""
     base = f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents"
-    found = {entry["name"] for entry in gh.poll(f"{base}/previews?ref=main") or [] if entry["type"] == "dir"}
+    found = {entry["name"] for entry in gh.poll(f"{base}/previews?ref={config.GITOPS_BRANCH}") or [] if entry["type"] == "dir"}
     with Session() as s:
         known = {f"{p.service.name}-pr-{p.number}" for p in s.scalars(select(Preview).where(Preview.digest.is_not(None)))}
     for name in found - known:

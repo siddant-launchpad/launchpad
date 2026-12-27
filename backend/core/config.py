@@ -4,6 +4,7 @@ from pathlib import Path
 
 ORG = "siddant-launchpad"
 GITOPS_REPO = "launchpad-gitops"
+GITOPS_BRANCH = os.getenv("GITOPS_BRANCH", "main")   # each cluster has its own, so two Launchpads never undo each other's work
 MAIN = "refs/heads/main"
 # The only identity allowed to sign images: the shared build workflow
 SIGNER = f"https://github.com/{ORG}/launchpad/.github/workflows/service.yml@{MAIN}"
@@ -15,6 +16,7 @@ MAX_PREVIEWS = int(os.getenv("MAX_PREVIEWS", "2"))   # RAM again
 PREVIEW_HOURS = 24
 
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://launchpad.localhost")
+SERVICE_URL = os.getenv("SERVICE_URL", "http://{}.localhost")   # {}: the service, or <service>-pr-<number>
 WEB = Path(os.getenv("WEB", Path(__file__).parents[2] / "web/dist"))   # the built website
 SESSION_DAYS = 7
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "Iv23liC1dVhtxdPg7oDY")   # public: it is in the sign-in link

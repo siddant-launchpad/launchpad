@@ -122,7 +122,7 @@ def show_service(s, v, user):
             "status": v.status, "commit": v.commit, "digest": v.digest, "created_at": v.created_at,
             "security": scorecard(v), "failed_build": v.failed_build, "depends_on": v.depends_on, "alerts": v.alerts,
             "protection": protection(v),
-            "url": f"http://{v.name}.localhost" if v.template == "python-api" else None,
+            "url": config.SERVICE_URL.format(v.name) if v.template == "python-api" else None,
             "repo": f"https://github.com/{config.ORG}/{v.name}", "latest_run": latest and show_run(latest)}
 
 
@@ -369,7 +369,8 @@ def list_previews(user: Viewer):
         return [{"service": p.service.name, "number": p.number, "title": p.title, "author": p.author, "commit": p.commit,
                  "state": p.state, "message": p.message, "created_at": p.created_at, "ready_at": p.ready_at,
                  "ends_at": p.created_at + timedelta(hours=config.PREVIEW_HOURS) if p.digest else None,
-                 "url": f"http://{p.service.name}-pr-{p.number}.localhost" if p.service.template == "python-api" else None,
+                 "url": config.SERVICE_URL.format(f"{p.service.name}-pr-{p.number}")
+                        if p.service.template == "python-api" else None,
                  "pull_request": f"https://github.com/{config.ORG}/{p.service.name}/pull/{p.number}",
                  "may_end": user.may_manage(p.service) and p.state != "ended"} for p in found]
 

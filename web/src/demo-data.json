@@ -5,6 +5,7 @@
    "login": "visitor",
    "role": "admin",
    "max_services": 4,
+   "service_url": "http://{}.localhost",
    "org": "siddant-launchpad"
   },
   "/services": [

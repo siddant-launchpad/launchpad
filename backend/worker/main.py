@@ -108,8 +108,9 @@ def watch_apps():
 def enrolments():
     """{(namespace, name): the enrolment} from the GitOps repo."""
     base = f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents"
-    listing = gh.poll(f"{base}/enrolments?ref=main") or []
-    files = [yaml.safe_load(base64.b64decode(gh.poll(f"{base}/{entry['path']}?ref=main")["content"])) for entry in listing]
+    listing = gh.poll(f"{base}/enrolments?ref={config.GITOPS_BRANCH}") or []
+    files = [yaml.safe_load(base64.b64decode(gh.poll(f"{base}/{entry['path']}?ref={config.GITOPS_BRANCH}")["content"]))
+             for entry in listing]
     return {(f["namespace"], f["name"]): f for f in files}
 
 
@@ -163,11 +164,11 @@ def watch_supply_chain():
 
 def adopt():
     """Add services that are in the GitOps repo but not in the database: made by hand, or the database was lost."""
-    listing = gh.get(f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents/services") or []
+    listing = gh.get(f"/repos/{config.ORG}/{config.GITOPS_REPO}/contents/services?ref={config.GITOPS_BRANCH}") or []
     with Session.begin() as s:
         known = {v.name for v in engine.services(s, "creating", "live", "deleting", "stuck")}
         for name in {entry["name"] for entry in listing if entry["type"] == "dir"} - known:
-            values = yaml.safe_load(gh.read(config.GITOPS_REPO, folder(name, "values.yaml"), "main"))
+            values = yaml.safe_load(gh.read(config.GITOPS_REPO, folder(name, "values.yaml"), config.GITOPS_BRANCH))
             repo = gh.repo(name)
             builds = gh.builds(name, "branch=main&status=success&per_page=1")
             s.add(Service(name=name, template=f"python-{values['kind']}", owner="admin", status="live",

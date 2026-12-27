@@ -124,13 +124,14 @@ make e2e
 
 ## Not done yet
 
+- **Running on AWS.** The code for it is ready and tested without AWS, but nothing is deployed there ([how, and what isn't tested](docs/aws.md)).
 - **Two copies of the healer run side by side:** one for Self-Heal's own demo, one for Launchpad's services. In the second one the AI adviser is off, and the fixed rules decide alone. The first one used to restart a healthy neighbour ([seen again on 2026-12-24](docs/evidence/phase6/self-heal-merged.txt)). Since [a fix the same day](https://github.com/siddanthosalli99/Self-Heal/pull/2) it leaves the demo's `frontend` alone while only the `api` is broken (one live run for each of two faults).
 - **Setting it all up on a second computer.** Nobody has tried that.
 
 ## Limitations
 
 - **One laptop, one node, at most three services.** Nothing here shows how it behaves at scale.
-- **No HTTPS,** because it never leaves the laptop. Sign-in works only at `launchpad.localhost`.
+- **No HTTPS on the laptop.** Sign-in works only at `launchpad.localhost`.
 - **Two templates,** both Python: an API and a background worker.
 - **A signature proves where an image comes from, not that its code is good.** The scan stops critical holes that have a fix, on the day of the build.
 - **Whoever can change the GitOps repo or the shared workflow can change the rules.** A team should require a second person's review there.
@@ -162,6 +163,7 @@ curl -s -H @$HOME/.config/launchpad/api-header http://launchpad.localhost/api/se
 
 ## More
 
+- [docs/aws.md](docs/aws.md): how to put it on AWS
 - [docs/architecture.md](docs/architecture.md): the parts, a launch step by step, and who is trusted with what
 - [docs/adr/](docs/adr/): ten decisions with their price, starting with [why not Backstage](docs/adr/0001-own-portal-instead-of-backstage.md)
 - [docs/results.md](docs/results.md): the healing score, with every miss explained

@@ -42,7 +42,7 @@ def check(job):
         raise Permanent(f"A GitHub repo named {name} already exists. Launchpad didn't touch it.")
     if outside.image_exists(name):
         raise Permanent(f"An image named {name} was published before, and GitHub would refuse a new repo's uploads to it.")
-    if gh.read(config.GITOPS_REPO, folder(name, "values.yaml"), "main") is not None:
+    if gh.read(config.GITOPS_REPO, folder(name, "values.yaml"), config.GITOPS_BRANCH) is not None:
         raise Permanent(f"The GitOps repo already has a service named {name}.")
     if outside.cluster(f"/api/v1/namespaces/svc-{name}") is not None:
         raise Permanent(f"The cluster already has a namespace named svc-{name}.")
@@ -74,6 +74,11 @@ def code(job):
     with tempfile.TemporaryDirectory() as made:
         subprocess.run([config.TEMPLATES / "render.sh", job.template, job.name, made], check=True, timeout=30)
         files = {str(p.relative_to(made)): p.read_text() for p in sorted(Path(made).rglob("*")) if p.is_file()}
+    # The comment under a pull request names this Launchpad's addresses, and the template has the laptop's
+    here = {"http://launchpad.localhost": config.PUBLIC_URL,
+            "http://$SERVICE-pr-$PR.localhost": config.SERVICE_URL.format("$SERVICE-pr-$PR")}
+    for laptop, address in here.items():
+        files[".github/workflows/build.yml"] = files[".github/workflows/build.yml"].replace(laptop, address)
     message = f"Starter code from the {job.template} template\n\n{signed_by(job)}"
     return {"commit": gh.commit(job.name, commits[0]["sha"], files, message)}
 
@@ -243,7 +248,7 @@ def with_token(job):
     """The service's sealed secret, with the token added. Other passwords in it stay as they are: nobody can read them."""
     path = folder(job.name, "sealed-secret.yaml")
     sealed = yaml.safe_load(outside.seal(job.name, {"faults-token": faults_token(job.name)}))
-    if old := gh.read(config.GITOPS_REPO, path, "main"):
+    if old := gh.read(config.GITOPS_REPO, path, config.GITOPS_BRANCH):
         old = yaml.safe_load(old)
         old["spec"]["encryptedData"] |= sealed["spec"]["encryptedData"]
         sealed = old

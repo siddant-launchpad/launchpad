@@ -30,4 +30,4 @@ jobs:
           - Its page: http://launchpad.localhost/previews
           - Its address, for an API: http://$SERVICE-pr-$PR.localhost
 
-          Both work on the computer that runs Launchpad. The preview goes away when this pull request is closed, or after 24 hours."
+          An address that ends in .localhost works only on the computer that runs Launchpad. The preview goes away when this pull request is closed, or after 24 hours."

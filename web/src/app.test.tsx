@@ -16,7 +16,7 @@ import { ServicePage } from "./pages/service";
 import { Services } from "./pages/services";
 import { Shell } from "./shell";
 
-const ME: Me = { login: "riya", role: "developer", max_services: 3, org: "org" };
+const ME: Me = { login: "riya", role: "developer", max_services: 3, org: "org", service_url: "http://{}.localhost" };
 const RUN: Run = {
   id: "r1", service: "orders", kind: "create", status: "succeeded", actor: "riya", error: null, leftovers: [], data: {}, parts: [],
   created_at: "2026-12-23T10:00:00Z", finished_at: "2026-12-23T10:02:43Z",

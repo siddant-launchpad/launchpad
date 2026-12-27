@@ -5,7 +5,8 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web test-db e2e policies login-secret prefetch grafana stop
+.PHONY: up status test templates chart backend web test-db e2e policies login-secret prefetch grafana stop \
+  cloud-test cloud-init cloud-up cloud-gitops cloud-start cloud-status cloud-down
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \
@@ -25,7 +26,7 @@ status: ## Apps (Self-Heal's too), pods that are not running, free RAM and the w
 	@awk '/MemAvailable/ {printf "RAM available: %.1f GB%s\n", $$2/1048576, ($$2 < 3145728 ? "  <- below the 3 GB floor" : "")}' /proc/meminfo
 	@curl -sS -m 5 -o /dev/null -w '$(URL): HTTP %{http_code}\n' $(URL) || true
 
-test: templates chart backend web ## All offline checks
+test: templates chart backend web cloud-test ## All offline checks
 	terraform fmt -check -recursive infra
 	terraform -chdir=infra/github init -backend=false -input=false >/dev/null
 	terraform -chdir=infra/github validate
@@ -45,6 +46,7 @@ chart: ## Lint and render the service chart for both kinds
 	@set -e; for k in api worker; do helm lint --strict charts/service -f charts/service/ci/$$k.yaml; \
 	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml >/dev/null; \
 	  helm template demo charts/service -n pre-demo-7 -f charts/service/ci/$$k.yaml --set preview=7 >/dev/null; \
+	  helm template demo charts/service -n svc-demo -f charts/service/ci/$$k.yaml --set host=services.test >/dev/null; \
 	  helm lint --strict charts/enrolment --set namespace=demo,name=app,kind=$$k,level=auto; done
 
 backend/.venv/ready: backend/requirements.txt backend/requirements-dev.txt
@@ -97,3 +99,36 @@ grafana: ## Open Self-Heal's Grafana on http://localhost:3000 until Ctrl+C. Ever
 
 stop: ## Pause the whole cluster to free RAM. This pauses Self-Heal too. Data is kept; `make up` resumes
 	docker stop $(NODE)
+
+# ---- AWS, on Self-Heal's node there. Read docs/aws.md first: the order matters ----
+TF_CLOUD := terraform -chdir=infra/aws
+CLOUD_K  := kubectl --kubeconfig $(HOME)/.kube/self-heal-cloud.yaml --context self-heal-cloud
+
+# Own data dir: after `cloud-up`, .terraform remembers the S3 backend and init would sign in to AWS
+cloud-test: export TF_DATA_DIR := .terraform/offline
+cloud-test: ## Check the AWS code offline (creates nothing, needs no AWS account)
+	$(TF_CLOUD) init -backend=false -input=false >/dev/null
+	$(TF_CLOUD) validate
+	$(TF_CLOUD) test
+
+cloud-init:
+	acct=$$(aws sts get-caller-identity --query Account --output text) && \
+	  $(TF_CLOUD) init -input=false -reconfigure -backend-config="bucket=self-heal-tfstate-$$acct"
+
+cloud-up: cloud-init ## Create the two HTTPS addresses on AWS (shows the plan and asks first)
+	$(TF_CLOUD) apply
+
+cloud-gitops: ## Write what AWS runs to the branch `aws` of launchpad-gitops (shows the change and asks first). Also for updates
+	hosts=$$($(TF_CLOUD) output -json hosts) && \
+	  python3 infra/cloud-gitops.py $$(jq -r .launchpad <<<"$$hosts") $$(jq -r .services <<<"$$hosts")
+
+cloud-start: ## Hand Launchpad to Argo CD on AWS. Needs the tunnel: `make cloud-connect` in Self-Heal
+	sed '/launchpad-gitops\.git/{n;s/targetRevision: main/targetRevision: aws/}' infra/argocd/bootstrap.yaml | $(CLOUD_K) apply -f -
+
+cloud-status: ## Apps and pods that are not running on AWS, and the website
+	@$(CLOUD_K) -n argocd get applications -o custom-columns=APP:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status
+	@echo; $(CLOUD_K) get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
+	@url=https://$$($(TF_CLOUD) output -json hosts | jq -r .launchpad); curl -sS -m 10 -o /dev/null -w "$$url: HTTP %{http_code}\n" $$url
+
+cloud-down: cloud-init ## Delete the two addresses (asks first). Always before Self-Heal's own `make cloud-down`
+	$(TF_CLOUD) destroy

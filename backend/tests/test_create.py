@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
-from core import outside
+from core import config, outside
 from core.db import Session, Step
 from core.errors import Permanent
 from tests.pretend import Killed, run_of, work
@@ -75,6 +75,23 @@ def test_from_nothing_to_live(world):
     run_id = create()
     work()
     assert_live_once(world, run_of(run_id))
+
+
+def test_a_second_cluster_has_its_own_branch_and_addresses(world, monkeypatch):
+    """The pretend GitHub refuses every read and write on another branch of the GitOps repo."""
+    monkeypatch.setattr(config, "GITOPS_BRANCH", "aws")
+    monkeypatch.setattr(config, "SERVICE_URL", "https://services.test/{}")
+    monkeypatch.setattr(config, "PUBLIC_URL", "https://launchpad.test")
+    run_id = create()
+    work()
+    assert_live_once(world, run_of(run_id))
+    assert client.get("/api/services/orders").json()["url"] == "https://services.test/orders"
+    comment = world.content("orders")[".github/workflows/build.yml"]
+    assert "https://launchpad.test/previews" in comment and "https://services.test/$SERVICE-pr-$PR\n" in comment
+    assert client.get("/api/auth/me").json()["service_url"] == "https://services.test/{}"
+    assert client.request("DELETE", "/api/services/orders", json={"confirm": "orders"}).status_code == 202
+    work()
+    assert not folder(world)
 
 
 @both

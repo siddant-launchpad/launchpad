@@ -131,4 +131,5 @@ def logout(request: Request, _: Viewer):
 
 @router.get("/me")
 def me(user: Viewer):
-    return {"login": user.login, "role": user.role, "max_services": config.MAX_SERVICES, "org": config.ORG}
+    return {"login": user.login, "role": user.role, "max_services": config.MAX_SERVICES, "org": config.ORG,
+            "service_url": config.SERVICE_URL}

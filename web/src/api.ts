@@ -38,7 +38,7 @@ export type Chart = { title: string; unit: "per second" | "share" | "seconds" | 
 export type Metrics = { times: number[]; charts: Chart[]; goal: { objective: number | null; left: number | null } };
 export type Line = { id: string; at: number; pod: string; level: string | null; message: string; more: Record<string, unknown> };
 export type Activity = { id: number; at: string; actor: string; action: string; service: string; detail: { error?: string | null; leftovers?: Run["leftovers"]; run?: string } };
-export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string };
+export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string; /** {} is the name */ service_url: string };
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }

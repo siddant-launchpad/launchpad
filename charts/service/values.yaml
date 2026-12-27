@@ -8,6 +8,8 @@ image:
 preview: 0                # the number of a pull request: a temporary copy with its own address and its own empty stores.
                           # No alerts, no healing, no canary, and other services can't be reached
 
+host: ""                  # one address for all services, with the name as the path: https://<host>/<name>. Empty: http://<name>.localhost
+
 dependsOn: []             # names of other services this one calls, for the service map and the healer
 
 replicas: 1

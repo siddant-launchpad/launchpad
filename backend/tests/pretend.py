@@ -158,7 +158,10 @@ class World:
                 repo["archived"] = body["archived"]
                 self.log.append(f"archived {name}")
             return reply(200, repo)
-        if rest == "git/ref/heads/main":
+        branch = config.GITOPS_BRANCH if name == config.GITOPS_REPO else "main"
+        if "ref" in request.url.params or name == config.GITOPS_REPO and rest.startswith("contents/"):
+            assert request.url.params.get("ref") in (branch, *self.commits), f"read from the wrong branch: {request.url}"
+        if rest == f"git/ref/heads/{branch}":
             return reply(200, {"object": {"sha": repo["head"]}})
         if rest == "commits":
             found, sha = [], repo["head"]
@@ -183,7 +186,7 @@ class World:
             sha = self.sha()
             self.commits[sha] = {"message": body["message"], "parents": body["parents"], "files": self.trees[body["tree"]]}
             return reply(201, {"sha": sha})
-        if rest == "git/refs/heads/main":
+        if rest == f"git/refs/heads/{branch}":
             if self.commits[body["sha"]]["parents"] != [repo["head"]]:
                 return reply(422, {"message": "Update is not a fast forward"})
             repo["head"] = body["sha"]
