@@ -506,7 +506,7 @@ async def protect(request: Request, call_next):
 @app.get("/{path:path}", include_in_schema=False)
 def website(path: str):
     """The built website. Its own addresses, like /services/orders, all start from the same page."""
-    if path.startswith("api"):
+    if path.startswith("api") or "\0" in path:   # no file name can hold a null byte, and asking for one raises
         raise HTTPException(404, "There is no such address.")
     file = (config.WEB / path).resolve()
     if path and file.is_relative_to(config.WEB.resolve()) and file.is_file():

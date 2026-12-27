@@ -171,3 +171,7 @@ def test_a_refusal_by_the_cluster_is_shown(world, tried, shown):
     with Session() as s:
         step = next(step for step in s.get(Run, run_id).steps if step.name == "healthy")
         assert step.error == shown
+
+
+def test_a_null_byte_in_the_address_is_not_found():
+    assert client.get("/%00").status_code == client.get("/assets/%00.js").status_code == 404
