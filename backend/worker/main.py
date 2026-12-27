@@ -89,9 +89,11 @@ def watch_apps():
             # svc- is a service, pre-<service>-<number> the preview of a pull request
             if namespace in config.PLATFORM or namespace.startswith("svc-") or re.fullmatch(r"pre-.+-\d+", namespace):
                 continue
-            pod = settings(item["spec"]["template"]["spec"])
+            # A Rollout with a workloadRef has no pod template of its own: not checked, instead of a wrong answer
+            spec = (item["spec"].get("template") or {}).get("spec")
+            pod = settings(spec) if spec else {}
             numbers = measured.get((namespace, name))
-            checks = {"rollout": kind == "Rollout", "probes": pod["probes"], "limits": pod["limits"],
+            checks = {"rollout": kind == "Rollout", "probes": pod.get("probes"), "limits": pod.get("limits"),
                       "metrics": numbers is not None, "tests": False, "worker": numbers == "worker"}
             level = files.get((namespace, name), {}).get("level")
             values = dict(kind=kind, checks=checks, seen_at=func.now(),

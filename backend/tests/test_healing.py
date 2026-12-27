@@ -243,6 +243,15 @@ def test_previews_are_not_other_apps(world):
     assert set(found()) == {"pre-prod/cart"}
 
 
+def test_a_rollout_without_its_own_pod_template(world, monkeypatch):
+    app = world.app
+    monkeypatch.setattr(world, "app", lambda namespace, name: app(namespace, name) | (
+        {"spec": {"workloadRef": {"kind": "Deployment", "name": "cart"}}} if name == "cart" else {}))
+    apps = found()
+    assert set(apps) == {"shop/cart", "shop/mail", "demo/api"}   # it doesn't stop the search
+    assert apps["shop/cart"]["readiness"]["probes"] is apps["shop/cart"]["readiness"]["limits"] is None
+
+
 def test_an_app_is_enrolled_by_a_commit_and_taken_out_again(world):
     found()
     before = dict(world.content("launchpad-gitops"))
