@@ -44,6 +44,24 @@ for name in ("jobs", "processing", "failed"):
     QUEUE_DEPTH.labels(name).set_function(lambda name=name: depth(name))
 
 
+def read(raw):
+    """The job, or None if it isn't one: anything in this namespace can write to the list."""
+    try:
+        job = json.loads(raw)
+        return {"id": job["id"], "attempt": int(job["attempt"]), "data": job["data"]}
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def set_aside(raw):
+    with queue.pipeline(transaction=True) as tx:
+        tx.lrem("processing", 1, raw)
+        tx.lpush("failed", raw)
+        tx.execute()
+    JOBS_DONE.labels("error").inc()
+    log_event("job can't be read", logging.ERROR, next="failed")
+
+
 def finish(raw, job):
     """Run one job, then take it off `processing`: done, back in the queue, or given up on."""
     result, target = "ok", None
@@ -73,7 +91,10 @@ def work():
             while app.state.faults.on("stuck"):   # test fault: hang while holding the job
                 if stopping.wait(1):
                     return
-            finish(raw, json.loads(raw))
+            if job := read(raw):
+                finish(raw, job)
+            else:
+                set_aside(raw)
         except redis.RedisError as exc:
             log_event("queue unavailable", logging.ERROR, error=type(exc).__name__)
             stopping.wait(2)

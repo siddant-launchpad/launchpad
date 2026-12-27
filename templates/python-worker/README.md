@@ -14,4 +14,4 @@ Push to `main` to release. The build tests, scans and signs the image, and attac
 
 - Other services add jobs with `POST http://__SERVICE__.svc-__SERVICE__:8000/jobs`.
 - **A job can run twice** (after a crash, for example), so make `handle()` safe to repeat.
-- A job that fails three times moves to the `failed` list in Valkey and stays there.
+- A job that fails three times, or that can't be read, moves to the `failed` list in Valkey and stays there.
