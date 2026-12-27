@@ -44,3 +44,9 @@ def test_no_delete_while_a_create_is_running(world):
 def test_a_worker_always_gets_its_queue(world):
     client.post("/api/services", json={"name": "mailer", "template": "python-worker"})
     assert client.get("/api/services/mailer").json()["valkey"] is True
+
+
+def test_a_null_byte_is_the_callers_mistake(world):
+    # Postgres stores none and refuses the question. That was a 500.
+    for path in ("/api/services/%00", "/api/services/a%00b/runs", "/api/runs/%00", "/api/names?name=%00"):
+        assert client.get(path).status_code == 422, path
