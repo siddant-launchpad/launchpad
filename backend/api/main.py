@@ -8,9 +8,10 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import DataError
 
 from api import auth
 from api.auth import Admin, Developer, Viewer
@@ -489,6 +490,12 @@ def answer_healer(approval: str, body: Answer, user: Developer):
                     service=incident["service"].split("/")[-1],
                     detail={"incident": incident["id"], "runbook": incident["approval"]["runbook"], "result": result}))
     return {"result": result}
+
+
+@app.exception_handler(DataError)
+def refused_by_postgres(_: Request, exc: DataError):
+    """A value that Postgres can't hold, such as a null byte in a name."""
+    return JSONResponse({"detail": "The database can't hold one of these values."}, 422)
 
 
 @app.middleware("http")
