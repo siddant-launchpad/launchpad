@@ -238,6 +238,11 @@ def test_other_apps_are_found_with_what_is_missing(world):
     assert "Self-Heal" in apps["demo/api"]["only_watch"]
 
 
+def test_previews_are_not_other_apps(world):
+    world.apps = {"rollouts": [("pre-orders-7", "orders"), ("pre-prod", "cart")]}
+    assert set(found()) == {"pre-prod/cart"}
+
+
 def test_an_app_is_enrolled_by_a_commit_and_taken_out_again(world):
     found()
     before = dict(world.content("launchpad-gitops"))

@@ -2,6 +2,7 @@
 import base64
 import logging
 import random
+import re
 import signal
 import time
 from datetime import timedelta
@@ -85,7 +86,8 @@ def watch_apps():
     for kind, path in (("Rollout", "/apis/argoproj.io/v1alpha1/rollouts"), ("Deployment", "/apis/apps/v1/deployments")):
         for item in outside.cluster(path)["items"]:
             namespace, name = item["metadata"]["namespace"], item["metadata"]["name"]
-            if namespace in config.PLATFORM or namespace.startswith("svc-"):
+            # svc- is a service, pre-<service>-<number> the preview of a pull request
+            if namespace in config.PLATFORM or namespace.startswith("svc-") or re.fullmatch(r"pre-.+-\d+", namespace):
                 continue
             pod = settings(item["spec"]["template"]["spec"])
             numbers = measured.get((namespace, name))
