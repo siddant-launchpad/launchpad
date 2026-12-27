@@ -173,6 +173,10 @@ def adopt():
             log.info("adopted %s from the GitOps repo", name)
 
 
+def in_short(exc):
+    return f"{type(exc).__name__}: {str(exc).partition('\n')[0]}"
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -192,13 +196,14 @@ def main():
                 if not adopted:
                     adopt()
                     adopted = True
-                find_releases()
-                watch_supply_chain()
-                enrol()
-                watch_apps()
-                previews.watch_previews()
+                for job in (find_releases, watch_supply_chain, enrol, watch_apps, previews.watch_previews):
+                    ALIVE.touch()   # many slow answers in one round are not a hung worker
+                    try:   # trouble with one job must not hold up the others
+                        job()
+                    except Exception as exc:
+                        log.warning("%s: %s", job.__name__, in_short(exc))
         except Exception as exc:   # the database or GitHub is away: keep the worker alive and try again
-            log.warning("%s: %s", type(exc).__name__, str(exc).splitlines()[0] if str(exc) else "")
+            log.warning(in_short(exc))
             time.sleep(5)
         if not busy:
             time.sleep(1)

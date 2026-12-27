@@ -3,13 +3,13 @@ import pytest
 import yaml
 from sqlalchemy import text
 
-from core import config, outside
+from core import config, outside, watching
 from core.db import engine as db
 from core.errors import Permanent
 from tests.pretend import Killed, work
 from tests.test_auth import HERE, github, sign_in  # noqa: F401
 from tests.test_create import both, client, create, live_service, reset
-from worker import previews
+from worker import main, previews
 from worker.previews import watch_previews
 
 
@@ -166,3 +166,22 @@ def test_names_that_look_like_a_preview_are_refused(world):
 
 def create_status(name):
     return client.post("/api/services", json={"name": name, "template": "python-api"}).status_code
+
+
+@pytest.mark.parametrize("broken", [(watching, "measured"), (main, "watch_supply_chain"), (main, "enrol")])
+def test_trouble_elsewhere_does_not_hold_up_the_previews(world, monkeypatch, tmp_path, broken):
+    def fails(*_):
+        raise RuntimeError("no answer")
+
+    def stop(_):
+        raise Killed
+
+    rounds = []
+    monkeypatch.setattr(*broken, fails)
+    monkeypatch.setattr(previews, "watch_previews", lambda: rounds.append(1))
+    monkeypatch.setattr(main, "ALIVE", tmp_path / "alive")
+    monkeypatch.setattr(main.signal, "signal", lambda *_: None)
+    monkeypatch.setattr(main.time, "sleep", stop)
+    with pytest.raises(Killed):
+        main.main()
+    assert rounds == [1]
