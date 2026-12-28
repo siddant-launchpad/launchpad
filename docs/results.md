@@ -23,7 +23,7 @@ Each number comes from a recorded run on my laptop. The raw output is linked.
 | From a pull request to its ready copy | 215, 200, 220 and 245 s. After closing one, everything was gone in 75 and 81 s ([output](evidence/phase7/previews-live.txt), [second](evidence/phase7/preview-second-run.txt) and [third run](evidence/phase7/preview-third-run.txt)) |
 | The image of a pull request, offered to the real service | Refused ([output](evidence/phase7/policies.txt)) |
 | Memory of everything, Self-Heal included | 5.8 GiB ([output](evidence/phase8/memory.txt)) |
-| Accessibility (Lighthouse) | 100 on every page checked, after a fix on Previews ([output](evidence/phase8/lighthouse.txt)) |
+| Accessibility (Lighthouse) | 100 on every page checked, after a fix on Previews ([output](evidence/phase8/lighthouse.txt)). Still 100 with the new first page and tour ([output](evidence/phase9/lighthouse.txt)) |
 | A release that crashes | Stopped, and the old version put back in Git. 0 of 691 requests failed ([output](evidence/phase2/release-bad.txt)) |
 
 **What went wrong on the way:** the first launch from the website took 12 minutes and needed my help, because an image download stalled. One refused release blocked the next good one for 24 minutes, until I changed how Argo CD retries. Later, a service that had crashed was killed again by its own health check and came back minutes late. All three are fixed. In the healing tests, all four misses had one cause: after a repair that didn't help, the healer doesn't try that fix on the same service again for an hour. That limit is still there. [Why four runs failed](#why-four-runs-failed) explains it. The 10 launches were timed before the SBOM and the cluster's rules existed. The SBOM adds about 11 s to a build.
