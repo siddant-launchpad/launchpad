@@ -7,6 +7,8 @@ export type Run = {
   id: string; service: string; kind: "create" | "release" | "rollback" | "settings" | "drill" | "delete"; status: "running" | "undoing" | "succeeded" | "undone" | "failed";
   actor: string; error: string | null; leftovers: { step: string; message: string }[]; data: { commit?: string; digest?: string; build_url?: string; depends_on?: string[]; healing?: Level | null; tests?: boolean; outcome?: string };
   created_at: string; finished_at: string | null; parts: Part[]; steps: Step[];
+  /** Only in the public demo: the service whose launch is being replayed. */
+  recorded?: string;
 };
 export type Health = "healthy" | "alerting" | "launching" | "releasing" | "rolling back" | "being tested" | "deleting" | "recovering" | "unhealthy" | "unknown" | "stuck";
 export type Level = "watch" | "ask" | "auto";
@@ -38,7 +40,7 @@ export type Chart = { title: string; unit: "per second" | "share" | "seconds" | 
 export type Metrics = { times: number[]; charts: Chart[]; goal: { objective: number | null; left: number | null } };
 export type Line = { id: string; at: number; pod: string; level: string | null; message: string; more: Record<string, unknown> };
 export type Activity = { id: number; at: string; actor: string; action: string; service: string; detail: { error?: string | null; leftovers?: Run["leftovers"]; run?: string } };
-export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string; /** {} is the name */ service_url: string };
+export type Me = { login: string; role: "viewer" | "developer" | "admin"; max_services: number; org: string; /** {} is the name */ service_url: string; /** Shown on every page. `make try` says there that it is simulated. */ notice?: string };
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }

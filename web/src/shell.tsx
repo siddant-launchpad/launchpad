@@ -7,6 +7,7 @@ import { AllServices, Needs, OneService, Recent, WHAT } from "./glimpses";
 import { Front } from "./pages/front";
 import { IncidentsGlimpse } from "./pages/incidents";
 import { SecurityGlimpse } from "./pages/security";
+import { REPO, Tour } from "./pages/tour";
 import { Glimpse, Go, Icon, type IconName, kindIcon, kindName, Trouble, useExplain } from "./ui";
 
 type Entry = { id: string; icon: IconName; title: string; text: string; to: string; glimpse: ReactNode };
@@ -28,7 +29,7 @@ const TEMPLATES: Entry[] = [
 function useMenus(me: api.Me | undefined): Menus {
   const services = useQuery({ ...api.services, enabled: !!me }).data ?? [];
   const activity = useQuery({ ...api.activity, enabled: !!me }).data ?? [];
-  if (!me) return OUTSIDE;
+  if (!me) return {};
   const recent = (kind: string) => activity.filter((a) => a.action.startsWith(kind));
   return {
     ...(me.role !== "viewer" && { Create: TEMPLATES }),
@@ -81,12 +82,12 @@ export function toggleTheme() {
 }
 const signIn = (next: string) => `/api/auth/login?next=${encodeURIComponent(next)}`;
 
-function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () => void }) {
+function Header({ me, stranger, menus, search }: { me?: api.Me; stranger: boolean; menus: Menus; search: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const byHover = useRef(false), closing = useRef(0), bar = useRef<HTMLElement>(null);
   const { href } = useLocation(), client = useQueryClient();
   const signOut = useMutation({ mutationFn: () => api.call("/auth/logout", "POST"), onSettled: () => client.resetQueries() });
-  const close = () => setOpen(null);
+  const close = () => setOpen(null), real = !api.DEMO && !me?.notice;   // nobody signed in to the demo or to `make try`
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => bar.current?.contains(e.target as Node) || close();
@@ -111,11 +112,12 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
     },
   });
   return (<>
-    {api.DEMO && <p role="note" className="bg-accent px-4 py-2 text-center text-sm font-medium text-on-accent">Demo with sample data, recorded on the real system. Nothing here is live. <a className="underline underline-offset-4" href="https://github.com/siddant-launchpad/launchpad">How it works</a></p>}
+    {api.DEMO && <p role="note" className="bg-accent px-4 py-2 text-center text-sm font-medium text-on-accent">Demo: real data, recorded on 24 December 2026. Nothing here is live. <a className="font-semibold whitespace-nowrap underline underline-offset-4" href={REPO}>View on GitHub</a></p>}
+    {me?.notice && <p role="note" className="bg-accent px-4 py-2 text-center text-sm font-medium text-on-accent">{me.notice}</p>}
     <header ref={bar} className="sticky top-0 z-10 border-b border-line bg-bg" onPointerEnter={() => clearTimeout(closing.current)}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") closing.current = window.setTimeout(close, 180); }}>
       <div className="wrap flex h-16 items-center gap-3 md:h-18 md:gap-8">
-        <Go to={me ? "/services" : "/"} className="flex items-center gap-2.5 text-[19px] font-semibold tracking-tight">
+        <Go to={me && !api.DEMO ? "/services" : "/"} className="flex items-center gap-2.5 text-[19px] font-semibold tracking-tight">
           <svg className="size-7" viewBox="0 0 28 28" aria-hidden><path d="M3 24C15 24 23 17 24 4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /><circle cx="24" cy="5" r="4" fill="#F7DC4F" stroke="#212A31" /></svg>
           Launchpad
         </Go>
@@ -132,15 +134,15 @@ function Header({ me, menus, search }: { me?: api.Me; menus: Menus; search: () =
           <button className="grid size-11 place-items-center rounded-full hover:bg-soft" onClick={toggleTheme} aria-label="Switch between dark and light"><Icon name="theme" /></button>
           {me ? <>
             <div className="text-sm leading-tight max-[860px]:hidden">{me.login}<br /><span className="text-muted capitalize">{me.role}</span></div>
-            {!api.DEMO && <button className="btn text-sm max-[480px]:hidden" onClick={() => signOut.mutate()}>Sign out</button>}
-          </> : <a className="btn btn-main max-[860px]:hidden" href={signIn(href)}>Sign in with GitHub</a>}
+            {real && <button className="btn text-sm max-[480px]:hidden" onClick={() => signOut.mutate()}>Sign out</button>}
+          </> : stranger && <a className="btn btn-main max-[860px]:hidden" href={signIn(href)}>Sign in with GitHub</a>}
           <button className="btn min-[861px]:hidden" {...button("*")}>Menu</button>
         </div>
       </div>
       <div id="menu" hidden={!open} className="absolute inset-x-0 top-full mx-auto max-w-[1180px] px-3 pt-2 md:px-8">
         {open && <Panel key={open} menus={menus} open={open} close={close}>
-          {open === "*" && (me ? <div className="flex items-center justify-between gap-3 border-t border-line p-3.5 text-sm"><span>{me.login} <span className="text-muted capitalize">{me.role}</span></span><button className="btn" onClick={() => { close(); signOut.mutate(); }}>Sign out</button></div>
-            : <a className="btn btn-main" href={signIn(href)}>Sign in with GitHub</a>)}
+          {open === "*" && (me ? <div className="flex items-center justify-between gap-3 border-t border-line p-3.5 text-sm"><span>{me.login} <span className="text-muted capitalize">{me.role}</span></span>{real && <button className="btn" onClick={() => { close(); signOut.mutate(); }}>Sign out</button>}</div>
+            : stranger && <a className="btn btn-main" href={signIn(href)}>Sign in with GitHub</a>)}
         </Panel>}
       </div>
     </header></>
@@ -181,10 +183,11 @@ export function Shell() {
   return (
     <>
       <a href="#main" className="btn btn-main absolute top-3 left-3 z-20 not-focus:sr-only">Skip to the content</a>
-      <Header me={signedOut ? undefined : me.data} menus={signedOut ? OUTSIDE : menus} search={() => setPalette(true)} />
+      <Header me={signedOut ? undefined : me.data} stranger={signedOut} menus={signedOut ? OUTSIDE : menus} search={() => setPalette(true)} />
       <main id="main" ref={main} tabIndex={-1} className="wrap pt-9 pb-24 md:pt-14">
-        {signedOut ? <Front signIn={signIn(href)} /> : me.data ? <Outlet /> : <Trouble query={me} />}
+        {signedOut ? <Front actions={<a className="btn btn-main" href={signIn(href)}>Sign in with GitHub</a>} /> : me.data ? <Outlet /> : <Trouble query={me} />}
       </main>
+      {api.DEMO && <Tour />}
       {me.data && !signedOut && <Palette open={palette} setOpen={setPalette} menus={menus} />}
     </>
   );

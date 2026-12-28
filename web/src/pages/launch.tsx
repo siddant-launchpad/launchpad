@@ -54,7 +54,7 @@ export function Launch() {
   );
   return (
     <>
-      <Title text={run.finished_at ? `Started by ${run.actor}.` : "You can close or refresh this page. The work goes on without it."}
+      <Title text={run.recorded ? `A replay, 8 times faster, of the real launch of ${run.recorded} on 24 December 2026. Only the name is yours: the steps, times and logs are the recorded ones.` : run.finished_at ? `Started by ${run.actor}.` : "You can close or refresh this page. The work goes on without it."}
         side={<div className="text-[40px] leading-none tracking-tight tabular-nums">{duration((run.finished_at ? Date.parse(run.finished_at) : now) - Date.parse(run.created_at))}</div>}>{title(run)}</Title>
       {query.cut && <p role="status" className="mb-4"><Status tone="warn">Connection lost. Trying to reconnect.</Status></p>}
       <Curve flat={0.55} points={forward.map((s) => ({ name: stepName(s.name), status: s.status, time: s.status === "waiting" ? "" : lasted(s, now) }))} />
@@ -71,7 +71,7 @@ export function Launch() {
             {shown.status === "running" && shown.message && <span className="mt-1 block text-sm [overflow-wrap:anywhere]">{shown.message}</span>}</p>
           {["create", "release"].includes(run.kind) && <JobLog run={run} />}
           <div className="mt-5 flex flex-wrap gap-3">
-            {run.finished_at && run.status === "succeeded" && run.kind !== "delete" && <Go to={`/services/${run.service}${run.kind === "drill" || run.data.healing !== undefined || run.data.tests !== undefined ? "/protection" : ""}`} className="btn btn-main">See {run.service}</Go>}
+            {run.finished_at && run.status === "succeeded" && run.kind !== "delete" && <Go to={`/services/${run.recorded ?? run.service}${run.kind === "drill" || run.data.healing !== undefined || run.data.tests !== undefined ? "/protection" : ""}`} className="btn btn-main">See {run.recorded ? `${run.recorded}, the recorded service` : run.service}</Go>}
             {run.finished_at && run.kind === "create" && run.status !== "succeeded" && <Go to="/create" className="btn btn-main">Try again with a new form</Go>}
             {run.finished_at && run.kind === "delete" && <Go to="/services" className="btn btn-main">Back to my services</Go>}
             {run.data.build_url && <a className="btn" href={run.data.build_url} target="_blank" rel="noopener">Build on GitHub <Icon name="out" /></a>}

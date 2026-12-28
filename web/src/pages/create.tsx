@@ -54,7 +54,7 @@ export function Create() {
             <Made what="Alerts, a goal and a dashboard" detail="It is watched from its first minute" />
             {!worker && <Made what="An address" detail={me.service_url.replace("{}", shown)} mono />}
             {postgres && <Made what="A Postgres database" detail="Only this service can reach it" />}{valkey && <Made what="A Valkey store" detail="Only this service can reach it" />}</ul>
-          <p className="foot">Uses 1 place. {taken} of {me.max_services} are taken now.</p></aside>
+          <p className="foot">Uses 1 place. {taken} of {me.max_services} are taken now.{api.DEMO && " The real limit is 3: the demo has one place more, so you can try this form."}</p></aside>
       </form>
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Curve, type Point, stepName } from "../curve";
 import { WHAT } from "../glimpses";
 import { duration, Glimpse, Status, useExplain } from "../ui";
@@ -16,7 +16,7 @@ const PROBLEMS: Record<string, string> = {
   "not-set-up": "Sign-in is not set up yet: Launchpad has no GitHub client secret.",
 };
 
-export function Front({ signIn }: { signIn: string }) {
+export function Front({ actions }: { actions: ReactNode }) {
   const [t, setT] = useState(0), [on, entry] = useExplain(VERBS.length);
   useEffect(() => {
     const start = performance.now();
@@ -39,7 +39,7 @@ export function Front({ signIn }: { signIn: string }) {
           {problem && <p role="alert" className="mb-8"><Status tone="warn"><span className="whitespace-normal">{problem}</span></Status></p>}
           <h1 className="text-[clamp(42px,7vw,84px)] leading-none tracking-[-.045em]">Name it.{" "}<br />Watch it launch.</h1>
           <p className="mt-6 mb-8 max-w-[44ch] text-[17px] text-muted md:text-[19px]">Launchpad turns one short form into a tested, signed and running service. No Kubernetes knowledge needed.</p>
-          <a className="btn btn-main" href={signIn}>Sign in with GitHub</a>
+          {actions}
         </div>
         <div className="mt-6 min-[861px]:-mt-[190px]"><Curve points={points} /></div>
         <div className="mt-7 flex flex-wrap justify-between gap-4 border-t border-line pt-4 text-sm text-muted">

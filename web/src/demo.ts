@@ -49,7 +49,7 @@ export async function replay(): Promise<Run> {
   const { launch } = await load(), begin = Date.parse(launch.created_at), past = (Date.now() - started) * SPEED;
   const at = (time: string | null) => (time === null ? null : Date.parse(time) - begin <= past ? new Date(started + (Date.parse(time) - begin) / SPEED).toISOString() : null);
   const status = (s: { started_at: string | null; finished_at: string | null }) => (at(s.finished_at) ? "done" as const : at(s.started_at) ? "running" as const : "waiting" as const);
-  const mine = { ...launch, id: "replay", service: name || launch.service, actor: "you" };
+  const mine = { ...launch, id: "replay", service: name || launch.service, actor: "you", recorded: launch.service };
   if (at(launch.finished_at)) return shift(mine, started + (Date.parse(launch.finished_at!) - begin) / SPEED - Date.parse(launch.finished_at!));
   return { ...mine, status: "running", created_at: new Date(started).toISOString(), finished_at: null,
     parts: launch.parts.map((p) => ({ ...p, status: status(p), started_at: at(p.started_at), finished_at: at(p.finished_at) })),

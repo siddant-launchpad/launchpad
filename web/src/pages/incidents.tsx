@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
+import { useState } from "react";
 import * as api from "../api";
 import { Ago, duration, Go, Status, Title, type Tone, Trouble } from "../ui";
 
@@ -53,15 +54,18 @@ function Question({ of: i }: { of: api.Incident }) {
   );
 }
 
-export function Stories({ of, empty }: { of: api.Incident[]; empty: string }) {
+const SHORT = 12;
+export function Stories({ of: every, empty, open: unfold }: { of: api.Incident[]; empty: string; open?: boolean }) {   // open: one story to read, with times counted from its start
+  const [all, setAll] = useState(false), of = all ? every : every.slice(0, SHORT);
   if (of.length === 0) return <p className="py-6 text-muted">{empty}</p>;
   return (
-    <ul>{of.map((i) => { const [tone, word] = STATES[i.state] ?? ["calm", i.state], open = ["asking", "looking", "waiting", "repairing"].includes(i.state); return (
+    <><ul>{of.map((i) => { const [tone, word] = STATES[i.state] ?? ["calm", i.state], open = unfold || ["asking", "looking", "waiting", "repairing"].includes(i.state); return (
       <li key={i.id} className="border-b border-line py-4"><details open={open || undefined}>
         <summary className="grid min-h-11 cursor-pointer items-center gap-x-6 gap-y-1 min-[861px]:grid-cols-[190px_1fr_auto]"><Status tone={tone}>{word}</Status>
-          <span><b className="font-medium">{short(i.service)}</b>: {ALERTS[i.alert] ?? i.alert}</span><span className="text-sm text-muted"><Ago at={new Date(i.started * 1000).toISOString()} /></span></summary>
-        <ol className="story">{i.events.map((e, n) => { const text = tell(e); return text && <li key={n}><span className="text-sm text-muted tabular-nums">{n === 0 ? new Date(e.ts * 1000).toLocaleTimeString() : `+${duration((e.ts - i.started) * 1000)}`}</span><span>{text}</span></li>; })}</ol>
+          <span><b className="font-medium">{short(i.service)}</b>: {ALERTS[i.alert] ?? i.alert}</span>{!unfold && <span className="text-sm text-muted"><Ago at={new Date(i.started * 1000).toISOString()} /></span>}</summary>
+        <ol className="story">{i.events.map((e, n) => { const text = tell(e); return text && <li key={n}><span className="text-sm text-muted tabular-nums">{n === 0 && !unfold ? new Date(e.ts * 1000).toLocaleTimeString() : `+${duration((e.ts - i.started) * 1000)}`}</span><span>{text}</span></li>; })}</ol>
         <Question of={i} /></details></li>); })}</ul>
+      {of.length < every.length && <button className="btn mt-5" onClick={() => setAll(true)}>Show all {every.length}</button>}</>
   );
 }
 
@@ -72,6 +76,7 @@ export function IncidentsPage() {
     <>
       <Title text="What the healer noticed in protected services, what it found out, and what it did." side={service && <Go to="/incidents" className="btn">Show all services</Go>}>{service ? `Incidents of ${service}` : "Incidents"}</Title>
       <Trouble query={query} />
+      {api.DEMO && <p className="mb-5">From the healer's real tests: faults set off on purpose, one after another. <Go to="/tour/healed" className="underline underline-offset-4">See one repair, explained</Go></p>}
       {query.isPending && <div aria-busy="true" aria-label="Loading incidents">{[0, 1, 2].map((n) => <span key={n} className="skeleton my-8" />)}</div>}
       {shown && <Stories of={shown} empty="No incidents. Only services with protection switched on show up here. You find the switch on a service's page, under Protection." />}
     </>
