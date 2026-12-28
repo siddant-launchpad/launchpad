@@ -2,7 +2,7 @@
 # the backend must survive being killed anywhere, and the website must build. Then main becomes a signed image.
 name: ci
 on:
-  push: { branches: [main] }
+  push: { branches: [main, ready-for-visitors] }
   pull_request:
 permissions: { contents: read }
 jobs:
