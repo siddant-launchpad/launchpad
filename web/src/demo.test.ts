@@ -8,7 +8,7 @@ vi.mock("./demo-data.json", () => ({ default: {
   recorded_at: "2026-01-01T12:00:00.000Z",
   launch: { id: "r9", service: "invoices", kind: "create", status: "succeeded", actor: "admin", error: null, leftovers: [], data: {}, created_at: "2026-01-01T10:00:00.000Z", finished_at: "2026-01-01T10:02:40.000Z",
     parts: [{ job: "test", ...step("Test", 10, 40) }], steps: [step("check", 0, 8), step("build", 8, 120), step("healthy", 120, 160)] },
-  answers: { "/services": [{ name: "orders" }], "/services/orders/logs?hours=1&problems=false": [{ message: "request", more: { path: "/a" } }, { message: "boom", more: {} }] },
+  answers: { "/runs/r9": {}, "/activity": [{ id: 1, detail: { run: "r9" } }, { id: 2, detail: { run: "gone", error: "why" } }], "/services": [{ name: "orders" }], "/services/orders/logs?hours=1&problems=false": [{ message: "request", more: { path: "/a" } }, { message: "boom", more: {} }] },
 } }));
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime("2026-06-01T00:00:00Z"); vi.stubGlobal("fetch", () => { throw new Error("the demo must not contact anybody"); }); });
@@ -19,6 +19,10 @@ test("pages are answered from the recording, and nothing can be changed", async 
   expect(await answer("/services/orders/logs?search=boom&problems=false&hours=1", "GET")).toHaveLength(1);
   await expect(answer("/services/orders", "DELETE")).rejects.toThrow("nothing can be changed");
   await expect(answer("/nothing", "GET")).rejects.toThrow("no recording");
+});
+
+test("the activity list links only to runs that were recorded", async () => {
+  expect(await answer("/activity", "GET")).toEqual([{ id: 1, detail: { run: "r9" } }, { id: 2, detail: { error: "why" } }]);
 });
 
 test("a launch is replayed faster, and ends with its real times", async () => {

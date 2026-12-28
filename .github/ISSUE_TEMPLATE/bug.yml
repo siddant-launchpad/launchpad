@@ -1,0 +1,21 @@
+name: Something is broken
+description: In the demo, in `make try`, in a test or in the docs
+labels: [bug]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [The live demo, make try, The tests, A full install, The docs]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, what happened, and what did you expect?
+      description: The steps to see it again help most. Please remove passwords and tokens from any output.
+    validations: { required: true }
+  - type: input
+    id: with
+    attributes:
+      label: Your system
+      placeholder: "Ubuntu 26.04, Docker 29, Firefox"

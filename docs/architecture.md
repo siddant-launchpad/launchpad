@@ -124,3 +124,25 @@ Every open pull request of a service gets a temporary copy, at `http://<service>
 | my GitHub account | Everything | |
 
 The [threat model](threat-model.md) goes through this from the attacker's side.
+
+## Commands for a running platform
+
+| Command | What it does |
+|---|---|
+| `make up` | Starts the cluster if it is stopped and hands Launchpad to Argo CD. Then open http://launchpad.localhost |
+| `make status` | Apps, broken pods, free RAM and the website |
+| `make policies` | Offers good and bad pods to the running cluster: 17, or 24 while a preview of `orders` runs. Nothing is created |
+| `make grafana` | Opens Grafana with a dashboard for each service |
+| `make stop` | Pauses the whole cluster, **including Self-Heal**. Data is kept |
+
+## What it looks like
+
+![The Metrics tab of a service: a firing alert about slow answers, and four charts](images/metrics.png)
+
+![The service map: invoices needs orders, orders needs its Postgres, with live health in every box](images/map.png)
+
+*Top: the Metrics tab while I made `orders` slow on purpose. Below: the map while I crashed `orders`, and `invoices` alerted because it needs it. Real data, 24 December 2026.*
+
+![The Create page: a choice of template, a name, optional Postgres and Valkey, and a list of what will be created](images/create.png)
+
+![The launch page: seven steps from Check to Healthy, each with its real duration, 3 min 9 s in total](images/launch.png)

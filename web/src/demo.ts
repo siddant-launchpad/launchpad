@@ -1,6 +1,6 @@
 /** The public demo: the same website, answered from data that was recorded on the real system (infra/record-demo.py).
  *  It has no server and contacts nobody. It can only show; the one thing it "does" is to replay a recorded launch. */
-import { ApiError, type Line, type Run } from "./api";
+import { type Activity, ApiError, type Line, type Run } from "./api";
 
 type Recording = { recorded_at: string; answers: Record<string, unknown>; launch: Run };
 const SPEED = 8;
@@ -40,6 +40,8 @@ export async function answer<T>(path: string, method: string, body?: { name?: st
     return lines.filter((l) => JSON.stringify([l.message, l.more]).includes(text)) as T;
   }
   const found = answers[path] ?? answers[where];
+  // Only the newest runs of the running services were recorded. The others stay in the list, without a link to nothing
+  if (path === "/activity") return (found as Activity[]).map((a) => (answers[`/runs/${a.detail.run}`] ? a : { ...a, detail: { ...a.detail, run: undefined } })) as T;
   if (found === undefined) throw new ApiError(404, "The demo has no recording of this page.");
   return found as T;
 }

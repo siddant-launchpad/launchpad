@@ -65,6 +65,7 @@ A status is always a shape, a word and a colour, never colour alone.
 | Screen | Main thing on it |
 |---|---|
 | **Front page** (signed out) | What Launchpad does, the curve playing a recorded launch, "Sign in with GitHub" |
+| **Demo only: first page and tour** | The front page with "Take the tour", "Look around" and "View on GitHub". A bar at the bottom leads through four steps: the form, the replayed launch, a refused image, a repair |
 | **Create service** | Template, name, extras. Beside it, a list of exactly what will be created, updated while typing |
 | **Launch** | The curve, the seven steps with their durations, the log |
 | **My services** | One row per service: health, version, owner, last deploy. Shows how many of the 3 places are used |
