@@ -1,0 +1,16 @@
+# make try from a fresh checkout on a free GitHub runner (ubuntu-24.04), 2026-12-28, commit 7cdeafe (ready-for-visitors plus a trigger for this check)
+# https://github.com/siddant-launchpad/launchpad/actions/runs/52300685654/job/161746532327
+# Shortened: only these kinds of lines are kept. GitHub, the registry, the cluster and the healer are simulated in it.
+2026-12-28T13:03:32 $ time make try
+2026-12-28T13:04:02 Ready: http://localhost:8020   GitHub and the cluster are simulated. Stop and remove it: make try-stop
+2026-12-28T13:04:02 real	0m30.510s
+2026-12-28T13:04:02 user	0m0.384s
+2026-12-28T13:04:02 sys	0m0.226s
+2026-12-28T13:04:02 $ python3 e2e/try-check.py
+2026-12-28T13:04:52 Signed in as admin. Every page says: Local try-out: GitHub, the image registry, the cluster and the healer are simulated. No repo is made, nothing is deployed, and metrics and logs stay empty.
+2026-12-28T13:04:52 create: succeeded. Steps: check done, repo done, code done, build done, image done, gitops done, healthy done
+2026-12-28T13:04:52 hello is healthy, at http://localhost:8020/simulated/hello: {'service': 'hello', 'simulated': 'Nothing was deployed. On the real platform, the service itself answers at its own address.'}
+2026-12-28T13:04:52 delete: succeeded. Steps: remove_gitops done, wait_gone done, remove_repo done
+2026-12-28T13:04:52 Everything worked
+2026-12-28T13:04:52 $ make try-stop
+2026-12-28T13:05:02  Image launchpad-try-launchpad:latest  Removed

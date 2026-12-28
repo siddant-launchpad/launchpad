@@ -45,7 +45,7 @@ Each number comes from a recorded run on my laptop, with the raw output linked.
 make try
 ```
 
-Then open http://localhost:8020. The first time it downloads the base images and builds. `make try-stop` removes it.
+Then open http://localhost:8020. The first time it downloads the base images and builds: 31 s on a GitHub runner that had nothing cached ([output](docs/evidence/phase9/make-try-on-github.txt)), longer on a slow connection. `make try-stop` removes it.
 
 **The tests** need Docker, Python 3.14, Node, Helm and Terraform, and no cluster: `make test`. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
