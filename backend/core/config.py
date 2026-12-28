@@ -15,6 +15,7 @@ API_TOKEN = os.getenv("API_TOKEN", "")
 MAX_PREVIEWS = int(os.getenv("MAX_PREVIEWS", "2"))   # RAM again
 PREVIEW_HOURS = 24
 
+NOTICE = os.getenv("NOTICE", "")   # shown on every page. `make try` says there that it is simulated
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://launchpad.localhost")
 SERVICE_URL = os.getenv("SERVICE_URL", "http://{}.localhost")   # {}: the service, or <service>-pr-<number>
 WEB = Path(os.getenv("WEB", Path(__file__).parents[2] / "web/dist"))   # the built website

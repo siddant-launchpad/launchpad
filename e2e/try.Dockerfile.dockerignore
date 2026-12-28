@@ -1,0 +1,12 @@
+*
+!backend
+!templates
+!web
+!e2e/stage.py
+web/node_modules
+web/dist
+web/dist-demo
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache

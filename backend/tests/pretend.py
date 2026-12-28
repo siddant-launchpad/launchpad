@@ -6,6 +6,7 @@ or just after it took effect but before Launchpad could save that. The second is
 import base64
 import json
 import re
+import time
 from datetime import timedelta
 
 import httpx
@@ -68,9 +69,12 @@ class Healer:
             on = more["params"]["seconds"] > 0
             self.broken = path.split("/")[-1] if on else None
             if on:
-                known = {"event": "alert_received", "ts": 9e9, "status": "firing"}
-                self.stories = [{"id": "i1", "started": 9e9, "alert": "ServiceHighErrorRate", "service": healer.target(job.name),
-                                 "state": self.state, "approval": None, "events": [known | {"why": "a reason"}]}]
+                seen = time.time() + 1   # the worker notes the time of the fault only after this call
+                known = {"event": "alert_received", "ts": seen, "status": "firing"}
+                fix = [{"event": name, "ts": seen + 1, "runbook": "restart-service"}
+                       for name in ("action_started", "action_done", "verified")] if self.state == "healed" else []
+                self.stories = [{"id": "i1", "started": seen, "alert": "ServiceHighErrorRate", "service": healer.target(job.name),
+                                 "state": self.state, "approval": None, "events": [known | {"why": "a reason"}, *fix]}]
         answer = httpx.Response(500 if self.broken and path == "/" else 200, request=httpx.Request(method, "http://x"))
         answer.elapsed = timedelta(0)
         return answer

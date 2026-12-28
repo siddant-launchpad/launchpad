@@ -65,9 +65,22 @@ jobs:
         working-directory: e2e
       - run: make e2e
 
+  # What a visitor does first: `make try` with nothing but Docker, from a fresh copy of the repo
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: time make try
+      - run: python3 e2e/try-check.py
+      - if: failure()
+        run: docker compose -f e2e/try.compose.yaml logs
+      - run: make try-stop
+
   # Launchpad's own image (website, API and worker), with the same care as a service's image
   image:
-    needs: [templates, chart, backend, web, e2e]
+    needs: [templates, chart, backend, web, e2e, try]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

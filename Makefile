@@ -5,8 +5,18 @@ K     := kubectl --context kind-self-heal
 URL   := http://launchpad.localhost
 GITOPS := ../launchpad-gitops
 
-.PHONY: up status test templates chart backend web test-db e2e policies login-secret prefetch grafana stop \
+.PHONY: try try-stop up status test templates chart backend web test-db e2e policies login-secret prefetch grafana stop \
   cloud-test cloud-init cloud-up cloud-gitops cloud-start cloud-status cloud-down
+
+PORT ?= 8020
+TRY  := PORT=$(PORT) docker compose -f e2e/try.compose.yaml
+
+try: ## Try Launchpad on this computer with nothing but Docker. GitHub and the cluster are simulated
+	$(TRY) up --build --wait
+	@echo; echo "Ready: http://localhost:$(PORT)   GitHub and the cluster are simulated. Stop and remove it: make try-stop"
+
+try-stop: ## Remove everything `make try` started, its image and its data
+	$(TRY) down --volumes --rmi local
 
 up: ## Start the shared cluster if it is stopped, then hand Launchpad to Argo CD. Safe to run twice
 	@docker container inspect $(NODE) >/dev/null 2>&1 || \

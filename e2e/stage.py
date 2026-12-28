@@ -2,6 +2,8 @@
 stand-ins, the same ones as in the backend's tests. Prints nothing secret: the sign-ins exist only in this throwaway database.
 
     cd backend && .venv/bin/python ../e2e/stage.py     # http://localhost:8020
+
+With NOTICE set it is `make try`: every page says what is simulated, and whoever opens it is signed in.
 """
 import os
 import sys
@@ -13,7 +15,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PORT = int(os.getenv("PORT", "8020"))
 sys.path.insert(0, str(ROOT / "backend"))
+TRY = bool(os.getenv("NOTICE"))
 os.environ |= {"PUBLIC_URL": f"http://localhost:{PORT}", "PYTEST_XDIST_WORKER": "stage"}
+if TRY:
+    os.environ["SERVICE_URL"] = f"http://localhost:{PORT}/simulated/{{}}"
 import tests.conftest  # noqa: E402, F401   first of all: it names the test database
 
 # isort: split
@@ -37,7 +42,7 @@ crossing = world.boundary
 
 
 def slowly(name, act):
-    time.sleep(0.12)   # the real world takes its time too, so a test can look at a launch while it runs
+    time.sleep(0.4 if TRY else 0.12)   # the real world takes its time too, so a test can look at a launch while it runs
     return crossing(name, act)
 
 
@@ -66,7 +71,22 @@ def close_pull_requests(name: str):
     world.pulls.pop(name, None)
 
 
+if TRY:
+    config.GITHUB_CLIENT_SECRET = ""   # nobody can sign in with a real account here
+
+    @app.middleware("http")
+    async def always_signed_in(request, call_next):
+        request.scope["headers"] = [h for h in request.scope["headers"] if h[0] != b"cookie"] + [(b"cookie", b"session=key-of-admin")]
+        return await call_next(request)
+
+    @app.get("/simulated/{name}", include_in_schema=False)
+    def simulated(name: str):
+        return {"service": name, "simulated": "Nothing was deployed. On the real platform, the service itself answers at its own address."}
+
+    # Before the website, which answers every other address
+    app.router.routes.insert(0, app.router.routes.pop())
+
 worker.RELEASE_CHECK_SECONDS, worker.HEALTH_CHECK_SECONDS = 1, 1
 patch.setattr(worker.signal, "signal", lambda *_: None)   # only the main thread may listen for signals
 threading.Thread(target=worker.main, daemon=True).start()
-uvicorn.run(app, port=PORT, log_level="warning")
+uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=PORT, log_level="warning")

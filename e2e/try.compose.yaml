@@ -1,0 +1,21 @@
+# `make try`. Only this computer can open it: whoever opens it is an admin. The password guards an empty, unreachable database
+name: launchpad-try
+services:
+  db:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment: { POSTGRES_USER: launchpad, POSTGRES_PASSWORD: test }
+    tmpfs: /var/lib/postgresql
+    healthcheck: { test: pg_isready -h 127.0.0.1 -U launchpad, interval: 1s, retries: 60 }
+  launchpad:
+    build: { context: .., dockerfile: e2e/try.Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      TEST_DATABASE: db:5432
+      HOST: 0.0.0.0
+      PORT: ${PORT:-8020}
+      NOTICE: "Local try-out: GitHub, the image registry, the cluster and the healer are simulated. No repo is made, nothing is deployed, and metrics and logs stay empty."
+    ports: ["127.0.0.1:${PORT:-8020}:${PORT:-8020}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(f\"http://127.0.0.1:{os.environ['PORT']}/readyz\")"]
+      interval: 1s
+      retries: 60
